@@ -1,0 +1,79 @@
+import {roster} from './roster.js';
+
+export const paths = {kid:[0,48,96,144,192], pet:[0,24,48,72,96]};
+export const actions=['checked','power1','power2','word1','word2','word3','edit1','edit2'];
+export const character = id => roster.find(c => c.id === id);
+export const fresh = () => ({
+  version:1, kid:'spark', pet:'fox', points:Object.fromEntries(roster.map(c=>[c.id,0])),
+  piece:1, latest:1, saved:{}, ...Object.fromEntries(actions.map(k=>[k,false])), calm:false
+});
+export const stage = (state,c) => paths[c.kind].filter(n=>state.points[c.id]>=n).length;
+export const team = state => [character(state.kid),character(state.pet)];
+export const complete = state => roster.every(c=>stage(state,c)===5);
+export function choose(state,id) {
+  const c=character(id);
+  if(c) state[c.kind]=id;
+}
+export function nextPiece(state){
+  if(!state.checked) return;
+  archive(state);
+  state.piece=++state.latest;
+  for(const k of actions) state[k]=false;
+}
+// Sample number identifies fixed feedback and activities. No draft or image fields.
+function archive(state){
+  if(state.checked) state.saved[state.piece]=actions.filter(k=>state[k]);
+}
+export function records(state){
+  const all={...state.saved};
+  if(state.checked) all[state.piece]=actions.filter(k=>state[k]);
+  return all;
+}
+export function reopen(state,id){
+  const claimed=records(state)[id];
+  if(!claimed) return;
+  archive(state);
+  state.piece=id;
+  delete state.saved[id];
+  for(const k of actions) state[k]=claimed.includes(k);
+}
+export function removeRecord(state,id){
+  delete state.saved[id];
+  if(state.piece===id && state.checked){
+    state.piece=++state.latest;
+    for(const k of actions) state[k]=false;
+  }
+}
+export function award(state,piece,action) {
+  if(piece!==state.piece || !actions.includes(action) ||
+    state[action] || (action!=='checked' && !state.checked)) return [];
+  state[action]=true;
+  const evolved=[];
+  for(const c of team(state)){
+    const before=stage(state,c);
+    if(before===5) continue;
+    state.points[c.id]++;
+    if(stage(state,c)>before) evolved.push(c);
+  }
+  return evolved;
+}
+export function restore(data){
+  if(data?.version!==1 || character(data.kid)?.kind!=='kid' || character(data.pet)?.kind!=='pet' ||
+     !Number.isSafeInteger(data.piece) || data.piece<1 || (!data.checked && actions.some(k=>data[k])) ||
+     ![...actions,'calm'].every(k=>typeof data[k]==='boolean')) return null;
+  const clean=fresh();
+  if(!Number.isSafeInteger(data.latest)||data.latest<data.piece||!data.saved||typeof data.saved!=='object'||Array.isArray(data.saved)) return null;
+  clean.latest=data.latest;
+  for(const [id,claimed] of Object.entries(data.saved)){
+    if(!/^[1-9][0-9]*$/.test(id)||Number(id)>data.latest||Number(id)===data.piece||
+      !Array.isArray(claimed)||!claimed.includes('checked')||claimed.some(k=>!actions.includes(k))) return null;
+    clean.saved[id]=actions.filter(k=>claimed.includes(k));
+  }
+  for(const c of roster){
+    const n=data.points?.[c.id];
+    if(!Number.isInteger(n)||n<0||n>paths[c.kind][4]) return null;
+    clean.points[c.id]=n;
+  }
+  for(const key of ['kid','pet','piece',...actions,'calm']) clean[key]=data[key];
+  return clean;
+}
