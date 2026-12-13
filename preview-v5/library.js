@@ -1,3 +1,4 @@
+import {lineup} from './lineup.js';
 import {active,credits,illustration,level,levels,levelNames,owned,partnerships} from './books.js';
 import {XP,stage,team} from './progress.js';
 import {roster} from './roster.js';
@@ -23,7 +24,7 @@ export function shelf(b,state,art){
     </button><button class="pages-link" data-do="pages:1">My writing pages <span data-count="1"></span></button></div>
     <div class="volume"><button class="cover novel" data-do="senior" ${junior?'disabled':''}>
       <small>BOOK TWO &nbsp; · &nbsp; YEARS 4–6</small><strong>Legends in Ink</strong>
-      <span class="cover-window">${pair?illustration(pair,level(b,pair)):illustration(partnerships[0],1)}</span>
+      <span class="cover-window">${pair?lineup(pair,level(b,pair)):lineup(partnerships[0],1)}</span>
       <span>${junior?'Opens in Year 4':pair?'Continue with '+pair.name+' →':'Choose my partnership →'}</span>
     </button><button class="pages-link" data-do="pages:2" ${junior?'disabled':''}>My writing pages <span data-count="2"></span></button></div>
    </div><button class="transfer" data-do="transfer">Export or restore my books</button></section>`;
@@ -55,7 +56,7 @@ export function partners(b,busy){
   const card=p=>{
     const n=level(b,p), unlocked=owned(b,p);
     return `<section class="team-card">
-      ${illustration(p,n)}<h3>${p.name}</h3>
+      ${lineup(p,n)}<h3>${p.name}</h3>
       <small>${p.kind}<br>${unlocked?'Level '+n:'New team'}</small>
       ${busy?'':`<button data-do="duo:${p.id}" class="${p===current?'primary':'secondary'}">${!unlocked?'Recruit':p===current?'Continue':'Choose'}</button>`}
       ${unlocked&&n>1?`<button class="link" data-do="stages:${p.id}">View levels</button>`:''}

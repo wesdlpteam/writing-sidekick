@@ -238,10 +238,10 @@ test('V5 assets resolve inside the right app on GitHub Pages and either Vercel p
   const entry=readFileSync(new URL('../preview-v5/index.html',import.meta.url),'utf8');
   const base=entry.match(/<base href="([^"]+)"/)[1];
   const links=[...entry.matchAll(/(?:href|src)="([^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)].map(m=>m[1]);
-  assert.equal(links.length,5);
+  assert.equal(links.length,6);
   const version=links.find(link=>link.startsWith('./app.js?v='))?.split('?v=')[1];
   assert.ok(version);
-  for(const file of ['books.css','writing.css']) assert.ok(links.includes(file+'?v='+version));
+  for(const file of ['books.css','writing.css','lineup.css']) assert.ok(links.includes(file+'?v='+version));
   for(const origin of ['https://wesdlpteam.github.io/writing-sidekick/','https://writing-sidekick.vercel.app/']){
     const folder=origin+'preview-v5/';
     const paths=[folder,folder+'index.html'];

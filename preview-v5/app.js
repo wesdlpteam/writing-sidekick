@@ -1,4 +1,5 @@
 import {pageTools} from './pages-ui.js';
+import {lineup,greet} from './lineup.js';
 import {active,calendar,credits,getPair,illustration,level,levels,levelNames,loadBooks,needsYear,owned,restoreBooks,saveBooks,selectPair,yearPage} from './books.js';
 import {archive,handover,pairTrail,partners,shelf,stages} from './library.js';
 import {key as juniorKey} from './storage.js';
@@ -84,7 +85,7 @@ function home(){
   const [kid,pet]=team(state), s=mission();
   const activity=s?.tasks[resume()]?.name;
   return `<div class="board${s?'':' start'}">
-    ${pair()?`<section class="comic"><small>BOOK TWO · LEGENDS IN INK</small>${illustration(pair(),level(books,pair()))}${pairTrail(books)}</section>`:`<section class="scene" aria-label="My team"><div class="pair">${actor(kid)}${actor(pet)}<span class="spell" role="status"></span></div>
+    ${pair()?`<section class="comic"><small>BOOK TWO · LEGENDS IN INK</small>${lineup(pair(),level(books,pair()),true)}${pairTrail(books)}</section>`:`<section class="scene" aria-label="My team"><div class="pair">${actor(kid)}${actor(pet)}<span class="spell" role="status"></span></div>
     <div class="trails">${trail(kid)}${trail(pet)}</div></section>`}
     <section class="brief">
     <div class="eyebrow">${s?'Year '+books.year:btn('year','Year '+books.year+' · Change','change-year')}</div>
@@ -131,7 +132,7 @@ function playReward(reward){
     if(evolved.length) return showPanel(p,n,false);
     const score=books.scores[p.id], base=levels[n-1];
     const meter=n===5?{max:true,percent:100}:{percent:100*(score-base)/(levels[n]-base),value:(score-base)*XP,limit:(levels[n]-base)*XP};
-    return cheer(main.querySelector('.reading'),[{name:p.name,art:illustration(p,n),...meter}],reward,calm());
+    return cheer(main.querySelector('.reading'),[{name:p.name,art:lineup(p,n),...meter}],reward,calm());
   }
   const members=(previewTier?evolved:team(state)).map(c=>{
     const tier=previewTier?previewTier-1:stage(state,c)-(evolved.includes(c)?1:0);
@@ -160,7 +161,7 @@ function feedback(){
   const pet=pair()?{name:pair().pet,id:pair().id}:juniorPet;
   const end=btn('next','Finish and clear writing','link');
   const positives=view==='strengths';
-  const artwork=pair()?illustration(pair(),level(books,pair())):art(kid)+art(juniorPet);
+  const artwork=pair()?lineup(pair(),level(books,pair()),true):art(kid)+art(juniorPet);
   const powers=s.tasks.some(t=>t.kind==='power');
   const next=finished()?'Review mission':powers&&currentTask()?.kind==='power'?'Go to Power-ups':'Go to activities';
   return `<div class="lesson ${positives?'positives':'practice-page'}">
@@ -515,6 +516,7 @@ function act(action){
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');
   if(!button||button.disabled||button.closest('[data-intake]')) return;
+  if(button.dataset.greet&&pair()) return greet(button,pair(),level(books,pair()),calm());
   if(button.dataset.actor) return react(button);
   if(button.dataset.do!=='calm') tap(button);
   if(button.dataset.do) act(button.dataset.do);
