@@ -1,0 +1,207 @@
+import {text} from './lesson.js';
+import {genres,buildMission} from './mission.js';
+import {pitchYearFor} from '../js/feedback-visuals.js';
+import {addPages,readPages,rotatePage,limit,PageError,collectDraft} from './pages.js';
+
+const button=(key,label,css='secondary',name='')=>
+  `<button type="button" class="${css}" data-action="${key}"${name?' aria-label="'+text(name)+'"':''}>${label}</button>`;
+
+export function createIntake(feedback){
+  const dialog=document.querySelector('[data-intake]');
+  const find=selector=>dialog.querySelector(selector);
+  let pages=[],year,genre,step='',ready,cancel,request,checked=false,previous;
+  const active=()=>!!step;
+  const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing'};
+  const editCopy='Compare these words with your page. Fix any reading mistakes, but keep your original spelling and punctuation.';
+
+  function sources(){
+    const cards=pages.map((page,i)=>`<figure class="page-preview">
+      <img alt="Page ${i+1}" src="${page.image}">
+      <figcaption>Page ${i+1}</figcaption>
+      <div class="page-actions">
+        ${button('rotate-'+i,'Rotate','secondary','Rotate page '+(i+1))}
+        ${button('remove-'+i,'Remove','link','Remove page '+(i+1))}
+      </div></figure>`).join('');
+    const read=pages.every(page=>page.copy!==undefined);
+    return `${cards?'<div class="page-grid">'+cards+'</div>':''}
+      ${pages.length===limit?button('swap','Swap page order','link'):
+        `<p>${pages.length?'Need a second page?':'Add up to two pages. Cover your name and keep faces out of the photo.'}</p>
+        <div class="source-row">${button('camera',pages.length?'Take another photo':'Take a photo')}${button('files','Choose a photo or PDF')}</div>
+        <input hidden id="more-camera" type="file" accept="image/*" capture="environment">
+        <input hidden id="more-files" type="file" accept="image/*,application/pdf,.pdf" multiple>`}
+      ${!pages.length?'':read?button('resume','Return to my words','primary'):
+        `<p class="guidance">Check that names and faces are covered. With your teacher’s permission, send ${pages.length===1?'this page':'these pages'} to OpenAI to read the words.</p>
+        ${button('read',pages.length===1?'Send and read my page':'Send and read my pages','primary')}`}
+      ${button('close','Back to year and text type','link')}`;
+  }
+  function editor(){
+    const entries=pages.map((page,i)=>`<section class="page-edit">
+        <details><summary>View photo ${i+1}</summary><img alt="Page ${i+1}" src="${page.image}"></details>
+        <label for="copy-${i}">Words on page ${i+1}</label>
+        ${page.verified?'':'<p class="guidance">Only one reading was available. Check every word.</p>'}
+        <textarea id="copy-${i}" data-page="${i}" rows="${pages.length>1?4:6}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+      </section>`).join('');
+    return `<p class="guidance">${editCopy}</p>${entries}
+      <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
+      <p class="guidance">Leave out names and contact details. OpenAI will check your writing and your answers to word and spelling activities.</p>
+      ${button('feedback','Send for feedback','primary')}
+      ${button('back','Back to photos','link')}`;
+  }
+  function display(body,focus,subtitle='Year '+year+' · '+genres[genre]){
+    dialog.innerHTML=`<div class="heading"><h2 id="intake-title">${titles[step]}</h2>${button('close',request?'Stop':'Close')}</div>
+      <small class="mode">${text(subtitle)}</small><div class="intake-body">${body}</div>
+      <p class="intake-status" role="status" tabindex="-1"></p>`;
+    if(!dialog.open) dialog.showModal();
+    if(step==='check'&&!request){
+      pages.forEach((p,i)=>{find('#copy-'+i).value=p.copy});
+      find('#reviewed').checked=checked;
+    }
+    dialog.scrollTop=0;
+    (focus&&find(focus)||find('[data-action=close]')).focus({preventScroll:true});
+  }
+  function draw(focus){
+    display(step==='check'?editor():sources(),focus);
+  }
+  function status(message,alert=false){
+    const el=find('.intake-status');
+    if(!el) return;
+    el.textContent=message;
+    el.classList.toggle('problem',alert);
+    if(alert){
+      el.focus();
+      el.scrollIntoView({block:'nearest'});
+    }
+  }
+  const abort=()=>{request?.abort();request=null};
+  function close(){
+    abort();
+    step='';
+    pages=[];
+    year=genre=ready=cancel=previous=null;
+    checked=false;
+    for(const field of dialog.querySelectorAll('textarea,input[type=file]')) field.value='';
+    if(dialog.open) dialog.close();
+    dialog.replaceChildren();
+  }
+  function cancelIntake(){
+    const onCancel=cancel;
+    close();
+    onCancel?.();
+  }
+  function changeStep(next){
+    step=next;
+    checked=false;
+    draw();
+  }
+  function open(files,selection,onReady,onCancel){
+    close();
+    ready=onReady;
+    cancel=onCancel;
+    ({year,genre}=selection);
+    step='pages';
+    add(files);
+  }
+  function review(draft,context){
+    close();
+    step='reading';
+    display('<p class="draft"></p>'+button('close','Back to my mission','primary'),null,context);
+    find('.draft').textContent=draft;
+  }
+  // A cancelled response must never reopen a cleared page or award XP.
+  async function run(message,work,apply){
+    const task=request=new AbortController();
+    display('<div class="waiting" aria-hidden="true"></div>');
+    status(message);
+    let result;
+    try{
+      result=await work(task.signal);
+    }catch(error){
+      if(request!==task||task.signal.aborted) return;
+      request=null;
+      draw();
+      status(error instanceof PageError?error.message:'Couldn’t finish that step. Check the file or connection and try again.',true);
+      return;
+    }
+    if(request!==task||task.signal.aborted) return;
+    request=null;
+    apply(result);
+  }
+  function add(files){
+    return run('Preparing your pages on this device…',signal=>addPages(files,limit-pages.length,signal),added=>{
+      pages.push(...added);
+      changeStep('pages');
+    });
+  }
+  dialog.addEventListener('change',event=>{
+    const el=event.target;
+    if(el.type==='file'&&el.files?.length&&!request){
+      const files=Array.from(el.files);
+      el.value='';
+      return add(files);
+    }
+    if(el.id==='reviewed') checked=el.checked;
+    status('');
+  });
+  dialog.addEventListener('input',event=>{
+    if(event.target.dataset.page===undefined) return;
+    pages[Number(event.target.dataset.page)].copy=event.target.value;
+    checked=find('#reviewed').checked=false;
+    status('');
+  });
+  function dismiss(){
+    if(request){abort();draw();status(pages.length?'Stopped. Your pages are still here.':'Stopped. You can choose another photo.');return}
+    if(step==='clear'){step=previous;draw();return}
+    if(step!=='reading'&&pages.length){
+      previous=step;
+      step='clear';
+      display('<p>Your photos and any changes to the words will be cleared.</p>'+
+        button('keep','Keep working','primary')+button('discard','Discard draft'));
+      return;
+    }
+    cancelIntake();
+  }
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+  dialog.addEventListener('click',event=>{
+    const cmd=event.target.closest('button')?.dataset.action;
+    if(!cmd) return;
+    if(cmd==='close'||cmd==='keep') return dismiss();
+    if(request) return;
+    if(cmd==='discard') return cancelIntake();
+    if(cmd==='camera'||cmd==='files') return find('#more-'+cmd).click();
+    if(cmd==='back') return changeStep('pages');
+    if(cmd==='resume') return changeStep('check');
+    if(cmd==='swap'){pages.reverse();return changeStep('pages')}
+    const [op,num]=cmd.split('-'),i=Number(num);
+    if(op==='remove'){
+      pages.splice(i,1);
+      return pages.length?changeStep('pages'):cancelIntake();
+    }
+    if(op==='rotate') return run('Turning the page…',()=>rotatePage(pages[i]),result=>{
+      pages[i]=result;
+      changeStep('pages');
+    });
+    if(cmd==='read'){
+      return run('Reading the pages…',signal=>readPages(pages,year,feedback,signal,status),result=>{
+        pages=result;
+        changeStep('check');
+      });
+    }
+    if(cmd==='feedback'){
+      let draft;
+      try{draft=collectDraft(pages)}catch(error){return status(error.message,true)}
+      if(!checked) return status('Check the words against your page, then tick the box.',true);
+      const pitchYear=pitchYearFor(pages.map(p=>p.pitch),year);
+      return run('Your sidekick is reading your writing. This can take a minute or two.',async signal=>{
+        const data=await feedback({transcript:draft,yearLevel:year,pitchYear,genre},signal);
+        const mission=buildMission(data,{draft,year,genre});
+        if(!mission) throw new PageError('We couldn’t find an activity for this piece. Check the words or ask your teacher for help.');
+        return {mission,draft};
+      },result=>{
+        const done=ready;
+        close();
+        done(result);
+      });
+    }
+  });
+  return {open,review,close,active};
+}

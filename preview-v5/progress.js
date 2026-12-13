@@ -44,8 +44,9 @@ export function removeRecord(state,id){
     for(const k of actions) state[k]=false;
   }
 }
-export function award(state,piece,action) {
-  if(piece!==state.piece || !actions.includes(action) ||
+export function award(state,piece,action,available=actions) {
+  if(piece!==state.piece || !available.includes(action) ||
+    (!actions.includes(action) && action!=='power3' && !/^spell[1-5]$/.test(action)) ||
     state[action] || (action!=='checked' && !state.checked)) return [];
   state[action]=true;
   const evolved=[];
@@ -76,4 +77,30 @@ export function restore(data){
   }
   for(const key of ['kid','pet','piece',...actions,'calm']) clean[key]=data[key];
   return clean;
+}
+
+// Saved points are activity counts, including saves made before XP was shown.
+export const XP = 10;
+// Both the text and the fill describe the current stage. During an evolution
+// the celebrate screen first shows the completed stage at 100%.
+export function stageMeter(state, character, tier=stage(state,character)) {
+  const milestones=paths[character.kind];
+  if(tier===milestones.length) return {max:true,percent:100};
+  const base=milestones[tier-1];
+  const value=(state.points[character.id]-base)*XP;
+  const limit=(milestones[tier]-base)*XP;
+  return {max:false,value,limit,percent:100*value/limit};
+}
+
+export function claimActivity(state, piece, action, available=actions) {
+  const count=()=>available.filter(k=>state[k]).length;
+  const before=count();
+  const evolved=award(state,piece,action,available);
+  const after=count();
+  if(before===after) return null;
+  return {
+    action, evolved, total:after*XP,
+    double:action.startsWith('power') && state.power1 && state.power2 && !available.includes('power3'),
+    finished:after===available.length
+  };
 }

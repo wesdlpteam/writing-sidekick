@@ -6,23 +6,23 @@ export const roster = [
     "forms": [
       [
         "Maya",
-        "Loves sketching story ideas in her notebook."
+        "Sketches story ideas in her notebook."
       ],
       [
         "Ink Rookie Maya",
-        "Earned her Wesley purple-and-gold scarf and glowing pencil tip."
+        "Maya’s pencil lights up when she finds a detail worth keeping."
       ],
       [
         "Captain Spark",
-        "Star-emblem hero tunic, purple cape, and giant golden pencil!"
+        "A gold pencil and a new cape for the next chapter."
       ],
       [
         "Solar Spark",
-        "Radiant gold shoulder crests and twin comic star-sparks!"
+        "Two sparks follow Maya’s pencil as she draws."
       ],
       [
         "Legend Spark",
-        "Cosmic Wesley purple-and-gold armour with a blazing starburst halo!"
+        "Maya can turn a handful of stars into a whole story."
       ]
     ]
   },
@@ -33,23 +33,23 @@ export const roster = [
     "forms": [
       [
         "Amina",
-        "Always carries a favourite pen and cosy cream cardigan."
+        "Collects words that sound good together."
       ],
       [
         "Quill Rookie Amina",
-        "Unlocked her gold star pin, sapphire zip jacket, and glowing pen."
+        "Amina’s pen shines as brightly as her new star pin."
       ],
       [
         "Quill Keeper",
-        "Crisp white-and-sapphire varsity jacket and crystal ice quill!"
+        "Amina can write in the air with her crystal quill."
       ],
       [
         "Starlight Quill",
-        "Cobalt hero coat trailing swirling sky-blue and gold story ribbons!"
+        "Amina’s words leave ribbons of blue and gold."
       ],
       [
         "Mythic Quill",
-        "Grand sapphire storyteller with luminous crystal wings of light!"
+        "Amina’s stories have grown wings."
       ]
     ]
   },
@@ -60,23 +60,23 @@ export const roster = [
     "forms": [
       [
         "Leo",
-        "Full of wild adventure plots and casual red-sleeve tees."
+        "Dreams up daring escapes and fast finishes."
       ],
       [
         "Dash Rookie Leo",
-        "Put on his explorer goggles and bright coral-red hoodie!"
+        "Leo has his goggles on. Where should he explore first?"
       ],
       [
         "Comet Dash",
-        "Crimson hero cape and glowing gold-spark comet pencil!"
+        "Leo’s pencil leaves a streak of gold across the page."
       ],
       [
         "Hyper Comet",
-        "Aerodynamic crimson armour with turbo winged sneakers!"
+        "Leo’s new shoes can keep up with his fastest ideas."
       ],
       [
         "Galaxy Comet",
-        "Blazing crimson-and-gold hero with supersonic light wings!"
+        "Leo can chase a story all the way across the sky."
       ]
     ]
   },
@@ -87,23 +87,23 @@ export const roster = [
     "forms": [
       [
         "Toby",
-        "Calm thinker who loves bold verbs and strong endings."
+        "Reads the last line twice to get it just right."
       ],
       [
         "Shield Rookie Toby",
-        "Unlocked his gold loc cuffs, emerald vest, and star notebook."
+        "Toby has a new notebook for his favourite endings."
       ],
       [
         "Nova Shield",
-        "Mint-emerald hero vest and glowing star-pencil shield!"
+        "Toby’s shield lights up when he finds a powerful verb."
       ],
       [
         "Aegis Nova",
-        "Gleaming mint-and-gold armour plates and radiant shield!"
+        "Toby’s shield catches the light like a mirror."
       ],
       [
         "Titan Nova",
-        "Towering emerald fortress armour with blazing starlight shield!"
+        "Toby holds a whole night sky of stars in his shield."
       ]
     ]
   },
@@ -114,23 +114,23 @@ export const roster = [
     "forms": [
       [
         "Mei",
-        "Folds white paper cranes and sketches clever plot twists."
+        "Folds paper cranes and plans surprising twists."
       ],
       [
         "Brush Rookie Mei",
-        "Earned her gold origami clip, orange jacket, and glowing brush."
+        "Mei’s brush glows as she sketches her next idea."
       ],
       [
         "Paper Wing",
-        "Sunset-orange tunic with floating golden origami cranes!"
+        "Mei’s paper cranes have taken flight."
       ],
       [
         "Amber Crane",
-        "Deep terracotta hero coat and swirling golden ink ribbons!"
+        "Mei can draw a golden path through the air."
       ],
       [
         "Phoenix Crane",
-        "Celestial orange phoenix wings and a blazing sunburst staff!"
+        "Mei spreads her wings and takes the story somewhere new."
       ]
     ]
   },
@@ -141,23 +141,23 @@ export const roster = [
     "forms": [
       [
         "Pebble",
-        "Tiny sleepy baby koala hugging a fresh green gum leaf."
+        "Listens for details that others might miss."
       ],
       [
         "Leaf Scout Pebble",
-        "Tied on a sage-green bandana with a glowing twig pencil!"
+        "Pebble’s twig pencil glows under the gum trees."
       ],
       [
         "Ranger Pebble",
-        "Eucalyptus scout vest, satchel, and leafy explorer cape!"
+        "Pebble keeps tiny treasures in a new satchel."
       ],
       [
         "Canopy Guardian",
-        "Carved bark-and-emerald armour with a glowing star-leaf staff!"
+        "A leaf on Pebble’s staff lights the path ahead."
       ],
       [
         "Starleaf Koala",
-        "Floating emerald legend with glowing leaf wings and a golden leaf crown!"
+        "Pebble can see the whole forest from above."
       ]
     ]
   },
@@ -168,23 +168,23 @@ export const roster = [
     "forms": [
       [
         "Waffles",
-        "Tiny happy corgi puppy with a blue notebook collar tag."
+        "Loves testing a new sentence with a friend."
       ],
       [
         "Pup Cadet Waffles",
-        "Strapped on a bright sky-blue hero bandana and golden pencil!"
+        "Waffles is ready for the next trail with a pencil and a blue scarf."
       ],
       [
         "Skyhound Waffles",
-        "Sky-blue aviator vest, brass goggles, and starter jetpack!"
+        "Waffles has goggles for a first flight above the clouds."
       ],
       [
         "Captain Waffles",
-        "Cobalt-and-gold space-ranger armour with a twin-nozzle jetpack!"
+        "Waffles can fly twice as far with two jets."
       ],
       [
         "Astro Waffles",
-        "Space-commander hound blasting off with a twin jetpack and rocket jet-feet!"
+        "Waffles is off to find a story among the stars."
       ]
     ]
   },
@@ -195,23 +195,23 @@ export const roster = [
     "forms": [
       [
         "Mochi",
-        "Tiny round peach-and-cream kitten with a mini pencil."
+        "Picks out the one word that changes a story."
       ],
       [
         "Ribbon Mochi",
-        "Wears a coral-pink bow bell and glowing feather wand!"
+        "Mochi’s new bell rings when a word sounds just right."
       ],
       [
         "Whisker Mage",
-        "Storybook hat, coral scarf cape, and floating sparkling quill!"
+        "Mochi’s quill floats above the page."
       ],
       [
         "Velvet Lynx",
-        "Sleek tufted lynx in coral-and-gold embroidered storybook cloak!"
+        "A new cloak keeps Mochi warm on moonlit walks."
       ],
       [
         "Celestial Mochi",
-        "Radiant golden-peach lynx with luminous crescent halo and stardust!"
+        "A crescent moon now follows Mochi through the sky."
       ]
     ]
   },
@@ -222,23 +222,23 @@ export const roster = [
     "forms": [
       [
         "Pip",
-        "Tiny fluffy grey baby penguin chick in a neat aqua bow tie."
+        "Breaks big ideas into small steps."
       ],
       [
         "Snow Rookie Pip",
-        "Wrapped in a cosy striped arctic-turquoise explorer scarf."
+        "Pip’s new striped scarf keeps the cold out."
       ],
       [
         "Glacier Glider",
-        "Sleek turquoise goggles, frost-blue vest, and starter frost-pack!"
+        "Pip can glide across the ice in a flash."
       ],
       [
         "Admiral Pip",
-        "Crisp turquoise-and-gold admiral coat with shoulder booster nozzles!"
+        "Pip has a new coat for the voyage ahead."
       ],
       [
         "Aurora Commander Pip",
-        "Aurora Commander blasting off with an arctic jetpack, rocket boots, and ice trident!"
+        "Pip can soar above the ice and see the southern lights."
       ]
     ]
   },
@@ -249,23 +249,23 @@ export const roster = [
     "forms": [
       [
         "Ember",
-        "Tiny chubby coral hatchling puffing cute golden star sparks."
+        "Looks for the most exciting moment in a story."
       ],
       [
         "Sparkling Ember",
-        "Bigger gold-tipped wings and a bright explorer scarf!"
+        "Ember’s wings now have gold tips."
       ],
       [
         "Blaze Drake",
-        "Standing tall with golden belly plates and fiery quill!"
+        "Ember’s quill leaves a warm glow on the page."
       ],
       [
         "Solar Wyvern",
-        "Gleaming crimson-and-gold chest armour and wide solar wings!"
+        "Ember can catch the sunlight with both wings."
       ],
       [
         "Sunfire Dragon",
-        "Colossal hovering Solar Inferno Dragon in obsidian-and-gold armour with blazing fire wings!"
+        "Ember lights up the sky with each beat of those wings."
       ]
     ]
   },
@@ -276,23 +276,23 @@ export const roster = [
     "forms": [
       [
         "Bramble",
-        "Tiny fluffy copper fox kit holding a mini artist brush."
+        "Finds words that help you picture a scene."
       ],
       [
         "Scarf Kit Bramble",
-        "Forest-teal scarf and a tail tip glowing like liquid gold!"
+        "Bramble’s tail glows like gold ink beneath a new teal scarf."
       ],
       [
         "Swift Brush Fox",
-        "Teal-and-gold woodland tunic trailing bright golden ink sparks!"
+        "A trail of gold follows Bramble through the trees."
       ],
       [
         "Lantern Kitsune",
-        "Two glowing golden brush-tails and floating paper lanterns!"
+        "Bramble’s two tails light the lanterns after dark."
       ],
       [
         "Starbrush Kitsune",
-        "Five radiant golden tails fanned behind glowing teal guardian armour!"
+        "Bramble can paint the sky with five golden tails."
       ]
     ]
   },
@@ -303,23 +303,23 @@ export const roster = [
     "forms": [
       [
         "Bloop",
-        "Tiny smiling pastel-pink baby axolotl blowing glowing bubbles."
+        "Says new ideas aloud before writing them."
       ],
       [
         "Bubble Buddy Bloop",
-        "Cute aqua shell neckband and sparkling frill fins!"
+        "Bloop’s pink frills sparkle above a new shell collar."
       ],
       [
         "Coral Mystic",
-        "Aqua-and-coral sea tunic with glowing pink-gold gill frills!"
+        "Bloop glows like coral in the sun."
       ],
       [
         "Reef Guardian",
-        "Pearl-aqua sea armour with floating glowing starfish!"
+        "Tiny stars float beside Bloop on the reef."
       ],
       [
         "Tidal Star Bloop",
-        "Radiant lagoon-aqua ocean regalia with crystalline fin-wings!"
+        "Bloop can glide across the lagoon on a pair of crystal fins."
       ]
     ]
   },
@@ -330,23 +330,23 @@ export const roster = [
     "forms": [
       [
         "Hoot",
-        "Tiny chestnut baby owlet in giant gold glasses with a mini book."
+        "Reads a line aloud to hear how it flows."
       ],
       [
         "Scholar Hoot",
-        "Amber neckerchief tucked with shiny feather-pen bookmarks."
+        "Hoot keeps a feather handy to mark a favourite page."
       ],
       [
         "Library Owl",
-        "Cream-and-amber scholar waistcoat holding a glowing quill!"
+        "Hoot has a new quill for the library’s stories."
       ],
       [
         "Archivist Hoot",
-        "Forest-teal scholar mantle and floating open storybook pages!"
+        "Pages float around Hoot as a new story begins."
       ],
       [
         "Astral Owl",
-        "Majestic Astral Owl with gleaming golden visor-glasses and huge gold-armoured wings!"
+        "Hoot’s golden wings carry stories from one star to the next."
       ]
     ]
   },
@@ -357,23 +357,23 @@ export const roster = [
     "forms": [
       [
         "Ziggy",
-        "Tiny chubby platypus wearing oversized yellow explorer goggles."
+        "Spots clues that help a reader follow the story."
       ],
       [
         "Creek Scout Ziggy",
-        "River-teal bandana and shiny ochre-gold pencil!"
+        "Ziggy has a new pencil for drawing creek maps."
       ],
       [
         "Ripple Ranger",
-        "Outback teal-and-ochre vest with a compact hydro-jetpack and goggles!"
+        "Ziggy can skim along the river with a little jetpack."
       ],
       [
         "Billabong Knight",
-        "River-teal armour plates with a shimmering water-ripple shield!"
+        "A ripple of water follows Ziggy through the shallows."
       ],
       [
         "Golden Platypus",
-        "Golden Platypus Legend blasting off on a twin hydro-jetpack and rocket boots!"
+        "Ziggy can leap right over the billabong."
       ]
     ]
   },
@@ -384,23 +384,23 @@ export const roster = [
     "forms": [
       [
         "Sprout",
-        "Tiny chubby lime baby triceratops smiling beside a green leaf."
+        "Grows a whole story from one small idea."
       ],
       [
         "Stomper Sprout",
-        "Sunny-yellow neckerchief and little gold rivets on its frill."
+        "Sprout’s new yellow scarf is easy to spot in the ferns."
       ],
       [
         "Dino Scribe",
-        "Standing proudly in yellow-and-forest harness with a big pencil!"
+        "Sprout has a pencil big enough for a very long story."
       ],
       [
         "Thunder Crest",
-        "Heavy emerald-and-gunmetal plate armour with glowing crystal horns and boot boosters!"
+        "Sprout’s crystal horns shine through the mist."
       ],
       [
         "Jurassic Legend",
-        "Jurassic Mech-Legend with metallic armoured mech-wings and blazing rocket jet-feet!"
+        "Sprout can fly above the tallest trees."
       ]
     ]
   }

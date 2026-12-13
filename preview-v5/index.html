@@ -5,13 +5,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Writing Sidekick · My writing adventure</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css">
+<script>
+  // Some hosts also serve the folder without its final slash.
+  if (location.pathname.endsWith('/preview-v5')) {
+    history.replaceState(null, '', location.pathname + '/' + location.search + location.hash);
+  }
+</script>
+<link rel="stylesheet" href="styles.css?v=20261213">
+<!-- Keep the old V5 modules in browser caches from mixing with the new lesson format. -->
+<script type="importmap">
+{
+  "imports": {
+    "./storage.js": "./storage.js?v=20261213",
+    "./progress.js": "./progress.js?v=20261213",
+    "./roster.js": "./roster.js?v=20261213"
+  }
+}
+</script>
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="writing.css">
 </head>
 <body>
-<header><button data-do="home" class="brand"><span>✎</span> Writing Sidekick</button>
-<nav><button data-do="crew" class="crew">My crew</button><button data-do="settings" aria-label="Settings">⚙</button></nav></header>
+<header><button data-do="home" class="brand" aria-label="Writing Sidekick home"><span>✎</span> Writing Sidekick</button>
+<nav><button data-do="crew" class="crew" aria-label="My crew">My crew</button><button data-do="settings" aria-label="Settings">⚙</button></nav></header>
 <aside role="status"></aside>
-<main tabindex="-1"></main>
+<main tabindex="-1"><p>Opening Writing Sidekick…</p></main>
 <dialog aria-labelledby="title"></dialog>
-<script type="module" src="app.js"></script>
+<dialog data-intake aria-labelledby="intake-title"></dialog>
+<script type="module" src="./app.js?v=20261213"></script>
 </body></html>

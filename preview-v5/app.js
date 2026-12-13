@@ -1,44 +1,41 @@
-import {practice} from './practice.js';
+import {createAnswers} from './answers.js';
+import {writingSession} from './writing.js';
+import {text,challenge,taskTabs,progressText} from './lesson.js';
+import {createReader} from './reader.js';
+import {installCutouts} from './cutouts.js';
+import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
+import {narration,previewLine} from './narration.js';
 import {roster} from './roster.js';
-import {records,reopen,removeRecord,actions,fresh,stage,paths,choose,nextPiece,award,team,complete} from './progress.js';
+import {calm,clearMotion,watchMotion,setStage,react,tap,welcomeTeam} from './motion.js';
+import {moves} from './ink.js';
+import {stageMeter,fresh,stage,choose,claimActivity,XP,team,complete} from './progress.js';
+import {cheer,soundOn,toggleSound,playEvolutionSound} from './rewards.js';
 import {load,save} from './storage.js';
 
-const samples=[
-  ['At the beach','Recount','A wave rose above me. I got dumped!','The short sentence “I got dumped!” makes the surprise feel sudden.',
-   {name:'Add a sound', before:'A beach flag flew above me.', after:'A beach flag snapped above me.',
-    why:'“Snapped” lets you hear the sharp sound of the flag in the wind.',
-    line:'A wave rose above me.', prompt:'What sound did you hear as the wave rose? Change your sentence so a reader can hear it too.'},
-   {name:'Show a feeling', before:'I got nervous!', after:'My hands shook as I climbed the diving board.',
-    why:'Shaking hands show us how the diver feels without naming the feeling.',
-    line:'I got dumped!', prompt:'How did your body react when the wave hit? Show that feeling in your own words.'}],
-  ['The hidden door','Narrative','Under the stairs, I found a tiny golden door. I went closer.',
-   '“Tiny golden door” gives your reader a clear picture and a mystery to solve.',
-   {name:'Pick a stronger verb', before:'I went upstairs.', after:'I tiptoed upstairs.',
-    why:'“Tiptoed” tells us the explorer is trying to stay quiet. “Went” leaves that out.',
-    line:'I went closer.', prompt:'How did you move towards the door? Replace “went” with a word that shows how you moved.'},
-   {name:'Build suspense', before:'Behind the curtain, I found a wooden chest.', after:'Behind the curtain, I found a wooden chest that was ticking.',
-    why:'The ticking makes us wonder what is inside the chest.',
-    line:'Under the stairs, I found a tiny golden door.', prompt:'What strange detail might you notice about the door? Add a clue that makes your reader curious.'}],
-  ['Our school garden','Persuasive','Our school needs a garden. We could grow our own lunch.',
-   'Growing lunch gives your reader a reason to agree with you.',
-   {name:'Give an example', before:'We could help our school birds.', after:'We could help our school birds by planting bottlebrush trees.',
-    why:'Naming a tree gives the reader a clear picture of how the plan could work.',
-    line:'We could grow our own lunch.', prompt:'What could you grow and use for lunch? Add your own example to make your idea clear.'},
-   {name:'Invite the reader', before:'Our school needs a shady spot.', after:'Where could you sit at school on a hot day?',
-    why:'The question gets readers to imagine needing shade themselves.',
-    line:'Our school needs a garden.', prompt:'What could a garden change for your classmates? Turn your sentence into a question that gets them thinking.'}]
-];
-let ownTurn=false;
+const reader=createReader();
+let ownTurn=false,changedMember;
+const onTeamChosen=()=>welcomeTeam(changedMember);
 const main=document.querySelector('main'), modal=document.querySelector('dialog');
 const status=document.querySelector('aside');
-let {state,warning}=load();
-let hint="", returning=state.checked;
-let demo=false, view=state.checked?'feedback':'home', skill=0;
-const earned=()=>actions.filter(k=>state[k]).length;
-const resume=()=>Math.max(0,actions.slice(1).findIndex(k=>!state[k]));
-skill=resume();
+modal.addEventListener('close',()=>{if(!modal.open) reader.stop(modal)});
+main.addEventListener('toggle',e=>{if(e.target.classList.contains('hint')) reader.stop()},true);
+let state,warning;
+let view='home',skill=0;
+const studio=writingSession(main,()=>act('check'),discardWriting);
+const mission=()=>studio.mission;
+const tasks=()=>mission()?.tasks||[];
+const keys=()=>['checked',...tasks().map(t=>t.key)];
+const earned=()=>keys().filter(k=>state[k]).length;
+const finished=()=>state.checked && earned()===keys().length;
+const resume=()=>Math.max(0,tasks().findIndex(t=>!state[t.key]));
+const currentTask=()=>tasks()[skill];
 function persist(){
-  warning=demo?'Teacher practice · Changes won’t be saved.':save(state);
+  warning=save(state);
+}
+function award(key) {
+  const reward=claimActivity(state,state.piece,key,keys());
+  if(reward && currentTask()?.kind==='review' && key===currentTask().key) reward.review=true;
+  return reward;
 }
 const art=(c,n=stage(state,c))=>`<img src="../preview-v4/art/heroes/${c.id}-stage${n}.png" alt="${c.forms[n-1][0]}">`;
 document.addEventListener('error',e=>{
@@ -48,98 +45,132 @@ document.addEventListener('error',e=>{
     e.target.replaceWith(label);
   }
 },true);
-const btn=(action,label,cls='')=>`<button data-do="${action}" class="${cls}">${label}</button>`;
-const sample=()=>samples[(state.piece-1)%samples.length];
+function btn(action,label,cls=''){
+  const audioLabel=action==='listen'?'Listen':action==='preview'?'Try voice':'';
+  return `<button data-do="${action}" class="${cls}"${audioLabel?' aria-label="'+audioLabel+'"':''}>${label}</button>`;
+}
 const legends=()=>roster.filter(c=>stage(state,c)===5);
 function trail(c){
-  const n=stage(state,c), path=paths[c.kind];
-  return `<button class="trail" data-do="pick-${c.kind}">
+  const n=stage(state,c);
+  const {max,value,limit,percent}=stageMeter(state,c);
+  return `<button class="trail ${c.kind}" data-do="pick-${c.kind}">
     <strong>${c.name} <small>↗</small></strong><small>Stage ${n}</small>
-    <span class="track" aria-hidden="true">${path.map((_,i)=>`<i class="${i<n?'lit':''}">${i<n?'★':'?'}</i>`).join('')}</span>
-    <small>${n===5?'Fully evolved · Choose another':(path[n]-state.points[c.id])+' steps to evolve'}</small></button>`;
+    <span class="meter" aria-hidden="true"><span style="width:${percent}%"></span></span>
+    <small>${max?'★ Fully evolved':value+' / '+limit+' XP to Stage '+(n+1)}</small></button>`;
+}
+function actor(c){
+  return `<button type="button" class="actor ${c.kind}" data-actor="${c.id}" aria-label="${c.name} · ${moves[c.id][2]}">
+    <span class="shade" aria-hidden="true"></span>${art(c)}
+    <span class="charm" aria-hidden="true">✦</span></button>`;
 }
 function home(){
-  const [kid,pet]=team(state), s=sample();
-  return `<div class="board">
-    <section class="scene"><div class="pair">${art(kid)}${art(pet)}</div>
+  const [kid,pet]=team(state), s=mission();
+  const activity=s?.tasks[resume()]?.name;
+  return `<div class="board${s?'':' start'}">
+    <section class="scene" aria-label="My team"><div class="pair">${actor(kid)}${actor(pet)}<span class="spell" role="status"></span></div>
     <div class="trails">${trail(kid)}${trail(pet)}</div></section>
     <section class="brief">
     <div class="eyebrow">✦ &nbsp; Writing adventure</div>
-    <h1>${kid.name} &amp; ${pet.name}</h1>
-    ${btn('crew','Choose your team &nbsp; →','link')}
-    <div class="paper"><small>Sample ${s[1].toLowerCase()}</small><h2>${s[0]}</h2>
-      <p>${returning?"Bring your book to continue this piece.":s[2]}</p></div>
-    ${state.checked?`<p>${earned()===8?'Mission complete!':'Your feedback is ready.'}</p>
-      ${btn('feedback','See feedback','secondary')}${btn('next','New writing mission →','primary')}`:
-      `<p>Earn up to 8 steps with a writing check, two power-ups, synonyms and editing.</p>
-      ${btn('check','Check sample writing →','primary')}`}
-    ${Object.keys(records(state)).length?btn('shelf','My feedback','secondary'):''}
+    <h1>${s?'My mission':'Check my writing'}</h1>
+    ${!s?studio.welcome():`
+      <div class="paper"><small>${text(s.genre)}</small><h2>${text(s.title)}</h2>
+        <p>Bring your book to continue this piece.</p>${missionMeter()}</div>
+      <p class="upcoming">${finished()?'✓ Mission complete!':'Up next · '+text(activity)}</p>
+      ${btn('feedback',finished()?'Review mission':'Continue my mission →','primary')}
+      ${btn('next','Finish and clear writing','secondary')}`}
     </section></div>`;
 }
-function shelf(){
-  const items=Object.entries(records(state)).reverse().map(([id,done])=>{
-    const s=samples[(Number(id)-1)%samples.length];
-    return `<div class="record">${btn('open-'+id,'#'+id+' · '+s[0]+'<br><small>'+done.length+'/8 steps · '+(done.length===8?'Review':'Continue')+'</small>','secondary')}${btn('delete-'+id,'Delete')}</div>`;
-  });
-  show('My feedback',`<p>Keep your book nearby. This browser remembers your feedback and activities until you delete them or clear site data.</p>${items.join('')||'<p>No saved feedback yet.</p>'}`);
-}
-function challenge(){
-  const key=actions[skill+1];
-  if(skill<2){
-    const {name,before,after,why,line,prompt}=sample()[4+skill];
-    const heading=`<small>Power-up ${skill+1} of 2 · ${ownTurn?'Your turn':'Another writer’s example'}</small><h2>${name}</h2>`;
-    if(!ownTurn) return heading+`
-      <div class="example model"><small>Before</small><p>${before}</p>
-      <small>After</small><p>${after}</p></div>
-      <p><b>Why it works</b> · ${why}</p>
-      ${btn('own','Try it on my sentence →','primary')}`;
-    return heading+`
-      <div class="example"><small>Your original sentence</small><p>${line}</p></div>
-      <p>${prompt}</p>
-      ${state[key]?'<b>✓ You tried this change.</b>':btn('try','I tried it in my book &nbsp; +1 ★','primary')}
-      ${btn('model','See the example again','link')}`;
+const answers=createAnswers(main,{
+  mission,select:index=>{skill=index},check:studio.check,stopReading:()=>reader.stop(),
+  passed(key){
+    const reward=award(key);
+    if(!reward) return;
+    persist();
+    main.querySelector('.mission-xp').outerHTML=missionMeter();
+    main.querySelector('.options').innerHTML=taskTabs(tasks(),skill,state);
+    playReward(reward);
   }
-  const [prompt,choices,correct]=practice[(state.piece-1)%samples.length][skill-2];
-  return `<small>${skill<5?'Synonym '+(skill-1)+' of 3':'Editing '+(skill-4)+' of 2'} · +1 step</small>
-    <h3>${prompt}</h3>
-    <div class="answers">${choices.map((choice,i)=>state[key]?(i===correct?'<b>✓ '+choice+'</b>':''):btn('answer-'+i,choice,'secondary')).join('')}</div>
-    <p role="status">${hint}</p>`;
+});
+function missionMeter(){
+  return `<div class="mission-xp" role="status">
+    <span>★ Mission XP</span><span class="meter"><span style="width:${100*earned()/keys().length}%"></span></span>
+    <b>${XP*earned()} / ${XP*keys().length}</b></div>`;
+}
+
+// A second word can finish while an evolution is playing. Keep its XP
+// and queue another reveal only if that word also crossed a threshold.
+const waitingReveals=[];
+modal.addEventListener('close',()=>{
+  if(!modal.open&&waitingReveals.length) playReward(waitingReveals.shift());
+});
+function playReward(reward){
+  if(modal.open&&modal.matches('.before-evolution,.cinema,.reveal')){
+    if(reward.evolved.length) waitingReveals.push(reward);
+    return;
+  }
+  const {evolved,action,previewTier}=reward;
+  const members=(previewTier?evolved:team(state)).map(c=>{
+    const tier=previewTier?previewTier-1:stage(state,c)-(evolved.includes(c)?1:0);
+    return {name:c.name,art:art(c,tier),...(!previewTier&&stageMeter(state,c,tier))};
+  });
+  const reduced=calm();
+  const fill=main.querySelector('.mission-xp .meter span');
+  if(!previewTier && !reduced && fill?.animate) fill.animate([{width:(earned()-1)*100/keys().length+'%'},{width:earned()*100/keys().length+'%'}],{duration:750,easing:'ease-out'});
+  // Keep the old form on screen until the evolution sequence begins.
+  if(evolved.length){
+    show(previewTier?'Evolution preview':'Stage complete!', '<div class="reward-host"></div>','before-evolution');
+    const skip=modal.querySelector('button');
+    skip.textContent='Skip';
+    const host=modal.querySelector('.reward-host');
+    const advance=()=>{if(modal.open && host.isConnected) celebrate(evolved,action,previewTier)};
+    skip.onclick=e=>{e.stopPropagation();advance()};
+    cheer(host,members,reward,reduced,advance);
+  }else{
+    const reading=main.querySelector('.reading');
+    if(!main.querySelector('.recall-list')&&reading.getBoundingClientRect().bottom<reading.offsetHeight*.75) reading.scrollIntoView({block:'start'});
+    cheer(reading,members,reward,reduced);
+  }
 }
 function feedback(){
-  const [kid,pet]=team(state),s=sample();
-  const tabs=[['Power-ups',0,2],['Synonyms',2,5],['Editing',5,7]];
+  const [kid,pet]=team(state),s=mission();
+  const end=btn('next','Finish and clear writing','link');
   return `<div class="lesson">
     <section class="reading">
-    <small>Sample ${s[1].toLowerCase()} · Writing checked ✓</small>
-    <h1>${s[0]}</h1><p class="quote">${returning?"Use the draft in your book.":s[2]}</p>
-    <h3>★ What worked well</h3><p>${s[3]}</p>
-    <div class="tools">${btn('listen','▷ Listen','secondary')}${btn('shelf','My feedback','secondary')}</div>
+    <small>${text(s.genre)} · Writing checked&nbsp;✓</small>
+    <h1>${text(s.title)}</h1><p class="quote">${text(s.quote)}</p>
+    <div class="speech"><h3>${s.praise?'★ What worked well':'Your next step'}</h3><p data-read="praise">${text(s.praise||'Choose one activity to try in your book, then read your writing aloud.')}</p>
+    <b>— ${pet.name}</b></div>
+    <div class="tools">${btn('listen','▷ Listen','secondary')}${btn('draft','My writing','secondary')}</div>
+    <p class="voice-note" role="status"></p>
     <div class="mini">${art(kid)}${art(pet)}</div>
     </section>
     <section class="brief">
-    <div class="eyebrow" role="status">✦ ${pet.name}’s challenge · ${earned()}/8 steps</div>
-    ${earned()===8?`<h2>Mission complete!</h2><p>You tried two changes, found three synonyms and edited two sentences. Read your new writing aloud. What sounds better?</p><details><summary>Review activities</summary>${s.slice(4).map(t=>'<p><b>'+t.name+'</b> · '+t.prompt+'</p>').join('')}${practice[(state.piece-1)%samples.length].map(([q,a,i])=>'<p>'+q+' <b>'+a[i]+'</b></p>').join('')}</details>
+    ${missionMeter()}
+    ${finished()?`<h2>Mission complete!</h2><p data-read="finish">${progressText(s.tasks)} Read your new writing aloud. What sounds better?</p>
+      <details><summary>Review activities</summary>${s.tasks.map(t=>'<p><b>'+text(t.name)+'</b> · '+text(t.check||t.cue||t.prompt||t.line)+'</p>').join('')}</details>
       <div class="summary">${team(state).map(trail).join('')}</div>
-      ${btn('next','New writing mission →','primary')}${btn('crew','Visit my crew','secondary')}`:
-    `<div class="options">${tabs.map(([label,start,end])=>{
-       const tasks=actions.slice(start+1,end+1);
-       const done=tasks.filter(k=>state[k]).length;
-       const target=done===tasks.length?start:start+tasks.findIndex(k=>!state[k]);
-       return `<button data-do="task-${target}" aria-pressed="${skill>=start&&skill<end}">${label}<br>${done}/${tasks.length}</button>`;
-    }).join('')}</div>
-    ${challenge()}
-    ${btn('next','Save for later and start another piece','link')}`}
+      ${btn('next','Finish and clear writing','primary')}${btn('crew','Visit my crew','secondary')}`:
+    `<div class="options">${taskTabs(s.tasks,skill,state)}</div>
+    ${challenge({tasks:s.tasks,skill,ownTurn,state,pet,btn})}
+    ${end}`}
     </section></div>`;
 }
-function render(){
-  window.speechSynthesis?.cancel();
+function render(mode){
+  answers.cancel();
+  clearMotion();
+  reader.stop();
   document.body.classList.toggle('calm',state.calm);
   status.textContent=warning||'';
   main.innerHTML=view==='home'?home():feedback();
-  main.focus({preventScroll:true});
-  window.scrollTo(0,0);
+  answers.restore();
+  if(!modal.open) main.focus({preventScroll:true});
+  if(mode==='task' && matchMedia('(max-width:890px)').matches) main.querySelector('.lesson .brief')?.scrollIntoView({block:'start'});
+  else window.scrollTo(0,0);
+  setStage(mode);
 }
 function show(title,body,cls=''){
+  reader.stop();
+  if(!['before-evolution','cinema','reveal','reveal single'].includes(cls)) answers.cancel();
   modal.className=cls;
   modal.innerHTML=`<div class="heading"><h2 id="title">${title}</h2>${btn('close','Close','secondary')}</div>${body}`;
   if(!modal.open) modal.showModal();
@@ -148,184 +179,218 @@ function show(title,body,cls=''){
 }
 function crew(kind='kid'){
   if(kind==='gallery' && complete(state)) return show('Legendary Writers',gallery(),'wide trophy');
-  const cards=roster.filter(c=>c.kind===kind).map(c=>{
+  const cards=roster.filter(c=>c.kind===kind).map((c,index)=>{
     const n=stage(state,c);
-    return `<button data-do="select-${c.id}" aria-pressed="${state[kind]===c.id}">
+    return `<button class="portrait-card" style="--order:${index}" aria-label="${c.name}, Stage ${n}" data-do="select-${c.id}" aria-pressed="${state[kind]===c.id}">
       ${art(c)}<b>${c.name}</b><small>${n===5?'★ Legend':'Stage '+n}${c.id===state[kind]?' ✓':''}</small></button>`;
   }).join('');
   show('My crew',`<p>Choose a hero and a sidekick. Each keeps their own progress.</p>
     <div class="options">${[['kid','Heroes'],['pet','Sidekicks'],['gallery','Legends · '+legends().length+'/15']].map(([id,label])=>
       `<button data-do="pick-${id}" aria-pressed="${kind===id}">${label}</button>`).join('')}</div>
     ${kind==='gallery'?gallery():`<div class="cards">${cards}</div>`}
-    <div class="foot"><b>${team(state).map(c=>c.name).join(' &amp; ')}</b>${btn('close','Done','primary')}</div>`,'wide');
+    <div class="foot lineup"><div class="partners" aria-hidden="true">${team(state).map(c=>art(c)).join('')}</div>
+    <div class="bio" aria-live="polite">${team(state).map(c=>`<p><b>${c.name}</b> · ${c.forms[0][1]}</p>`).join('')}</div>
+    ${btn('close','Let’s go, team!','primary')}</div>`,'wide');
 }
 function gallery(){
   return `<p>${complete(state)?'All 15 friends have fully evolved!':'Fully evolve all 15 friends to reveal your team portrait.'}</p>
     <div class="cards ${complete(state)?'portrait':''}">${roster.map(c=>stage(state,c)===5?
     `<figure>${art(c)}<figcaption>${c.name}</figcaption></figure>`:`<figure>?<figcaption>${c.name}</figcaption></figure>`).join('')}</div>`;
 }
-// Wait for both illustrations before starting the one-shot celebration.
-function celebrate(evolved,action){
-  const result=()=>reveal(evolved,action);
-  if(state.calm || matchMedia('(prefers-reduced-motion: reduce)').matches) return result();
-  const names=evolved.map(c=>c.name).join(' & ');
-  show(names+(evolved.length===1?' is':' are')+' evolving!',`
-    <div class="magic">
-      <div class="rays"></div><div class="orbit"></div>
-      ${evolved.map(c=>`<div class="transform">${art(c,stage(state,c)-1)}${art(c)}</div>`).join('')}
-      <canvas aria-hidden="true"></canvas>
-    </div>
-    <div class="newForm">${evolved.map(c=>c.forms[stage(state,c)-1][0]).join(' & ')}</div>`,'cinema');
+// The result is already saved. A missed frame, unavailable canvas or Skip
+// always leads to the same comparison without awarding any more XP.
+function celebrate(evolved,action,previewTier){
+  const level=c=>previewTier||stage(state,c);
+  const result=()=>reveal(evolved,action,previewTier);
+  if(calm() || document.hidden) return result();
+  const names=evolved.map(c=>c.name).join(' &amp; ');
+  const titles=evolved.map(c=>c.forms[level(c)-1][0]).join(' &amp; ');
+  show(evolved.length===1?'Evolution':'Double evolution',`
+    <canvas class="magic" aria-hidden="true"></canvas>
+    <div class="form-name">${names}</div>
+    <div class="form-name newForm" aria-hidden="true">${titles}</div>`,'cinema');
   const skip=modal.querySelector('button');
   skip.textContent='Skip';
   skip.dataset.do='skip';
-  const panel=modal.querySelector('.magic');
-  const canvas=panel.querySelector('canvas');
-  let frame;
+  const canvas=modal.querySelector('.magic');
+  const oldName=modal.querySelector('.form-name'), newName=modal.querySelector('.newForm');
+  let frame,start,stopSound;
+  const live=()=>modal.open && canvas.isConnected;
   function end(){
+    clearTimeout(timeout);
     cancelAnimationFrame(frame);
-    if(modal.open && panel.isConnected) result();
+    stopSound?.();
+    modal.removeEventListener('cancel',escape);
+    modal.removeEventListener('close',closed);
+    if(live()) result();
   }
-  skip.onclick=e=>{e.stopPropagation();end()};
-  const ready=[...panel.querySelectorAll('img')].map(img=>img.decode());
-  Promise.race([Promise.all(ready),new Promise(resolve=>setTimeout(resolve,1800))]).then(()=>{
-    if(!modal.open || !panel.isConnected) return;
-    const ctx=canvas.getContext('2d');
-    const w=canvas.width=panel.clientWidth*2,h=canvas.height=panel.clientHeight*2;
-    const stars=Array.from({length:95},(_,i)=>({
-      angle:i*2.4, radius:Math.random()*.57+.22, size:3+Math.random()*12, delay:Math.random()*.26
-    }));
-    const start=performance.now();
-    modal.classList.add('playing');
-    function paint(now){
-      if(!modal.open || !panel.isConnected) return;
+  function escape(event){event.preventDefault();end()}
+  function closed(){if(!modal.open) end()}
+  modal.addEventListener('cancel',escape);
+  modal.addEventListener('close',closed);
+  skip.onclick=event=>{event.stopPropagation();end()};
+  const timeout=setTimeout(end,2000);
+  Promise.all(evolved.map(c=>prepareFigure({id:c.id,tier:level(c)-1}))).then(figures=>{
+    clearTimeout(timeout);
+    if(!live() || calm() || document.hidden) return end();
+    const paint=stagePainter(canvas,figures);
+    function draw(now){
+      if(!live() || calm() || document.hidden) return end();
+      start??=now;
       const t=(now-start)/1000;
-      if(t>=3.8) return end();
-      ctx.clearRect(0,0,w,h);
-      for(const star of stars){
-        const f=t-1.38-star.delay;
-        const angle=star.angle+Math.min(f,0)*1.5;
-        const radius=star.radius*Math.min(w,h)*(f<0?Math.min(1,-f):1-Math.exp(-3*f));
-        const x=w/2+radius*Math.cos(angle), y=h/2+radius*Math.sin(angle)+Math.max(f,0)**2*60;
-        ctx.save();
-        ctx.translate(x,y);ctx.rotate(angle);
-        ctx.globalAlpha=Math.min(1,Math.max(0,1-f*.56),t*1.7);
-        ctx.fillStyle=f<0?'#ffda79':['#fff3ac','#fff','#98fff4'][Math.floor(star.size)%3];
-        ctx.shadowBlur=12;ctx.shadowColor='#ffbf55';
-        ctx.beginPath();
-        for(let i=0;i<8;i++){
-          const r=star.size*(i%2 ? .23 : 1)*(f<0 ? .65 : 1.4);
-          ctx.lineTo(r*Math.cos(i*Math.PI/4),r*Math.sin(i*Math.PI/4));
-        }
-        ctx.fill();ctx.restore();
+      if(t>=duration) return end();
+      try{paint(t)}catch{return end()}
+      if(!t){
+        modal.classList.add('playing');
+        stopSound=playEvolutionSound();
       }
-      frame=requestAnimationFrame(paint);
+      const {name,intro}=phase(t);
+      oldName.style.opacity=intro;
+      newName.style.opacity=name;
+      newName.style.transform='translateY('+(1-name)*14+'px)';
+      frame=requestAnimationFrame(draw);
     }
-    frame=requestAnimationFrame(paint);
+    frame=requestAnimationFrame(draw);
   }).catch(end);
 }
-function reveal(evolved,action){
+function reveal(evolved,action,previewTier){
   const last=evolved.some(c=>stage(state,c)===5);
-  show(complete(state)?'Legendary Writers!':'Evolution!',`
-    <small>${action==='checked'?'Writing checked':action.startsWith('power')?'Change tried':action.startsWith('word')?'Synonym found':'Edit complete'} · +1 step</small>
+  const label=action==='checked'?'Writing checked':action.startsWith('power')?'Change tried':action.startsWith('word')?'Synonym found':action.startsWith('spell')?'Spelling solved':'Punctuation checked';
+  show(previewTier?'Evolution preview':complete(state)?'Legendary Writers!':'Evolution!',`
+    <small>${previewTier?'Your XP hasn’t changed.':label+' · +'+XP+' XP'}</small>
     ${evolved.map(c=>{
-      const n=stage(state,c);
+      const n=previewTier||stage(state,c);
       return `<div class="evolution"><div class="compare">${art(c,n-1)}<b>→</b>${art(c,n)}</div>
       <div><h3>${c.forms[n-1][0]} · ${n}/5</h3><p>${c.forms[n-1][1]}</p></div></div>`;
     }).join('')}
-    ${last?'<p>Added to your Legends! Keep your team or choose a new friend.</p>':''}
-    <div class="options">${btn('close','Continue','primary')}${complete(state)?btn('pick-gallery','Team portrait'):last?btn('pick-'+evolved.find(c=>stage(state,c)===5).kind,'Choose a friend'):''}</div>`,evolved.length===1?'reveal single':'reveal');
+    ${last&&!previewTier?'<p>Added to your Legends! Keep your team or choose a new friend.</p>':''}
+    <div class="options">${btn('close','Continue','primary')}${previewTier?'':complete(state)?btn('pick-gallery','Team portrait'):last?btn('pick-'+evolved.find(c=>stage(state,c)===5).kind,'Choose a friend'):''}</div>`,evolved.length===1?'reveal single':'reveal');
 }
-function settings(){
-  show('Settings',`<p>Progress stays in this browser on this device. Clearing site data removes it. Only feedback, activities and game progress are kept. Drafts and photos are discarded.</p>
-    ${btn('calm','Calm motion · '+(state.calm?'On':'Off'),'secondary')}
-    <h3>Teacher practice</h3><p>Test an evolution with a temporary team. Your saved team stays safe.</p>
-    ${demo?btn('exit','End practice','primary'):btn('practice','Practise final evolution','secondary')+btn('reset','Reset this device’s crew','link')}`);
+function settings(focus){
+  const voice=reader.options();
+  show('Settings',`<div class="listening">
+      <h3>Listen</h3>
+      <div class="preference-row">
+        <div class="voice-only">Voice<br><b>${text(voice.voice)}</b></div>
+        ${btn('pace','Pace<br><b>'+voice.pace+'</b>','secondary')}
+        ${btn('preview','▷ Try voice','preview-voice')}
+      </div>
+      <p class="voice-note" role="status"></p>
+    </div>
+    <div class="preference-row">
+      ${btn('sound','Reward sounds · '+(soundOn()?'On':'Off'),'secondary')}
+      ${btn('calm','Calm motion · '+(state.calm?'On':'Off'),'secondary')}
+    </div>
+    <h3>See your team evolve</h3>
+    <div class="trial-options">${btn('quick','Preview sidekick','secondary')}${btn('evolution','Preview double evolution','secondary')}</div>
+    <small>Previews don’t change your XP.</small>
+    <h3>On this device</h3>
+    <small>This browser keeps your crew, XP and settings. Finish and clear your writing before sharing the device. Your writing also clears when you leave or after a break.</small>
+    ${mission()?'':btn('reset','Reset this device’s crew','link')}`,'settings');
+  if(focus) modal.querySelector('[data-do="'+focus+'"]')?.focus();
 }
+
+function listen(){
+  const item=mission(),task=currentTask();
+  const card=main.querySelector('.word-card[data-index="'+skill+'"]');
+  const reply=card?answers.reply(task):'';
+  const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
+    completed:finished()&&!card,reply});
+  reader.play(main.querySelector('[data-do="listen"]'),script,card);
+}
+
+function discardWriting(reason){
+  waitingReveals.length=0;
+  answers.clear();
+  studio.clear();
+  modal.close();
+  modal.replaceChildren();
+  state={...fresh(),kid:state.kid,pet:state.pet,points:state.points,calm:state.calm};
+  skill=0;ownTurn=false;view='home';
+  render();
+  if(reason==='idle') status.textContent='Writing cleared after a break. Your team kept its XP.';
+}
+
 function act(action){
+  if(action==='preview') return reader.play(modal.querySelector('[data-do="preview"]'),{...previewLine,id:null});
+  if(action==='pace'){
+    reader.set('slow');
+    return settings(action);
+  }
+  if(action!=='listen') reader.stop();
+  if(action==='camera'||action==='files') return studio.open(action);
+  if(action==='draft'){answers.cancel();return studio.review()}
+  if(action==='next') return show('Clear this writing?',`<p>The draft and feedback will disappear. Your crew keeps its XP.</p>${btn('clear','Clear writing','primary')}`);
+  if(action==='clear') return discardWriting();
+  if(action==='quick'||action==='evolution'){
+    const both=action==='evolution';
+    return playReward({action:'preview',previewTier:both?5:2,evolved:both?team(state):[team(state)[1]]});
+  }
   if(action==='own'||action==='model'){
     ownTurn=action==='own';
-    render();
+    render('task');
     main.querySelector('.brief').scrollIntoView({block:'center'});
     return;
   }
-  if(['home','next','check','confirm','practice','exit'].includes(action) ||
-    /^(task|open|erase)-/.test(action)) ownTurn=false;
+  if(['home','check','confirm'].includes(action)||action.startsWith('task-')) ownTurn=false;
   if(action==='close') return modal.close();
-  if(action==='shelf') return shelf();
-  if(action.startsWith('delete-')) return show('Delete this feedback?',`<p>Your team keeps its steps. This piece and its activities will disappear from My feedback.</p>${btn('erase-'+action.slice(7),'Delete feedback','primary')}`);
-  if(action.startsWith('erase-')){
-    const id=Number(action.slice(6));
-    if(id===state.piece){view='home'; skill=0; returning=false}
-    removeRecord(state,id);
-    persist(); render(); return shelf();
-  }
-  if(action.startsWith('open-')){
-    reopen(state,Number(action.slice(5)));
-    returning=true; hint=''; skill=resume(); view='feedback';
-    modal.close(); persist(); return render();
-  }
   if(action==='settings') return settings();
   if(action==='crew') return crew();
   if(action.startsWith('pick-')) return crew(action.slice(5));
   if(action.startsWith('select-')){
     const id=action.slice(7);
     choose(state,id);
+    changedMember=state.kid===id?'kid':'pet';
+    modal.addEventListener('close',onTeamChosen,{once:true});
+    const hint=main.querySelector('.hint')?.open;
     persist(); render();
-    return crew('pet');
+    if(hint) main.querySelector('.hint').open=true;
+    crew('pet');
+    modal.querySelector('[aria-pressed="true"].portrait-card')?.focus({preventScroll:true});
+    return;
   }
+  if(action==='sound'){toggleSound(); return settings('sound')}
   if(action==='calm'){
-    state.calm=!state.calm; persist(); render(); return settings();
+    state.calm=!state.calm;
+    document.body.classList.toggle('calm',state.calm);
+    clearMotion();
+    persist();
+    return settings('calm');
   }
   if(action==='reset') return show('Reset your crew?',`<p>This permanently removes progress for every hero and sidekick on this browser.</p>${btn('confirm','Erase crew progress','primary')}`);
-  if(action==='listen'){
-    const s=sample();
-    if(!window.speechSynthesis) return status.textContent='Read aloud is unavailable in this browser.';
-    speechSynthesis.cancel();
-    const voice=new SpeechSynthesisUtterance([s[0],returning?'Use your book.':s[2],s[3],main.querySelector('.brief').innerText].join('. '));
-    voice.lang='en-AU';
-    voice.onerror=e=>{if(!['canceled','interrupted'].includes(e.error)) status.textContent='Read aloud is unavailable.'};
-    return speechSynthesis.speak(voice);
-  }
-
-  if(['next','confirm','practice'].includes(action)) returning=false;
+  if(action==='listen') return listen();
   modal.close();
-  let evolved=[];
   if(action==='confirm'){state=fresh(); view='home'; skill=0}
-  if(action==='practice'){
-    demo=true; state={...fresh(),calm:state.calm}; skill=0;
-    for(const c of roster) state.points[c.id]=paths[c.kind][4];
-    for(const c of team(state)) state.points[c.id]--;
-    view='home';
-  }
-  if(action==='exit'){demo=false; ({state,warning}=load()); view=state.checked?'feedback':'home'; returning=state.checked; skill=resume(); return render()}
+  if(action==='feedback'){skill=resume();ownTurn=false}
   if(action==='home'||action==='feedback') view=action;
-  if(action==='next'){nextPiece(state); skill=0; view='home'}
   if(action.startsWith('task-')) skill=Number(action.slice(5));
-  hint='';
   let key;
-  if(action==='check') key='checked';
-  if(action==='try' && ownTurn && skill<2){key=actions[skill+1]; ownTurn=false}
-  if(action.startsWith('answer-') && skill>=2){
-    const [,choices,correct,help]=practice[(state.piece-1)%samples.length][skill-2];
-    if(Number(action.slice(7))!==correct){
-      hint='Try again. '+help;
-      main.querySelector('.answers + p').textContent=hint;
-      return;
-    }
-    key=actions[skill+1];
-    hint='✓ '+choices[correct]+' earned a step!';
+  if(action==='check'&&mission()) key='checked';
+  if(action==='try' && ownTurn && currentTask().kind==='power'){
+    key=currentTask().key;
+    ownTurn=false;
   }
+  if(action==='review' && currentTask().kind==='review') key=currentTask().key;
+  if(action==='oral' && currentTask().oral) key=currentTask().key;
+  if(action==='continue') skill=resume();
+  let reward;
   if(key){
-    evolved=award(state,state.piece,key);
+    reward=award(key);
     skill=resume();
     view='feedback';
   }
-  persist(); render();
-  if(evolved.length) celebrate(evolved,key);
+  const mode=action==='check'||action==='feedback'?'mission':action==='home'?'adventure':'task';
+  persist(); render(mode);
+  if(reward) playReward(reward);
 }
 document.addEventListener('click',e=>{
-  const button=e.target.closest('button[data-do]');
-  if(button) act(button.dataset.do);
+  const button=e.target.closest('button');
+  if(!button||button.disabled||button.closest('[data-intake]')) return;
+  if(button.dataset.actor) return react(button);
+  if(button.dataset.do!=='calm') tap(button);
+  if(button.dataset.do) act(button.dataset.do);
 });
+installCutouts();
+({state,warning}=load());
+watchMotion(modal);
 render();

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {roster} from '../preview-v5/roster.js';
-import {records,reopen,removeRecord,actions,fresh,stage,paths,choose,team,complete,award,restore,nextPiece} from '../preview-v5/progress.js';
+import {records,reopen,removeRecord,actions,fresh,stage,paths,choose,team,complete,award,claimActivity,XP,restore,nextPiece} from '../preview-v5/progress.js';
 import {save,load,key} from '../preview-v5/storage.js';
 
 test('five heroes and ten sidekicks with 75 existing images',()=>{
@@ -121,4 +121,31 @@ test('return to an older piece after reload, prevent duplicate credit and delete
   assert.deepEqual(records(s),{});
   assert.equal(s.points.fox,4);
   assert.equal(restore({...s,saved:{1:['checked','photo']}}),null);
+});
+
+
+test("each mission pays 80 XP and completing both powers celebrates once, even across reloads",()=>{
+  let s=fresh();
+  assert.equal(claimActivity(s,1,'word1'),null);
+  actions.forEach((action,i)=>{
+    const prize=claimActivity(s,1,action);
+    assert.equal(prize.total,(i+1)*10);
+    assert.equal(prize.double,action==='power2');
+    assert.equal(prize.finished,i===7);
+    s=restore(JSON.parse(JSON.stringify(s)));
+    assert.equal(claimActivity(s,1,action),null);
+    for(const c of team(s)) assert.equal(s.points[c.id]*XP,prize.total);
+  });
+  nextPiece(s);reopen(s,1);
+  assert.equal(claimActivity(s,1,'power2'),null);
+});
+test("XP and a double celebration can coincide with a real evolution",()=>{
+  const s=fresh();
+  for(const c of team(s)) s.points[c.id]=paths[c.kind][1]-3;
+  claimActivity(s,1,'checked');
+  claimActivity(s,1,'power1');
+  const result=claimActivity(s,1,'power2');
+  assert.ok(result.double);
+  assert.deepEqual(result.evolved,team(s));
+  assert.equal(result.total,30);
 });
