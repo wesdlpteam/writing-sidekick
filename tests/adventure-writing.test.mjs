@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {shortenLine,windowAround} from '../api/feedback.js';
@@ -228,5 +229,23 @@ test('long clipped sentences keep spelling and synonym words in short windows',(
     assert.ok(task.line.includes(task.word));
     assert.ok(task.line.length<200);
     assert.doesNotMatch(task.line,/\bdog\b|bright/);
+  }
+});
+
+test('V5 assets resolve inside the right app on GitHub Pages and either Vercel path',()=>{
+  const entry=readFileSync(new URL('../preview-v5/index.html',import.meta.url),'utf8');
+  const base=entry.match(/<base href="([^"]+)"/)[1];
+  const links=[...entry.matchAll(/(?:href|src)="([^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)].map(m=>m[1]);
+  assert.equal(links.length,4);
+  for(const origin of ['https://wesdlpteam.github.io/writing-sidekick/','https://writing-sidekick.vercel.app/']){
+    const folder=origin+'preview-v5/';
+    const paths=[folder,folder+'index.html'];
+    if(origin.includes('vercel.app')) paths.push(folder.slice(0,-1));
+    for(const path of paths){
+      const resolved=new URL(base,path);
+      assert.equal(resolved.href,folder);
+      for(const asset of links) assert.ok(new URL(asset,resolved).href.startsWith(folder));
+      assert.equal(new URL('../preview-v4/art/heroes/fox-stage1.png',resolved).href,origin+'preview-v4/art/heroes/fox-stage1.png');
+    }
   }
 });

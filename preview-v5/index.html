@@ -4,13 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Writing Sidekick · My writing adventure</title>
+<!-- Use the same asset directory for /preview-v5 and /preview-v5/ on Vercel
+     and for /writing-sidekick/preview-v5/ under GitHub Pages. -->
+<base href="../preview-v5/">
 <link rel="icon" href="data:,">
-<script>
-  // Some hosts also serve the folder without its final slash.
-  if (location.pathname.endsWith('/preview-v5')) {
-    history.replaceState(null, '', location.pathname + '/' + location.search + location.hash);
-  }
-</script>
 <link rel="stylesheet" href="styles.css?v=20261213">
 <!-- Keep the old V5 modules in browser caches from mixing with the new lesson format. -->
 <script type="importmap">
