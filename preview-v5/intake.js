@@ -32,7 +32,7 @@ export function createIntake(feedback){
       ${!pages.length?'':read?button('resume','Return to my words','primary'):
         `<p class="guidance">Check that names and faces are covered. With your teacher’s permission, send ${pages.length===1?'this page':'these pages'} to OpenAI to read the words.</p>
         ${button('read',pages.length===1?'Send and read my page':'Send and read my pages','primary')}`}
-      ${button('close','Back to year and text type','link')}`;
+      ${button('close','Back to my book','link')}`;
   }
   function editor(){
     const entries=pages.map((page,i)=>`<section class="page-edit">
@@ -195,7 +195,7 @@ export function createIntake(feedback){
         const data=await feedback({transcript:draft,yearLevel:year,pitchYear,genre},signal);
         const mission=buildMission(data,{draft,year,genre});
         if(!mission) throw new PageError('We couldn’t find an activity for this piece. Check the words or ask your teacher for help.');
-        return {mission,draft};
+        return {mission,draft,genre,images:pages.map(p=>p.image)};
       },result=>{
         const done=ready;
         close();

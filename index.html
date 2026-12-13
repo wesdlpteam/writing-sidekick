@@ -1,323 +1,51 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-AU">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Writing Sidekick</title>
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Sidekick">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#141433">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;800;900&family=Patrick+Hand&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261028-survey">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Writing Sidekick · My writing adventure</title>
+<base href="./preview-v5/">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sidekick">
+<link rel="stylesheet" href="styles.css?v=20261213">
+<!-- Keep the old V5 modules in browser caches from mixing with the new lesson format. -->
+<script type="importmap">
+{
+  "imports": {
+    "./edition.js":"./edition.js?v=edition5",
+    "./book-pdf.js":"./book-pdf.js?v=edition5",
+    "./transfer.js":"./transfer.js?v=edition5",
+    "./keepsake.js":"./keepsake.js?v=edition5",
+    "./portfolio.js":"./portfolio.js?v=edition5",
+    "./pages-ui.js":"./pages-ui.js?v=edition5",
+    "./library.js":"./library.js?v=edition5",
+    "./books.js":"./books.js?v=edition5",
+    "./mission.js":"./mission.js?v=edition5",
+    "./narration.js":"./narration.js?v=edition5",
+    "./intake.js":"./intake.js?v=edition5",
+    "./rewards.js":"./rewards.js?v=edition5",
+    "./writing.js":"./writing.js?v=edition5",
+    "./lesson.js":"./lesson.js?v=edition5",
+    "./motion.js": "./motion.js?v=20261213b",
+    "./storage.js": "./storage.js?v=20261213",
+    "./progress.js": "./progress.js?v=edition5",
+    "./roster.js": "./roster.js?v=20261213"
+  }
+}
+</script>
+<link rel="stylesheet" href="motion.css?v=20261213b">
+<link rel="stylesheet" href="writing.css?v=edition5">
+<link rel="stylesheet" href="books.css?v=edition5">
 </head>
 <body>
-  <main id="app">
-
-    <section id="screen-start" class="screen active">
-      <div class="title-lockup">
-        <h1><span class="emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 3 L59 13 V34 C59 48 47 58 32 62 C17 58 5 48 5 34 V13 Z" fill="#ffc233" stroke="#131a30" stroke-width="3" stroke-linejoin="round"/><path d="M32 10 L52 18 V34 C52 44 43 52 32 55 C21 52 12 44 12 34 V18 Z" fill="#4f2759" stroke="#131a30" stroke-width="2" stroke-linejoin="round"/><text x="20" y="42" font-family="Bangers, Impact, sans-serif" font-size="21" fill="#ffc233" stroke="#131a30" stroke-width="0.8" text-anchor="middle">W</text><text x="44" y="42" font-family="Bangers, Impact, sans-serif" font-size="21" fill="#ffc233" stroke="#131a30" stroke-width="0.8" text-anchor="middle">S</text><rect x="29" y="14" width="6" height="4" rx="1" fill="#e8434a" stroke="#131a30" stroke-width="1.2"/><rect x="29" y="18" width="6" height="22" fill="#ffc233" stroke="#131a30" stroke-width="1.2"/><path d="M29 40 L35 40 L32 48 Z" fill="#f6d7b0" stroke="#131a30" stroke-width="1.2" stroke-linejoin="round"/><path d="M31 45 L32 48 L33 45 Z" fill="#131a30"/></svg></span>The Writing Sidekick</h1>
-        <img class="hero-art" src="art/hero.png" alt="The Writing Sidekick, a young superhero in purple and gold holding a giant glowing pencil">
-        <p class="tagline">Write your own destiny!</p>
-      </div>
-      <p class="lead">Every hero needs a sidekick. Finished your writing? Let's take a look together.</p>
-      <h2>What year are you in?</h2>
-      <div id="year-buttons" class="year-grid" role="group" aria-label="Choose your year level">
-        <button class="year-btn" data-year="1">Year 1</button>
-        <button class="year-btn" data-year="2">Year 2</button>
-        <button class="year-btn" data-year="3">Year 3</button>
-        <button class="year-btn" data-year="4">Year 4</button>
-        <button class="year-btn" data-year="5">Year 5</button>
-        <button class="year-btn" data-year="6">Year 6</button>
-      </div>
-      <h2>What kind of writing is it?</h2>
-      <div id="genre-chips" class="chip-row" role="group" aria-label="Choose the kind of writing">
-        <button class="chip selected" data-genre="narrative">Narrative</button>
-        <button class="chip" data-genre="persuasive">Persuasive</button>
-        <button class="chip" data-genre="report">Informative</button>
-      </div>
-      <button id="btn-start" class="primary big" disabled>Loading Sidekick...</button>
-      <p id="startup-status" class="privacy-note" role="status">Loading your sidekick...</p>
-      <a id="startup-reload" class="ghost" href="./" hidden>Reload Sidekick</a>
-    </section>
-
-    <section id="screen-camera" class="screen">
-      <h1><span class="h-emoji" aria-hidden="true">&#x1F4F8; </span><span id="camera-title">Photo time</span></h1>
-      <p id="round-note" class="lead round-note" hidden>Snap the page with your changes on it, and I will tell you what got better.</p>
-      <div class="reminder">
-        <p class="reminder-title">Before you snap:</p>
-        <ul>
-          <li>&#x1F91A; Cover your name with your hand or a card</li>
-          <li>&#x1F4C4; Lay the page flat</li>
-          <li>&#x1F4A1; Find good light, no shadows</li>
-          <li>&#x1F4DA; Up to two pages, in order. Snap them one at a time, or pick them from your photos</li>
-        </ul>
-      </div>
-      <p id="privacy-line" class="privacy-line">Your photo goes to an AI helper to read your writing, then it is forgotten. <a class="privacy-link" href="privacy.html" target="_blank" rel="noopener">For adults: how your writing is handled</a></p>
-      <div id="first-photo" class="first-photo">
-        <label class="primary big file-btn">
-          Take the photo
-          <input id="photo-input" type="file" accept="image/*" capture="environment">
-        </label>
-        <p class="or-line">or</p>
-        <label class="secondary big file-btn">
-          Choose a photo or PDF
-          <input id="photo-library" type="file" accept="image/*,application/pdf,.pdf" multiple>
-        </label>
-      </div>
-      <div id="pages-box" class="pages-box" hidden>
-        <p id="pages-title" class="pages-title">Your page</p>
-        <ul id="pages-list" class="pages-list"></ul>
-        <div class="btn-row pages-actions">
-          <label id="add-page" class="ghost file-btn">+ Take another page<input id="photo-add" type="file" accept="image/*" capture="environment"></label>
-          <label id="add-page-library" class="ghost file-btn">+ Add a photo or PDF<input id="photo-add-library" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
-          <button id="btn-read" class="primary big" type="button">Read my writing &#8594;</button>
-        </div>
-      </div>
-      <button id="btn-back-start" class="ghost">&#8592; Back</button>
-    </section>
-
-    <section id="screen-review" class="screen">
-      <h1><span class="h-emoji" aria-hidden="true">&#x1F50D; </span>Check the typing</h1>
-      <p class="lead">The app typed up your writing. Fix only the words it read wrong. Leave your own spelling just as you wrote it.</p>
-      <div class="link-row">
-        <button id="btn-back-camera" class="ghost small">&#8592; Back to the camera</button>
-        <button id="btn-finish-review" class="ghost small btn-finish" type="button">Finish and clear this iPad</button>
-      </div>
-      <p id="transcript-check-note" class="lead" role="status" hidden></p>
-      <div class="typed-box">
-        <textarea id="transcript" aria-label="Your writing as typed text" spellcheck="false" placeholder="Type your writing here"></textarea>
-        <p class="edit-hint">Tap to put the cursor where you want it. Double-tap a word to select it, then type the fix.</p>
-      </div>
-      <div class="btn-row step-actions review-actions">
-        <button id="btn-confirm" class="primary big" type="button">Looks right, show my feedback &#8594;</button>
-      </div>
-    </section>
-
-    <section id="screen-feedback" class="screen">
-      <h1><span class="h-emoji" aria-hidden="true">&#x1F4A5; </span>Sidekick says</h1>
-      <nav id="fb-steps" class="fb-steps" aria-label="Feedback steps"></nav>
-
-      <section class="fb-slide" data-slide="strength">
-        <h2 id="strength-title" class="fb-heading"><span class="h-emoji" aria-hidden="true">&#x2B50; </span>What you did well</h2>
-        <p class="lead fb-lead">Here is what your writing already does well. Keep doing it!</p>
-        <section id="powers-card" class="powers-card" aria-labelledby="strength-title" hidden>
-          <div id="listen-strength" class="listen-slot"></div>
-          <p id="powers-caption" class="visual-caption">Real words from your writing.</p>
-          <ul id="powers-list" class="powers-list"></ul>
-          <p id="powers-empty" class="powers-empty" hidden>You had a go, and that is a great start.</p>
-        </section>
-        <section id="focus-card" class="focus-card" aria-labelledby="focus-title" hidden>
-          <h3 id="focus-title" class="practice-title"><span class="h-emoji" aria-hidden="true">&#x1F3AF; </span>Your next focus</h3>
-          <p id="focus-text" class="focus-text"></p>
-          <p id="focus-task" class="focus-task" hidden></p>
-          <div id="listen-focus" class="listen-slot"></div>
-          <button id="btn-see-power" class="secondary" type="button" hidden>See Power-up 1</button>
-        </section>
-        <button id="btn-all-skills" class="ghost small skills-toggle" type="button" aria-expanded="false" aria-controls="skills-card" hidden>See all your writing skills</button>
-        <section id="skills-card" class="strength-card" aria-label="All your writing skills" hidden>
-          <p class="visual-caption">Your writing skills at a glance. Tap a skill to see what it means and how you went.</p>
-          <div id="strength-bar" class="skill-chips" role="group" aria-label="Your writing skills"></div>
-          <div class="strength-legend"><span class="legend-strength">Strength</span><span class="legend-steady">On track</span><span class="legend-next_step">Next step</span><span class="legend-not_assessed">Need more writing</span></div>
-          <div id="skill-detail" class="skill-detail" data-key="" hidden>
-            <div class="skill-detail-head">
-              <h3 id="skill-detail-title" class="skill-detail-title"></h3>
-              <span id="skill-detail-status" class="crit-status"></span>
-            </div>
-            <p id="skill-detail-what" class="skill-detail-what"></p>
-            <p id="skill-detail-how" class="skill-detail-how"></p>
-            <p id="skill-detail-note" class="skill-detail-line" hidden></p>
-            <p id="skill-detail-strength" class="skill-detail-line" hidden><span class="power-label">In your writing:</span> <span></span></p>
-            <p id="skill-detail-next" class="skill-detail-line" hidden><span class="power-label">Next step:</span> <span></span></p>
-            <button id="skill-detail-close" class="ghost small skill-detail-close" type="button">Close</button>
-          </div>
-          <p id="strength-summary" class="strength-summary" hidden></p>
-          <div class="strength-notes">
-            <p><span>Key strength</span><button id="strength-key" class="strength-note-btn" type="button"></button></p>
-            <p><span>Next focus</span><button id="strength-focus" class="strength-note-btn" type="button"></button></p>
-          </div>
-        </section>
-      </section>
-
-      <section class="fb-slide" data-slide="power">
-        <div class="stage stage-power stage-banner">
-          <video class="stage-video" muted playsinline preload="none" poster="art/powerup.jpg" aria-hidden="true">
-            <source src="art/powerup.mp4" type="video/mp4">
-          </video>
-        </div>
-        <h2 class="fb-heading"><span class="h-emoji" aria-hidden="true">&#x26A1; </span>Power up here</h2>
-        <p class="lead fb-lead">Revise first. These writing strategies will lift this piece the most. Try each one, then use it in other spots too.</p>
-        <div id="power-ups" class="power-ups"></div>
-        <div class="pencil-card">
-          <p class="pencil-title"><span class="h-emoji" aria-hidden="true">&#x270D;&#xFE0F; </span>Pick up your pencil</p>
-          <p>Go back to your book and change your own writing. Here is how.</p>
-          <div id="listen-pencil" class="listen-slot"></div>
-          <ol class="pencil-steps">
-            <li>To add words, write a <strong>^</strong> where they go in. Write the new words above it.</li>
-            <li>To swap a word, draw one neat line through it. Write the new word above.</li>
-            <li>For a new sentence, use the space at the end of a line, or the next line.</li>
-            <li>You do not need to copy it all out again. Just read it again to check.</li>
-          </ol>
-        </div>
-      </section>
-
-      <section class="fb-slide" data-slide="words">
-        <h2 class="fb-heading"><span class="h-emoji" aria-hidden="true">&#x1F9EA; </span>Word lab</h2>
-        <p class="lead fb-lead">Once the writing says what you want, head to the lab and polish it: stronger words first, then check spelling, punctuation and capital letters.</p>
-        <div id="boost-card" class="practice-card boost-card" hidden>
-          <div class="title-row">
-            <h3 class="practice-title"><span class="h-emoji" aria-hidden="true">&#x1F4AA; </span>Word power</h3>
-            <div id="listen-boost" class="listen-slot"></div>
-          </div>
-          <p class="visual-caption boost-caption">Each word gets four upgrades, from a small step up to a big one. Pick the one that fits your sentence best.</p>
-          <ul id="boost-swaps"></ul>
-          <div id="boost-example" hidden>
-            <p class="boost-line"><span class="boost-label">In your writing:</span> <span id="boost-before"></span></p>
-            <p class="boost-line"><span class="boost-label">Like this:</span> <strong id="boost-after"></strong></p>
-          </div>
-          <div id="boost-challenge" class="boost-challenge" hidden>
-            <p class="challenge-title"><span class="h-emoji" aria-hidden="true">&#x26A1; </span>Your turn: synonym challenge</p>
-            <div id="listen-challenge" class="listen-slot"></div>
-            <p class="challenge-lead">Here are three more words from your writing. Type a synonym (a word that means the same thing) for each one, then tap Check. Even one is a win.</p>
-            <ul id="challenge-list" class="challenge-list"></ul>
-          </div>
-        </div>
-        <div id="practice-card" class="practice-card" hidden>
-          <div class="title-row">
-            <h3 class="practice-title"><span class="h-emoji" aria-hidden="true">&#x1F4DD; </span>Editing</h3>
-            <div id="listen-editing" class="listen-slot"></div>
-          </div>
-          <div id="spelling-block" class="spelling-block" hidden>
-            <p class="challenge-title">Spelling</p>
-            <p id="spelling-lead" class="challenge-lead"></p>
-            <ul id="spelling-list" class="spelling-list"></ul>
-          </div>
-          <p class="visual-caption">Errors to find in your writing</p>
-          <ul id="practice-words"></ul>
-          <p id="practice-tip" class="practice-tip" hidden></p>
-          <p class="practice-note">These numbers are a rough guide and may not be exact.</p>
-        </div>
-        <div id="words-check"></div>
-      </section>
-
-      <section class="fb-slide" data-slide="finish">
-        <h2 class="fb-heading"><span class="h-emoji" aria-hidden="true">&#x1F525; </span>Mission complete</h2>
-        <p class="lead fb-lead">Your sidekick has done its part. Now it is over to you, hero: take your power-ups back to your book and write your own destiny!</p>
-        <div class="mission-card">
-          <p class="mission-title"><span class="h-emoji" aria-hidden="true">&#x1F4A5; </span>Your mission</p>
-          <p class="mission-hint">Here are the jobs you ticked along the way. Tick any you have done since, then read it again.</p>
-          <div id="listen-mission" class="listen-slot"></div>
-          <ul id="mission-list" class="mission-list"></ul>
-        </div>
-        <div id="survey-card" class="mission-card survey-card" hidden>
-          <p class="mission-title"><span class="h-emoji" aria-hidden="true">&#x1F4AC; </span>Three quick taps</p>
-          <p class="mission-hint">Tap a face for each one. Your answers have no name on them.</p>
-          <div id="listen-survey" class="listen-slot"></div>
-          <div id="survey-questions" class="survey-questions"></div>
-          <p id="survey-thanks" class="survey-thanks" role="status" hidden>Thank you! That helps us make Sidekick better.</p>
-        </div>
-        <p class="lead fb-lead mission-save">Want to keep this feedback? Save a picture or print it before you finish.</p>
-        <label class="check-row export-photos"><input id="include-photos" type="checkbox"> Include the photos of my writing in the picture and print-out</label>
-        <div class="btn-row">
-          <button id="btn-save-pic" class="secondary"><span class="h-emoji" aria-hidden="true">&#x1F4F8; </span>Save picture</button>
-          <button id="btn-print" class="secondary"><span class="h-emoji" aria-hidden="true">&#x1F5A8;&#xFE0F; </span>Print</button>
-        </div>
-        <div id="retake-offer" class="retake">
-          <p class="lead fb-lead retake-lead">Revise in your book first. Then snap the page again and I will tell you what got better.</p>
-          <button id="btn-retake" class="secondary big" type="button"><span class="h-emoji" aria-hidden="true">&#x1F4F8; </span>Snap my writing again</button>
-        </div>
-        <p id="retake-done" class="retake-done" role="status" hidden>You have checked your changes. Great work.</p>
-        <button id="btn-done" class="primary big btn-finish" type="button">I'm done</button>
-        <p class="privacy-note">Your photo and typed writing went to an AI helper to be read. This iPad forgets them when you tap Finish, leave, or stop tapping for a while. That is 25 minutes on these feedback screens, and 10 minutes on the other screens. The app itself keeps none of your writing. <a href="privacy.html" target="_blank" rel="noopener">For adults: how your writing is handled</a></p>
-      </section>
-
-      <div class="btn-row step-actions slide-nav">
-        <button id="btn-slide-back" class="ghost" type="button" hidden>&#8592; Back</button>
-        <button id="btn-slide-next" class="primary big" type="button">Next: Where you can improve &#8594;</button>
-        <button id="btn-finish-feedback" class="ghost btn-finish" type="button">Finish and clear</button>
-      </div>
-    </section>
-
-    <section id="screen-levelup" class="screen">
-      <h1><span class="h-emoji" aria-hidden="true">&#x26A1; </span>What got better</h1>
-      <div class="cheer-card">
-        <p id="cheer" class="cheer"></p>
-        <div id="listen-levelup" class="listen-slot"></div>
-      </div>
-      <div id="wins-box">
-        <h2 class="fb-heading levelup-heading">Your wins</h2>
-        <ul id="wins" class="wins"></ul>
-      </div>
-      <div id="next-box" hidden>
-        <h2 class="fb-heading levelup-heading">Your next step</h2>
-        <p id="next-tip" class="next-tip"></p>
-      </div>
-      <button id="btn-retake-again" class="secondary big" type="button" hidden><span class="h-emoji" aria-hidden="true">&#x1F4F8; </span>Take the photo again</button>
-      <button id="btn-finish-levelup" class="primary big btn-finish" type="button">I'm done</button>
-      <div class="link-row levelup-back"><button id="btn-back-feedback" class="ghost" type="button">&#8592; Back to my feedback</button></div>
-      <p class="privacy-note">Your photos and typed writing went to an AI helper to be read. This iPad forgets them when you tap I'm done, leave, or stop tapping for a while. The app itself keeps none of your writing.</p>
-    </section>
-
-    <div id="loading" class="overlay" role="status" aria-live="polite" hidden>
-      <div class="spinner" aria-hidden="true"></div>
-      <p id="loading-msg">Reading your writing&#8230;</p>
-      <div id="loading-bar" class="load-bar" role="progressbar" aria-label="How far along" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
-    </div>
-
-    <div id="idle-banner" class="idle" role="status" hidden>
-      <p>Still there? Tap anywhere to keep going. This iPad will clear your work soon.</p>
-    </div>
-
-    <div id="error-banner" class="error" role="alert" hidden>
-      <p id="error-msg"></p>
-      <button id="btn-error-close" class="ghost small">OK</button>
-    </div>
-
-  </main>
-
-  <div id="print-doc" aria-hidden="true">
-    <h1>Writing Sidekick</h1>
-    <p id="print-date"></p>
-    <div id="print-pages"></div>
-    <h2>My writing</h2>
-    <pre id="print-transcript"></pre>
-    <h2>Writing strengths</h2>
-    <div id="print-strength"></div>
-    <div id="print-powers"></div>
-    <h2 id="print-powerups-title">Power-ups</h2>
-    <div id="print-powerups"></div>
-    <div id="print-boost"></div>
-    <div id="print-practice"></div>
-  </div>
-
-  <script type="module">
-    const status = document.getElementById("startup-status");
-    const reload = document.getElementById("startup-reload");
-    const fresh = new URL(location.href);
-    fresh.searchParams.set("reload", Date.now());
-    reload.href = fresh.href;
-    const slow = setTimeout(() => {
-      status.textContent = "Taking longer than usual. Check your internet connection, or reload Sidekick.";
-      reload.hidden = false;
-    }, 12000);
-    try {
-      await import("./js/app.js?v=20261028-survey");
-      clearTimeout(slow);
-      status.textContent = "Choose your year to begin.";
-      reload.hidden = true;
-    } catch {
-      clearTimeout(slow);
-      status.textContent = "Sidekick could not start. Check your internet connection, then tap Reload Sidekick.";
-      document.getElementById("btn-start").disabled = true;
-      document.getElementById("btn-start").textContent = "Unable to start";
-      reload.hidden = false;
-    }
-  </script>
-</body>
-</html>
+<header hidden><button data-do="home" class="brand" aria-label="Writing Sidekick home"><span>✎</span> Writing Sidekick</button>
+<nav><button data-do="books" class="crew">My books</button><button data-do="settings" aria-label="Settings">⚙</button></nav></header>
+<aside role="status"></aside>
+<main tabindex="-1"><p>Opening Writing Sidekick…</p></main>
+<dialog aria-labelledby="title"></dialog>
+<dialog data-intake aria-labelledby="intake-title"></dialog>
+<script type="module" src="./app.js?v=edition5"></script>
+</body></html>

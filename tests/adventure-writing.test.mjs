@@ -1,3 +1,4 @@
+import {yearPage} from '../preview-v5/books.js';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -150,7 +151,8 @@ test('V5 storage allowlists character points and settings, isolated from sample 
 
 test('the public entry offers Year 1–6, three text types and photos without a sample or automatic submission',()=>{
   const html=welcome();
-  assert.equal((html.match(/name="year"/g)||[]).length,6);
+  assert.equal((yearPage(0,false).match(/name="year"/g)||[]).length,6);
+  assert.doesNotMatch(html,/name="year"/);
   assert.equal((html.match(/name="genre"/g)||[]).length,3);
   assert.match(html,/Take a photo/);
   assert.match(html,/capture="environment"/);
@@ -215,7 +217,7 @@ test('the punctuation hunt keeps year-specific counts separate, including zero a
 test('the classroom API need not name a strength to supply a valid activity',()=>{
   const output={...data,criteria:Array.from({length:7},()=>({status:'next_step',nextStep:'Read the sentence aloud.'}))};
   const m=buildMission(output,details);
-  assert.equal(m.praise,'');
+  assert.deepEqual(m.strengths,[]);
   assert.equal(m.tasks[0].name,'Name a place');
 });
 
@@ -236,7 +238,10 @@ test('V5 assets resolve inside the right app on GitHub Pages and either Vercel p
   const entry=readFileSync(new URL('../preview-v5/index.html',import.meta.url),'utf8');
   const base=entry.match(/<base href="([^"]+)"/)[1];
   const links=[...entry.matchAll(/(?:href|src)="([^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)].map(m=>m[1]);
-  assert.equal(links.length,4);
+  assert.equal(links.length,5);
+  const version=links.find(link=>link.startsWith('./app.js?v='))?.split('?v=')[1];
+  assert.ok(version);
+  for(const file of ['books.css','writing.css']) assert.ok(links.includes(file+'?v='+version));
   for(const origin of ['https://wesdlpteam.github.io/writing-sidekick/','https://writing-sidekick.vercel.app/']){
     const folder=origin+'preview-v5/';
     const paths=[folder,folder+'index.html'];
@@ -246,6 +251,31 @@ test('V5 assets resolve inside the right app on GitHub Pages and either Vercel p
       assert.equal(resolved.href,folder);
       for(const asset of links) assert.ok(new URL(asset,resolved).href.startsWith(folder));
       assert.equal(new URL('../preview-v4/art/heroes/fox-stage1.png',resolved).href,origin+'preview-v4/art/heroes/fox-stage1.png');
+    }
+  }
+});
+test('praise shows its own evidence, independent of the first practice sentence',()=>{
+  const mission=strength=>buildMission({...data,criteria:[{key:'cohesion',status:'strength',strength}]},details);
+  for(const line of ["'After that' links your events in order.",'“After that” connects your ideas.']){
+    const m=mission(line);
+    assert.equal(m.strengths[0].focus,'After that');
+    assert.equal(m.tasks[0].line,data.powerUps[0].yourLine);
+  }
+  assert.equal(mission('Your story is clear.').strengths[0].focus,'');
+  assert.equal(mission('You wrote “Next morning”.').strengths[0].focus,'');
+});
+test('both books show up to three distinct strengths without mixed headlines or next steps',()=>{
+  for(const year of [1,3,4,6]){
+    const criteria=['cohesion','text_structure','audience','ideas'].map((key,i)=>({key,status:'strength',strength:'You did '+i+'.',nextStep:'Change this.'}));
+    const m=buildMission({...data,criteria:[criteria[0],...criteria],headline:'Try another ending.'},{...details,year});
+    assert.equal(m.strengths.length,3);
+    assert.deepEqual(m.strengths.map(v=>v.message),['You did 0.','You did 1.','You did 2.']);
+    assert.equal(m.strengths[0].label,year<4?'Joining ideas':'Linking ideas');
+    assert.deepEqual(buildMission({...data,criteria:[],headline:'Try another ending.'},{...details,year}).strengths,[]);
+    for(const ownTurn of [true,false]){
+      const html=challenge({tasks:m.tasks,skill:0,ownTurn,state:fresh(),pet:{name:'Echo'},btn:()=>''});
+      assert.ok(html.includes(m.tasks[0].line));
+      assert.equal(html.includes('Another writer’s example'),!ownTurn);
     }
   }
 });

@@ -32,18 +32,19 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,r
     [c.key,c.plain+'. '+(c.count===null?'Count unavailable. Ask your teacher for help.':c.count===0?'No errors found.':c.count+(c.count===1?' place':' places')+' to check. '+c.tip)]));
   if(task.kind==='power'){
     const model=task.before&&task.after;
+    const original=['original',task.line?'You wrote '+task.line:''];
     if(item.year===1){
       if(ownTurn) return recording(null,hint?['hint',task.hint]:['prompt',task.prompt]);
-      return model?recording(null,['before',task.before],['after',task.after],['why',task.why]):
-        recording(null,['hint',task.hint||task.prompt]);
+      return model?recording(null,original,['before','Another writer wrote '+task.before],['after','Now listen. '+task.after],['why',task.why]):
+        recording(null,original,['hint',task.hint||task.prompt]);
     }
     if(ownTurn) return hint?
       recording(null,['hint',task.hint],['check',task.check]):
       recording(null,['original',task.line?'Find this line in your book. '+task.line:''],
         ['prompt',task.prompt],['check',task.check]);
-    return recording(null,['praise',index===0?item.praise:''],
+    return recording(null,original,
       ...(model?[
-        ['before','Listen to this sentence. '+task.before],
+        ['before','Another writer wrote '+task.before],
         ['after','Now, hear the difference. '+task.after]
       ]:[['hint',task.hint||task.prompt]]),['why',task.why]);
   }

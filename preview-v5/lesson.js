@@ -122,19 +122,20 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn}){
   const tried='<b>✓ You tried this change.</b>';
   if(task.kind==='power'){
     const hasModel=task.before&&task.after;
-    const heading=`<small>Power-up ${position} · ${ownTurn?'Your turn':hasModel?'Another writer’s example':'Notice'}</small>
-      <h2>${text(task.name)}</h2>`;
+    const heading=`<small>Power-up ${position} · ${ownTurn?'Your turn':'Where to improve'}</small>
+      <h2>${text(task.name)}</h2>
+      ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>`:''}`;
     if(!ownTurn) return heading+(hasModel?
-      `<div class="example model"><small>Before</small><p data-read="before">${text(task.before)}</p>
+      `<div class="example model"><strong>Another writer’s example</strong><small>Before</small><p data-read="before">${text(task.before)}</p>
        <small>After</small><p data-read="after">${wordInLine(task.after,task.highlight,'mark')}</p></div>`:
       `<div class="example"><small>Try this</small><p data-read="hint">${text(task.hint||task.prompt)}</p></div>`)+
       (task.why?`<p data-read="why"><b>Why it works</b> · ${text(task.why)}</p>`:'')+
       btn('own','Try it on my sentence →','primary');
     return heading+
-      (task.line?`<div class="example"><small>Your original sentence</small><p data-read="original">${text(task.line)}</p></div>`:'')+
+
       `<p data-read="prompt">${text(task.prompt)}</p>
       <details class="hint"><summary>Hint from ${pet.name}</summary>
-        <p data-read="hint">${nudges[pet.id]} ${text(task.hint)}</p></details>
+        <p data-read="hint">${nudges[pet.id]??'Try this.'} ${text(task.hint)}</p></details>
       <p class="read-back" data-read="check"><b>Read it back</b> · ${text(task.check)}</p>
       ${complete?tried:btn('try','I tried it in my book &nbsp; +'+XP+' XP','primary')}
       ${btn('model',hasModel?'See the example again':'Show the tip again','link')}`;

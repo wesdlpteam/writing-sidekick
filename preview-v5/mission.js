@@ -4,7 +4,41 @@ import {phraseIndex} from './lesson.js';
 export const genres={narrative:'Narrative',persuasive:'Persuasive',report:'Informative'};
 const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
 const items=a=>Array.isArray(a)?a.filter(v=>v&&typeof v==='object'):[];
-const excerpt=s=>s.length<=74?s:s.slice(0,72).replace(/\s+\S*$/,'')+'…';
+// Praise and the first practice activity can refer to different sentences.
+// Only show evidence quoted by the feedback and present in the reviewed draft.
+const skills={
+  text_structure:['Story order','How you organised your writing'],
+  cohesion:['Joining ideas','Linking ideas'],audience:['Your reader','Engaging your reader'],
+  character_setting:['People and places','Characters and setting'],paragraphing:['Paragraphs','Paragraphs'],
+  vocabulary:['Your words','Word choice'],sentence_structure:['Sentences','Sentence structure'],
+  ideas:['Your ideas','Developing ideas'],persuasive_devices:['Giving reasons','Persuasive techniques'],
+  spelling:['Spelling','Spelling'],punctuation:['Punctuation','Punctuation']
+};
+
+// Only draw from assessed strengths. A headline can also contain next steps.
+function strengthsFor(lesson,year,source){
+  const results=[];
+  for(const area of heroPowers(lesson.criteria,lesson.criteria.length)){
+    const message=tidy(area.text);
+    if(!message||results.some(r=>r.message.toLowerCase()===message.toLowerCase()||(area.key&&area.key===r.key))) continue;
+    const label=skills[area.key]?.[year<=3?0:1]||tidy(area.label);
+    results.push({key:area.key,label,message,focus:praiseFocus(source,message)});
+    if(results.length===3) break;
+  }
+  return results;
+}
+
+function praiseFocus(source,praise){
+  const quoted=/(?:^|[\s(])(?:["“]([^"”]{1,100})["”]|['‘]([^\n]{1,100}?)['’])(?=$|[\s.,!?;:)])/gu;
+  for(const match of praise.matchAll(quoted)){
+    const phrase=tidy(match[1]||match[2]);
+    if(!/[\p{L}\p{N}]/u.test(phrase)) continue;
+    const index=phraseIndex(source,phrase);
+    if(index<0) continue;
+    return phrase;
+  }
+  return '';
+}
 const quote=s=>s.replace(/^…|…$/g,'').trim();
 const canonical=s=>s.replace(/[‘’\x60]/g,"'");
 export const validSpelling=s=>s.length<=30&&/^\p{L}[\p{L}'-]*$/u.test(canonical(s));
@@ -39,7 +73,7 @@ export function buildMission(data,{draft,year,genre}){
   const source=tidy(draft);
   if(!source||!Number.isInteger(year)||!(year>=1&&year<=6)||!Object.hasOwn(genres,genre)) return null;
   const lesson=forReader({...data,criteria:items(data?.criteria),powerUps:items(data?.powerUps)},year);
-  const praise=tidy(heroPowers(lesson.criteria,1)[0]?.text)||tidy(lesson.headline);
+  const strengths=strengthsFor(lesson,year,source);
   const tasks=[];
   for(const power of lesson.powerUps){
     const name=tidy(power.skill),prompt=tidy(power.nowYou),line=tidy(power.yourLine);
@@ -109,9 +143,9 @@ export function buildMission(data,{draft,year,genre}){
       prompt:year===1?'Read your writing aloud. Check where each sentence starts and stops.':
         'Find and fix any mistakes in your book. Then read each sentence aloud to check it.'});
   }
-  if(!tasks.length||(!praise&&!lesson.criteria.some(c=>['strength','steady','next_step','not_assessed'].includes(c.status)))) return null;
+  if(!tasks.length||(!tidy(lesson.headline)&&!lesson.criteria.some(c=>['strength','steady','next_step','not_assessed'].includes(c.status)))) return null;
   return {title:'My writing',genre:'Year '+year+' · '+genres[genre],
-    year,praise,quote:excerpt(tasks[0].line||source),tasks};
+    year,strengths,tasks};
 }
 
 export function checkRequest(task,attempt,tries,yearLevel){

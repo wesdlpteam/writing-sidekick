@@ -12,7 +12,7 @@ export function toggleSound(){
 }
 
 // A soft bell chord, synthesised on the device during the student's gesture.
-function chime(big){
+export function chime(big){
   if(quiet) return;
   try{
     audio??=new (window.AudioContext||window.webkitAudioContext)();

@@ -1,3 +1,4 @@
+import {grow,active} from './books.js';
 import {roster} from './roster.js';
 
 export const paths = {kid:[0,48,96,144,192], pet:[0,24,48,72,96]};
@@ -49,6 +50,7 @@ export function award(state,piece,action,available=actions) {
     (!actions.includes(action) && action!=='power3' && !/^spell[1-5]$/.test(action)) ||
     state[action] || (action!=='checked' && !state.checked)) return [];
   state[action]=true;
+  if(state.books && active(state.books)) return grow(state.books);
   const evolved=[];
   for(const c of team(state)){
     const before=stage(state,c);

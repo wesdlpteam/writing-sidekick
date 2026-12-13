@@ -7,28 +7,47 @@
 <!-- Use the same asset directory for /preview-v5 and /preview-v5/ on Vercel
      and for /writing-sidekick/preview-v5/ under GitHub Pages. -->
 <base href="../preview-v5/">
-<link rel="icon" href="data:,">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sidekick">
 <link rel="stylesheet" href="styles.css?v=20261213">
 <!-- Keep the old V5 modules in browser caches from mixing with the new lesson format. -->
 <script type="importmap">
 {
   "imports": {
+    "./edition.js":"./edition.js?v=edition5",
+    "./book-pdf.js":"./book-pdf.js?v=edition5",
+    "./transfer.js":"./transfer.js?v=edition5",
+    "./keepsake.js":"./keepsake.js?v=edition5",
+    "./portfolio.js":"./portfolio.js?v=edition5",
+    "./pages-ui.js":"./pages-ui.js?v=edition5",
+    "./library.js":"./library.js?v=edition5",
+    "./books.js":"./books.js?v=edition5",
+    "./mission.js":"./mission.js?v=edition5",
+    "./narration.js":"./narration.js?v=edition5",
+    "./intake.js":"./intake.js?v=edition5",
+    "./rewards.js":"./rewards.js?v=edition5",
+    "./writing.js":"./writing.js?v=edition5",
+    "./lesson.js":"./lesson.js?v=edition5",
     "./motion.js": "./motion.js?v=20261213b",
     "./storage.js": "./storage.js?v=20261213",
-    "./progress.js": "./progress.js?v=20261213",
+    "./progress.js": "./progress.js?v=edition5",
     "./roster.js": "./roster.js?v=20261213"
   }
 }
 </script>
 <link rel="stylesheet" href="motion.css?v=20261213b">
-<link rel="stylesheet" href="writing.css">
+<link rel="stylesheet" href="writing.css?v=edition5">
+<link rel="stylesheet" href="books.css?v=edition5">
 </head>
 <body>
-<header><button data-do="home" class="brand" aria-label="Writing Sidekick home"><span>✎</span> Writing Sidekick</button>
-<nav><button data-do="crew" class="crew" aria-label="My crew">My crew</button><button data-do="settings" aria-label="Settings">⚙</button></nav></header>
+<header hidden><button data-do="home" class="brand" aria-label="Writing Sidekick home"><span>✎</span> Writing Sidekick</button>
+<nav><button data-do="books" class="crew">My books</button><button data-do="settings" aria-label="Settings">⚙</button></nav></header>
 <aside role="status"></aside>
 <main tabindex="-1"><p>Opening Writing Sidekick…</p></main>
 <dialog aria-labelledby="title"></dialog>
 <dialog data-intake aria-labelledby="intake-title"></dialog>
-<script type="module" src="./app.js?v=20261213b"></script>
+<script type="module" src="./app.js?v=edition5"></script>
 </body></html>

@@ -1,6 +1,10 @@
+import {pageTools} from './pages-ui.js';
+import {active,calendar,credits,getPair,illustration,level,levels,levelNames,loadBooks,needsYear,owned,restoreBooks,saveBooks,selectPair,yearPage} from './books.js';
+import {archive,handover,pairTrail,partners,shelf,stages} from './library.js';
+import {key as juniorKey} from './storage.js';
 import {createAnswers} from './answers.js';
 import {writingSession} from './writing.js';
-import {text,challenge,taskTabs,progressText} from './lesson.js';
+import {wordInLine,text,challenge,taskTabs,progressText} from './lesson.js';
 import {createReader} from './reader.js';
 import {installCutouts} from './cutouts.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
@@ -9,7 +13,7 @@ import {roster} from './roster.js';
 import {calm,clearMotion,watchMotion,setStage,react,tap,welcomeTeam} from './motion.js';
 import {moves} from './ink.js';
 import {stageMeter,fresh,stage,choose,claimActivity,XP,team,complete} from './progress.js';
-import {cheer,soundOn,toggleSound,playEvolutionSound} from './rewards.js';
+import {chime,cheer,soundOn,toggleSound,playEvolutionSound} from './rewards.js';
 import {load,save} from './storage.js';
 
 const reader=createReader();
@@ -19,9 +23,21 @@ const main=document.querySelector('main'), modal=document.querySelector('dialog'
 const status=document.querySelector('aside');
 modal.addEventListener('close',()=>{if(!modal.open) reader.stop(modal)});
 main.addEventListener('toggle',e=>{if(e.target.classList.contains('hint')) reader.stop()},true);
-let state,warning;
+let state,warning,books,changing=false;
+const pair=()=>active(books);
+const header=document.querySelector('header');
 let view='home',skill=0;
 const studio=writingSession(main,()=>act('check'),discardWriting);
+const portfolio=pageTools({
+  modal,main,studio,show,art:(...args)=>art(...args),
+  profile:()=>({books,state}),
+  update(merged){
+    state=merged;books=merged.books;
+    const juniorWarning=books.junior?save(state):'';
+    persist();render();return warning||juniorWarning;
+  },
+  reset:()=>act('confirm')
+});
 const mission=()=>studio.mission;
 const tasks=()=>mission()?.tasks||[];
 const keys=()=>['checked',...tasks().map(t=>t.key)];
@@ -30,7 +46,9 @@ const finished=()=>state.checked && earned()===keys().length;
 const resume=()=>Math.max(0,tasks().findIndex(t=>!state[t.key]));
 const currentTask=()=>tasks()[skill];
 function persist(){
-  warning=save(state);
+  books.calm=state.calm;
+  const juniorWarning=books.year<4&&books.junior?save(state):'';
+  warning=saveBooks(books)||juniorWarning;
 }
 function award(key) {
   const reward=claimActivity(state,state.piece,key,keys());
@@ -66,10 +84,10 @@ function home(){
   const [kid,pet]=team(state), s=mission();
   const activity=s?.tasks[resume()]?.name;
   return `<div class="board${s?'':' start'}">
-    <section class="scene" aria-label="My team"><div class="pair">${actor(kid)}${actor(pet)}<span class="spell" role="status"></span></div>
-    <div class="trails">${trail(kid)}${trail(pet)}</div></section>
+    ${pair()?`<section class="comic"><small>BOOK TWO · LEGENDS IN INK</small>${illustration(pair(),level(books,pair()))}${pairTrail(books)}</section>`:`<section class="scene" aria-label="My team"><div class="pair">${actor(kid)}${actor(pet)}<span class="spell" role="status"></span></div>
+    <div class="trails">${trail(kid)}${trail(pet)}</div></section>`}
     <section class="brief">
-    <div class="eyebrow">✦ &nbsp; Writing adventure</div>
+    <div class="eyebrow">${s?'Year '+books.year:btn('year','Year '+books.year+' · Change','change-year')}</div>
     <h1>${s?'My mission':'Check my writing'}</h1>
     ${!s?studio.welcome():`
       <div class="paper"><small>${text(s.genre)}</small><h2>${text(s.title)}</h2>
@@ -108,6 +126,13 @@ function playReward(reward){
     return;
   }
   const {evolved,action,previewTier}=reward;
+  if(pair()){
+    const p=pair(), n=level(books,p);
+    if(evolved.length) return showPanel(p,n,false);
+    const score=books.scores[p.id], base=levels[n-1];
+    const meter=n===5?{max:true,percent:100}:{percent:100*(score-base)/(levels[n]-base),value:(score-base)*XP,limit:(levels[n]-base)*XP};
+    return cheer(main.querySelector('.reading'),[{name:p.name,art:illustration(p,n),...meter}],reward,calm());
+  }
   const members=(previewTier?evolved:team(state)).map(c=>{
     const tier=previewTier?previewTier-1:stage(state,c)-(evolved.includes(c)?1:0);
     return {name:c.name,art:art(c,tier),...(!previewTier&&stageMeter(state,c,tier))};
@@ -131,27 +156,43 @@ function playReward(reward){
   }
 }
 function feedback(){
-  const [kid,pet]=team(state),s=mission();
+  const [kid,juniorPet]=team(state),s=mission();
+  const pet=pair()?{name:pair().pet,id:pair().id}:juniorPet;
   const end=btn('next','Finish and clear writing','link');
-  return `<div class="lesson">
+  const positives=view==='strengths';
+  const artwork=pair()?illustration(pair(),level(books,pair())):art(kid)+art(juniorPet);
+  const powers=s.tasks.some(t=>t.kind==='power');
+  const next=finished()?'Review mission':powers&&currentTask()?.kind==='power'?'Go to Power-ups':'Go to activities';
+  return `<div class="lesson ${positives?'positives':'practice-page'}">
     <section class="reading">
-    <small>${text(s.genre)} · Writing checked&nbsp;✓</small>
-    <h1>${text(s.title)}</h1><p class="quote">${text(s.quote)}</p>
-    <div class="speech"><h3>${s.praise?'★ What worked well':'Your next step'}</h3><p data-read="praise">${text(s.praise||'Choose one activity to try in your book, then read your writing aloud.')}</p>
-    <b>— ${pet.name}</b></div>
-    <div class="tools">${btn('listen','▷ Listen','secondary')}${btn('draft','My writing','secondary')}</div>
-    <p class="voice-note" role="status"></p>
-    <div class="mini">${art(kid)}${art(pet)}</div>
+      <div class="issue-title">
+      <small>${text(s.genre)} · Writing checked&nbsp;✓</small>
+      <h1>${positives?'What went well':finished()?'My mission':currentTask()?.kind==='power'?'Power-ups':'My activities'}</h1>
+      </div>
+      <div class="mini">${artwork}${pair()?`<b class="byline">${pair().name}</b>`:''}</div>
+      <div class="tools">${btn('listen','▷ Listen','secondary')}${btn('draft','My writing','secondary')}
+      ${studio.piece.saved?'<span class="saved-note">✓ Saved in my book</span>':btn('add','Add to my book','save-page')}</div>
+      <p class="voice-note" role="status"></p>
+      ${!positives&&s.strengths.length?btn('strengths','← What went well','link'):''}
+
     </section>
     <section class="brief">
-    ${missionMeter()}
+    ${positives?`
+      <h2 class="from-pet">${pair()?`A message from ${pet.name}`:`A note from ${pet.name}`}</h2>
+      <ul class="strength-list">${s.strengths.map((item,i)=>`
+        <li data-read="strength${i}">
+          ${item.label?`<h3>${text(item.label)}</h3>`:''}
+          <p>${wordInLine(item.message,item.focus,'mark')}</p>
+        </li>`).join('')}</ul>
+      ${btn('practice',next+' →','primary')}
+      ${end}`: `${missionMeter()}
     ${finished()?`<h2>Mission complete!</h2><p data-read="finish">${progressText(s.tasks)} Read your new writing aloud. What sounds better?</p>
       <details><summary>Review activities</summary>${s.tasks.map(t=>'<p><b>'+text(t.name)+'</b> · '+text(t.check||t.cue||t.prompt||t.line)+'</p>').join('')}</details>
-      <div class="summary">${team(state).map(trail).join('')}</div>
+      <div class="summary">${pair()?pairTrail(books):team(state).map(trail).join('')}</div>
       ${btn('next','Finish and clear writing','primary')}${btn('crew','Visit my crew','secondary')}`:
     `<div class="options">${taskTabs(s.tasks,skill,state)}</div>
     ${challenge({tasks:s.tasks,skill,ownTurn,state,pet,btn})}
-    ${end}`}
+    ${end}`}`}
     </section></div>`;
 }
 function render(mode){
@@ -160,7 +201,15 @@ function render(mode){
   reader.stop();
   document.body.classList.toggle('calm',state.calm);
   status.textContent=warning||'';
-  main.innerHTML=view==='home'?home():feedback();
+  document.body.dataset.edition=view==='year'||view==='shelf'||view==='handover'?'library':pair()?'ink':'story';
+  header.hidden=view==='year';
+  header.querySelector('.crew').hidden=!!mission()||view==='shelf';
+  header.querySelector('.brand').disabled=books.year>=4&&!pair();
+  main.innerHTML=view==='year'?yearPage(books.year,changing):
+    view==='shelf'?shelf(books,state,art):
+    view==='handover'?handover(books,state,art):
+    view==='home'?home():feedback();
+  if(view==='shelf') portfolio.counts();
   answers.restore();
   if(!modal.open) main.focus({preventScroll:true});
   if(mode==='task' && matchMedia('(max-width:890px)').matches) main.querySelector('.lesson .brief')?.scrollIntoView({block:'start'});
@@ -280,17 +329,22 @@ function settings(focus){
       ${btn('sound','Reward sounds · '+(soundOn()?'On':'Off'),'secondary')}
       ${btn('calm','Calm motion · '+(state.calm?'On':'Off'),'secondary')}
     </div>
-    <h3>See your team evolve</h3>
+    ${books.year<4&&books.junior?`<h3>See your team evolve</h3>
     <div class="trial-options">${btn('quick','Preview sidekick','secondary')}${btn('evolution','Preview double evolution','secondary')}</div>
-    <small>Previews don’t change your XP.</small>
+    <small>Previews don’t change your XP.</small>`:''}
+    ${mission()?'':btn('year','Change year level · Year '+books.year,'secondary')}
     <h3>On this device</h3>
-    <small>This browser keeps your crew, XP and settings. Finish and clear your writing before sharing the device. Your writing also clears when you leave or after a break.</small>
-    ${mission()?'':btn('reset','Reset this device’s crew','link')}`,'settings');
+    <small>Saved pages, teams and XP stay in this browser. Anyone using it can read them. Finish and clear removes just the working copy. Back up your books and reset this device before handing it over.</small>
+    ${mission()?'':btn('transfer','Export or restore my books','secondary')+btn('reset','Reset both books','link')}`,'settings');
   if(focus) modal.querySelector('[data-do="'+focus+'"]')?.focus();
 }
 
 function listen(){
   const item=mission(),task=currentTask();
+  if(view==='strengths'){
+    const lines=item.strengths.map(r=>r.label?r.label+'. '+r.message:r.message);
+    return reader.play(main.querySelector('[data-do="listen"]'),{id:null,lines,targets:lines.map((_,i)=>'strength'+i)});
+  }
   const card=main.querySelector('.word-card[data-index="'+skill+'"]');
   const reply=card?answers.reply(task):'';
   const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
@@ -304,13 +358,79 @@ function discardWriting(reason){
   studio.clear();
   modal.close();
   modal.replaceChildren();
-  state={...fresh(),kid:state.kid,pet:state.pet,points:state.points,calm:state.calm};
+  state={...fresh(),books,kid:state.kid,pet:state.pet,points:state.points,calm:state.calm};
   skill=0;ownTurn=false;view='home';
   render();
   if(reason==='idle') status.textContent='Writing cleared after a break. Your team kept its XP.';
 }
 
+let beforeChange='home';
+main.addEventListener('submit',event=>{
+  if(!event.target.matches('.year-page')) return;
+  event.preventDefault();
+  const year=Number(new FormData(event.target).get('year'));
+  if(!Number.isInteger(year)||year<1||year>6) return;
+  books.year=year;
+  books.confirmed=calendar();
+  if(year<=3) books.junior=true;
+  studio.setYear(year);
+  changing=false;
+  view='shelf';
+  persist();
+  render();
+});
+
+function showPanel(p,n,replay){
+  const title=n===5?p.title:levelNames[n-1];
+  const note=n===3&&credits(books)?'You can recruit another team.':n===5?'Added to your Hall of Legends.':'';
+  show(title,`<p>${p.name} · Level ${n}</p>${illustration(p,n)}
+    <p>${replay?'Replay · Your XP stays the same.':note}</p>
+    ${btn(replay?'partners':'close',replay?'Back to teams':'Continue','primary')}`,'splash');
+  if(!calm()) chime(true);
+}
+
 function act(action){
+  const [command,id,num]=action.split(':');
+  const n=Number(num);
+  if(action==='add'&&mission()) return portfolio.open('add');
+  if((command==='pages'||action==='transfer')&&!mission())return portfolio.open(command,id);
+  if(action==='books'&&!mission()){
+    modal.close();view='shelf';return render();
+  }
+  if(action==='year'&&!mission()){
+    modal.close();beforeChange=view;changing=true;view='year';return render();
+  }
+  if(action==='cancel-year'){view=beforeChange;changing=false;return render()}
+  if(action==='junior'){
+    if(books.year>=4) return show('My First Heroes',archive(state,art),'wide');
+    view='home';return render('adventure');
+  }
+  if(command==='memory'){
+    const c=roster.find(c=>c.id===id);
+    if(c&&n>=1&&n<=stage(state,c)){
+      if(n>1) return celebrate([c],'preview',n);
+      return show(c.forms[0][0],`<div class="memory">${art(c,1)}<p>${c.forms[0][1]}</p>${btn('junior','Back to my heroes')}</div>`);
+    }
+    return;
+  }
+  if(action==='senior'&&pair()){view='home';return render()}
+  if(action==='partners'||action==='senior'){
+    return show('Legends in Ink',partners(books,!!mission()),'wide teams');
+  }
+  if(command==='duo'&&!mission()){
+    const first=!pair();
+    if(!selectPair(books,getPair(id))) return;
+    modal.close();
+    view=first&&books.junior?'handover':'home';
+    persist();return render();
+  }
+  if(command==='stages'||command==='replay'){
+    const p=getPair(id);
+    if(!p||!owned(books,p)) return;
+    if(command==='stages') return show(p.name,stages(books,p),'wide teams');
+    if(n>=1&&n<=level(books,p)) return showPanel(p,n,true);
+    return;
+  }
   if(action==='preview') return reader.play(modal.querySelector('[data-do="preview"]'),{...previewLine,id:null});
   if(action==='pace'){
     reader.set('slow');
@@ -319,7 +439,7 @@ function act(action){
   if(action!=='listen') reader.stop();
   if(action==='camera'||action==='files') return studio.open(action);
   if(action==='draft'){answers.cancel();return studio.review()}
-  if(action==='next') return show('Clear this writing?',`<p>The draft and feedback will disappear. Your crew keeps its XP.</p>${btn('clear','Clear writing','primary')}`);
+  if(action==='next') return show('Clear this writing?',`<p>Your draft and feedback will disappear. ${studio.piece?.saved?'Your saved pages will stay in My books.':'Unsaved photos will be cleared.'} Your team keeps its XP.</p>${btn('clear','Clear writing','primary')}`);
   if(action==='clear') return discardWriting();
   if(action==='quick'||action==='evolution'){
     const both=action==='evolution';
@@ -334,7 +454,7 @@ function act(action){
   if(['home','check','confirm'].includes(action)||action.startsWith('task-')) ownTurn=false;
   if(action==='close') return modal.close();
   if(action==='settings') return settings();
-  if(action==='crew') return crew();
+  if(action==='crew') return pair()?act('partners'):crew();
   if(action.startsWith('pick-')) return crew(action.slice(5));
   if(action.startsWith('select-')){
     const id=action.slice(7);
@@ -356,10 +476,20 @@ function act(action){
     persist();
     return settings('calm');
   }
-  if(action==='reset') return show('Reset your crew?',`<p>This permanently removes progress for every hero and sidekick on this browser.</p>${btn('confirm','Erase crew progress','primary')}`);
+  if(action==='reset') return portfolio.erase();
   if(action==='listen') return listen();
   modal.close();
-  if(action==='confirm'){state=fresh(); view='home'; skill=0}
+  if(action==='confirm'){
+    try{ localStorage.removeItem(juniorKey) }catch{}
+    books=restoreBooks();
+    state={...fresh(),books};
+    view='year';skill=0;changing=false;studio.clear();
+    persist();return render();
+  }
+  if(action==='strengths'||action==='practice'){
+    view=action==='strengths'?'strengths':'feedback';
+    return render('mission');
+  }
   if(action==='feedback'){skill=resume();ownTurn=false}
   if(action==='home'||action==='feedback') view=action;
   if(action.startsWith('task-')) skill=Number(action.slice(5));
@@ -376,7 +506,7 @@ function act(action){
   if(key){
     reward=award(key);
     skill=resume();
-    view='feedback';
+    view=key==='checked'&&mission().strengths.length?'strengths':'feedback';
   }
   const mode=action==='check'||action==='feedback'?'mission':action==='home'?'adventure':'task';
   persist(); render(mode);
@@ -391,5 +521,10 @@ document.addEventListener('click',e=>{
 });
 installCutouts();
 ({state,warning}=load());
+books=loadBooks(juniorKey);
+state.books=books;
+if(books.year) state.calm=books.calm;
+studio.setYear(books.year);
+view=needsYear(books)?'year':books.year>=4&&!pair()?'shelf':'home';
 watchMotion(modal);
 render();

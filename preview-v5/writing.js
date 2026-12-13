@@ -41,10 +41,8 @@ function choice(group,value,label,current){
   return `<label><input type="radio" name="${group}" aria-label="${name}" value="${value}" ${value===current?'checked':''}>
     <span>${label}</span></label>`;
 }
-export function welcome({year,genre}={}){
-  return `<fieldset class="choices year"><legend>Year level</legend>
-    <div>${years.map(n=>choice('year',n,n,year)).join('')}</div></fieldset>
-  <fieldset class="choices genre"><legend>Text type</legend>
+export function welcome({genre}={}){
+  return `<fieldset class="choices genre"><legend>Text type</legend>
     <div>${Object.entries(genres).map(([id,label])=>choice('genre',id,label,genre)).join('')}</div></fieldset>
   <p class="setup-error" role="alert"></p>
   <div class="photo-actions">
@@ -53,7 +51,7 @@ export function welcome({year,genre}={}){
     <input hidden type="file" id="camera" capture="environment" accept="image/*">
     <input hidden type="file" id="files" multiple accept="image/*,application/pdf,.pdf">
   </div>
-  <p class="photo-note">Cover your name. You can add up to two pages.</p>
+  <p class="photo-note">Cover your name. Add up to two pages.<br><a href="../privacy.html" target="_blank" rel="noopener">How AI reads your writing</a></p>
   <p class="earn"><span aria-hidden="true">★</span><span>Earn <strong>${XP} XP</strong> for checking your writing and another <strong>${XP} XP</strong> for each activity you finish.</span></p>`;
 }
 
@@ -75,7 +73,7 @@ export function writingSession(main,ready,discard){
   function clear(){
     cancelTimer();
     session=null;
-    selection={};
+    selection={year:selection.year};
     intake.close();
     for(const input of main.querySelectorAll('input[type=file]')) input.value='';
   }
@@ -95,7 +93,7 @@ export function writingSession(main,ready,discard){
   main.addEventListener('change',event=>{
     const input=event.target;
     if(input.type==='radio'){
-      if(input.name==='year') selection.year=Number(input.value);
+      if(input.name!=='genre') return;
       if(input.name==='genre') selection.genre=input.value;
       main.querySelector('.setup-error').textContent='';
     }else if(input.type==='file'){
@@ -111,8 +109,10 @@ export function writingSession(main,ready,discard){
     }
   });
   return {
+    setYear(year){selection={year}},
     welcome:()=>welcome(selection),clear,
     get mission(){return session?.mission},
+    get piece(){return session},
     open(id){
       if(!session&&!intake.active()&&configured()) main.querySelector('#'+id).click();
     },

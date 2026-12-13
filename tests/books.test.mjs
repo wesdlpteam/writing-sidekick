@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {active,credits,calendar,needsYear,partnerships,selectPair,level,restoreBooks,saveBooks,loadBooks} from '../preview-v5/books.js';
+import {claimActivity,fresh} from '../preview-v5/progress.js';
+import {archive,shelf} from '../preview-v5/library.js';
+
+test('annual confirmation, legacy junior history and two independent collections',t=>{
+  globalThis.localStorage={getItem:k=>k==='legacy'?'{}':null};
+  t.after(()=>delete globalThis.localStorage);
+  const b=loadBooks('legacy');
+  assert.ok(b.junior&&needsYear(b));
+  const s={...fresh(),books:b};
+  b.year=3;
+  b.confirmed=calendar();
+  assert.ok(!needsYear(b));
+  claimActivity(s,1,'checked');
+  assert.equal(s.points.spark,1);
+  assert.equal(selectPair(b,partnerships[0]),false);
+  b.year=4;
+  selectPair(b,partnerships[0]);
+  claimActivity({...fresh(),books:b},1,'checked');
+  b.year=6;
+  const copy=structuredClone(s);
+  assert.match(archive(s,()=>''),/10 XP/);
+  assert.match(shelf(b,s,()=>''),/Kai/);
+  assert.deepEqual(s,copy);
+  assert.equal(b.scores.kai,1);
+  assert.ok(needsYear({...b,confirmed:calendar()-1}));
+  assert.ok(needsYear(restoreBooks({year:7,confirmed:calendar()})));
+  assert.ok(saveBooks(b));
+});
+
+test('each new level 3 unlocks one recruitment, and every team caps at 600 XP',()=>{
+  const b=restoreBooks({year:4});
+  assert.equal(selectPair(b,partnerships[5]),false);
+  for(const p of partnerships){
+    assert.ok(selectPair(b,p));
+    for(let i=1;i<=61;i++){
+      const s={...fresh(),books:b};
+      const reward=claimActivity(s,1,'checked');
+      assert.equal(reward.evolved.length,[5,15,30,60].includes(i)?1:0);
+      assert.equal(claimActivity(s,1,'checked'),null);
+      assert.equal(s.points.fox,0);
+      if(i===15&&p===partnerships[0]) assert.equal(credits(b),1);
+    }
+    assert.equal(level(b,p),5);
+    assert.equal(b.scores[p.id],60);
+    assert.equal(active(restoreBooks(b)),p);
+  }
+  assert.equal(credits(b),0);
+  assert.deepEqual(restoreBooks({...b,writing:'private',draft:'private'}),b);
+});
+
+test('all twelve partnerships have five distinct files',()=>{
+  assert.equal(new Set(partnerships.map(p=>p.id)).size,12);
+  for(const p of partnerships) for(let n=1;n<=5;n++){
+    assert.ok(existsSync(new URL('../preview-v5/art/senior/'+p.id+'-'+n+'.webp',import.meta.url)),p.id+' '+n);
+  }
+});
+
+import {backup,inspectBackup,mergeProgress} from '../preview-v5/transfer.js';
+import {reopen} from '../preview-v5/keepsake.js';
+
+test('transfer keeps the current year, both recruits and higher XP without drafts',async()=>{
+  const a=partnerships[5].id,b=partnerships[6].id;
+  const old=restoreBooks({year:4,junior:true,scores:{kai:60},recruits:[a],current:a});
+  const junior=fresh();
+  junior.points.spark=4;
+  const file=await backup([],old,{...junior,draft:'private'});
+  assert.doesNotMatch(await file.text(),/private/);
+  const incoming=await inspectBackup(file,[]);
+  const current=restoreBooks({year:6,junior:true,recruits:[b],current:b,scores:{[b]:20}});
+  const next=mergeProgress(fresh(),current,incoming);
+  assert.equal(next.books.year,6);
+  assert.equal(next.books.current,b);
+  assert.deepEqual(next.books.recruits,[b,a]);
+  assert.equal(next.books.scores.kai,60);
+  assert.equal(next.books.scores[b],20);
+  assert.equal(next.points.spark,4);
+  await assert.rejects(inspectBackup(file.slice(0,-1),[]));
+  await assert.rejects(inspectBackup(new Blob([file,'extra']),[]));
+  await assert.rejects(reopen(file));
+});
+
+import {paginate} from '../preview-v5/edition.js';
+import {readFileSync} from 'node:fs';
+
+test('both editions keep the last team for each year and preserve sheet order',()=>{
+  const entry=(year,date,count=1)=>({year,date,pages:Array(count).fill('scan')});
+  const a=entry(3,2,2),b=entry(3,2),c=entry(4,1);
+  const pages=paginate([c,a,b]);
+  assert.deepEqual(pages.map(p=>p.kind),['cover','contents','chapter','scan','scan','scan','chapter','scan']);
+  assert.equal(pages[0].item,c);
+  assert.equal(pages[2].item,b);
+  assert.deepEqual(pages[1].rows.map(r=>r.leaf),[2,3,5,6,7]);
+  assert.equal(pages[4].sheet,1);
+  assert.equal(paginate([b]).length,4);
+  assert.throws(()=>paginate([]));
+  const longer=paginate([...Array.from({length:26},(_,i)=>entry(2,26-i)),c]);
+  for(const [i,p] of longer.entries()){
+    if(p.kind==='contents'){
+      assert.ok(p.rows.length<=9);
+      for(const row of p.rows) assert.equal(longer[row.leaf].index,i);
+    }
+  }
+  assert.deepEqual(longer.filter(p=>p.kind==='scan'&&p.item.year===2).map(p=>p.item.date),Array.from({length:26},(_,i)=>i+1));
+});
+
+test('school homepage and V5 have matching assets and controls',()=>{
+  const html=path=>readFileSync(new URL(path,import.meta.url),'utf8').split('<link rel="manifest"')[1];
+  assert.ok(html('../index.html'));
+  assert.equal(html('../index.html'),html('../preview-v5/index.html'));
+});
