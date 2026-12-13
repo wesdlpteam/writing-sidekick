@@ -21,18 +21,8 @@
 .pair .actor img{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;transform-origin:center bottom;user-select:none;-webkit-user-drag:none}
 .actor .shade{position:absolute;bottom:-3%;left:9%;width:82%;height:9%;background:radial-gradient(ellipse,#482e1e70,transparent 68%)}
 .actor.kid .shade{height:5%;bottom:-1.5%}
-.charm{
-  position:absolute;display:grid;place-items:center;bottom:6%;left:0;
-  width:clamp(25px,3vw,37px);aspect-ratio:1;line-height:1;
-  font-size:clamp(17px,2.1vw,25px);color:#33183f;background:#fff7df;
-  border:1.5px solid #523968;box-shadow:0 2px 5px #3921494a;
-  border-radius:50%;pointer-events:none
-}
-.pet .charm{left:auto;right:0;bottom:11%;background:#e4faf1}
-.actor:is(:hover,:focus-visible) .charm{background:white}
 .actor>span:not([class]){position:absolute;left:0;right:0;bottom:30%;background:white;padding:6px;border-radius:10px}
 .spell{clip-path:inset(50%);position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap}
-.actor.casting .charm{color:#fff;background:#312749;border-color:#ffdf8d}
 .tap-ring{
   pointer-events:none;position:fixed;margin:0;z-index:15;
   width:47px;height:47px;translate:-50% -50%;border-radius:50%;
@@ -48,10 +38,7 @@ dialog .tap-ring{position:absolute;margin:0}
 @keyframes arrival-ray{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes rise-xp{0%{translate:0 0}16%{translate:0 1%}53%{translate:0 -12%}84%{translate:0 0}92%{translate:0 -1%}100%{translate:0 0}}
 @keyframes nudge{0%,100%{translate:0}35%{translate:5px}68%{translate:-3px}}
-@keyframes glint{0%,76%,100%{rotate:0deg;scale:1}88%{rotate:90deg;scale:1.15}98%{rotate:180deg;scale:1}}
 @media(prefers-reduced-motion:no-preference){
-  body:not(.calm) .actor .charm{animation:glint 5s 1.6s infinite ease-in-out}
-  body:not(.calm) .actor.pet .charm{animation-delay:2.1s}
   body:not(.calm) .model mark{background-repeat:no-repeat;animation:mark-ink .64s .25s cubic-bezier(.22,.56,.19,1) both;box-decoration-break:clone;-webkit-box-decoration-break:clone}
   body:not(.calm) .lineup .partners img{animation:stamp .32s ease-out both}
   body:not(.calm) .lineup .partners img+img{animation-delay:.08s}
@@ -69,8 +56,4 @@ dialog .tap-ring{position:absolute;margin:0}
 @media(prefers-reduced-motion:reduce){
   .ink-layer,.tap-ring{display:none}
   .xp-scene *,.cinema *{animation:none!important}
-}
-@media(max-width:600px){
-  .charm{left:-5%}
-  .pet .charm{right:-6%}
 }

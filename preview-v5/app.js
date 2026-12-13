@@ -60,8 +60,7 @@ function trail(c){
 }
 function actor(c){
   return `<button type="button" class="actor ${c.kind}" data-actor="${c.id}" aria-label="${c.name} · ${moves[c.id][2]}">
-    <span class="shade" aria-hidden="true"></span>${art(c)}
-    <span class="charm" aria-hidden="true">✦</span></button>`;
+    <span class="shade" aria-hidden="true"></span>${art(c)}</button>`;
 }
 function home(){
   const [kid,pet]=team(state), s=mission();

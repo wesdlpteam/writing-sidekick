@@ -121,7 +121,6 @@ function arrive(scene,buttons) {
     entry.push({offset:.89,transform:transform(0,-height*.015,1.01,i?-2:1)},{transform:'none',opacity:1});
     play(button.querySelector('img'),entry,{delay,duration,fill:'backwards'});
     play(button.querySelector('.shade'),[{opacity:0,transform:'scale(.1)'},{opacity:1,transform:'scale(1.25)',offset:.76},{opacity:1}],{delay,duration,fill:'backwards'});
-    play(button.querySelector('.charm'),[{opacity:0,transform:'scale(.3) rotate(-60deg)'},{opacity:1,transform:'scale(1.22)',offset:.65},{opacity:1,transform:'none'}],{duration:320,delay:delay+duration,fill:'backwards'});
     const trail=scene.querySelectorAll('.trail')[i];
     play(trail,[{translate:'0 6px'},{translate:'0 0'}],{duration:250,delay:delay+duration*.8,fill:'backwards'});
   });
