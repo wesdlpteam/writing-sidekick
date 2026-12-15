@@ -1,4 +1,6 @@
-export const juniorArt=(id,n)=>`../preview-v4/art/heroes/${id}-stage${n}.png?v=20261215b`;
+export const juniorArt=(id,n)=>`art/heroes/${id}-${n}.webp?v=20261215e`;
+// Small grids only. The profile and the evolution always use the master.
+export const thumbnail=src=>src.replace(/^art\/(heroes|partners)\//,'art/thumbs/');
 
 export const roster = [
   {

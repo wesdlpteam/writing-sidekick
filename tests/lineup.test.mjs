@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {partnerships,illustration,levels,restoreBooks,panelArt} from '../preview-v5/books.js';
+import {partnerships,illustration,levels,restoreBooks,panelArt,partnerArt} from '../preview-v5/books.js';
+import {roster,juniorArt,thumbnail} from '../preview-v5/roster.js';
 import {lineup} from '../preview-v5/lineup.js';
 import {partners,stages} from '../preview-v5/library.js';
 import {duration,placement} from '../preview-v5/evolution.js';
@@ -19,23 +20,39 @@ test('Echo stands beside Kai until the wings open at level three',()=>{
   }
 });
 
-test('Kai and Echo have enough source pixels for a full-size 2x evolution',()=>{
-  for(const [index,role] of ['hero','pet'].entries()){
+test('every full-size cutout has transparency and enough source pixels for a 2x evolution',()=>{
+  const members=[
+    ...partnerships.flatMap(p=>['hero','pet'].map((role,index)=>({index,art:n=>partnerArt(p.id,role,n)}))),
+    ...roster.map(c=>({index:c.kind==='kid'?0:1,art:n=>juniorArt(c.id,n)}))
+  ];
+  const portraits=new Set();
+  for(const {index,art} of members){
     const forms=levels.map((_,i)=>{
-      const file='../preview-v5/art/partners/kai-'+role+'-'+(i+1)+'.webp';
-      const data=readFileSync(new URL(file,import.meta.url));
-      assert.equal(data.toString('ascii',12,16),'VP8X');
+      const file=art(i+1);
+      const data=readFileSync(new URL('../preview-v5/'+file,import.meta.url));
+      assert.equal(data.toString('ascii',12,16),'VP8X',file);
+      assert.ok(data[20]&16,'missing alpha on '+file);
+      portraits.add(createHash('sha256').update(data).digest('hex'));
       const width=data.readUIntLE(24,3)+1,height=data.readUIntLE(27,3)+1;
+      assert.ok(Math.max(width,height)>=1024,file);
+      const thumb=readFileSync(new URL('../preview-v5/'+thumbnail(file),import.meta.url));
+      const w=thumb.readUIntLE(24,3)+1,h=thumb.readUIntLE(27,3)+1;
+      assert.ok(thumb[20]&16,thumbnail(file));
+      assert.equal(Math.max(w,h),480,thumbnail(file));
+      assert.ok(Math.abs(w/h-width/height)<.01,file);
       return {ratio:width/height,height,file};
     });
     for(let i=1;i<forms.length;i++){
       const actor={from:forms[i-1],to:forms[i]};
       for(const [t,form] of [[0,actor.from],[duration,actor.to]]){
-        const {size}=placement(actor,1000,760,t,index,2);
-        assert.ok(form.height>=Math.ceil(size*2),form.file);
+        for(const count of [1,2]){
+          const {size}=placement(actor,1000,760,t,count===1?0:index,count);
+          assert.ok(form.height>=Math.ceil(size*2),form.file);
+        }
       }
     }
   }
+  assert.equal(portraits.size,members.length*levels.length);
 });
 
 function checkPanel(file){
@@ -79,7 +96,7 @@ test('Each senior team has two independent figures, five growth steps and separa
       assert.ok(size>previous&&size<=1);
       previous=size;
       const b=restoreBooks({year:5,current:p.id,recruits:[p.id],scores:{[p.id]:score}});
-      assert.ok(partners(b,false).includes(lineup(p,n)));
+      assert.ok(partners(b,false).includes(lineup(p,n,'profiles')));
       assert.ok(!lineup(p,n).includes('<button'));
       assert.ok(stages(b,p).includes(lineup(p,n)));
       assert.ok(illustration(p,n).includes('art/senior/'));

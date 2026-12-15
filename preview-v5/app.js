@@ -1,5 +1,6 @@
 import {pageTools} from './pages-ui.js';
 import {lineup,greet} from './lineup.js';
+import {createProfiles,juniorProfile,partnerProfile} from './profiles.js';
 import {active,calendar,credits,getPair,illustration,level,levels,levelNames,loadBooks,needsYear,owned,restoreBooks,saveBooks,selectPair,yearPage,yearsFor} from './books.js';
 import {archive,handover,pairTrail,partners,shelf,stages} from './library.js';
 import {key as juniorKey} from './storage.js';
@@ -9,14 +10,14 @@ import {wordInLine,text,challenge,taskTabs,progressText} from './lesson.js';
 import {createReader} from './reader.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
 import {narration,previewLine} from './narration.js';
-import {roster,juniorArt} from './roster.js';
+import {roster,juniorArt,thumbnail} from './roster.js';
 import {calm,clearMotion,watchMotion,setStage,react,tap,welcomeTeam} from './motion.js';
-import {moves} from './ink.js';
 import {stageMeter,fresh,stage,choose,claimActivity,XP,team,complete} from './progress.js';
 import {chime,cheer,soundOn,toggleSound,playEvolutionSound} from './rewards.js';
 import {load,save} from './storage.js';
 
 const reader=createReader();
+const meet=createProfiles(reader);
 let ownTurn=false,changedMember;
 const onTeamChosen=()=>welcomeTeam(changedMember);
 const main=document.querySelector('main'), modal=document.querySelector('dialog');
@@ -55,7 +56,10 @@ function award(key) {
   if(reward && currentTask()?.kind==='review' && key===currentTask().key) reward.review=true;
   return reward;
 }
-const art=(c,n=stage(state,c))=>`<img src="${juniorArt(c.id,n)}" alt="${c.forms[n-1][0]}">`;
+const art=(c,n=stage(state,c),small=false)=>{
+  const src=juniorArt(c.id,n);
+  return `<img src="${small?thumbnail(src):src}" alt="${c.forms[n-1][0]}">`;
+};
 // Keep fine ink lines legible when a display needs more pixels than the
 // illustration supplies. Only observe character art, never writing photos.
 if(typeof ResizeObserver==='function'){
@@ -96,9 +100,9 @@ function trail(c){
     <span class="meter" aria-hidden="true"><span style="width:${percent}%"></span></span>
     <small>${max?'★ Fully evolved':value+' / '+limit+' XP to Stage '+(n+1)}</small></button>`;
 }
-function actor(c){
-  return `<button type="button" class="actor ${c.kind}" data-actor="${c.id}" aria-label="${c.name} · ${moves[c.id][2]}">
-    <span class="shade" aria-hidden="true"></span>${art(c)}</button>`;
+function actor(c,mini=false){
+  return `<button type="button" class="${mini?'mini-member':'actor'} ${c.kind}" data-actor="${c.id}" aria-haspopup="dialog" aria-label="Meet ${c.name}">
+    ${mini?'':'<span class="shade" aria-hidden="true"></span>'}${art(c)}</button>`;
 }
 function home(){
   const [kid,pet]=team(state), s=mission();
@@ -180,7 +184,7 @@ function feedback(){
   const pet=pair()?{name:pair().pet,id:pair().id}:juniorPet;
   const end=btn('next','Finish and clear writing','link');
   const positives=view==='strengths';
-  const artwork=pair()?lineup(pair(),level(books,pair()),true):art(kid)+art(juniorPet);
+  const artwork=pair()?lineup(pair(),level(books,pair()),true):actor(kid,true)+actor(juniorPet,true);
   const powers=s.tasks.some(t=>t.kind==='power');
   const next=finished()?'Review mission':powers&&currentTask()?.kind==='power'?'Go to Power-ups':'Go to activities';
   return `<div class="lesson ${positives?'positives':'practice-page'}">
@@ -250,14 +254,18 @@ function crew(kind='kid'){
   if(kind==='gallery' && complete(state)) return show('Legendary Writers',gallery(),'wide trophy');
   const cards=roster.filter(c=>c.kind===kind).map((c,index)=>{
     const n=stage(state,c);
-    return `<button class="portrait-card" style="--order:${index}" aria-label="${c.name}, Stage ${n}" data-do="select-${c.id}" aria-pressed="${state[kind]===c.id}">
-      ${art(c)}<b>${c.name}</b><small>${n===5?'★ Legend':'Stage '+n}${c.id===state[kind]?' ✓':''}</small></button>`;
+    const picked=c.id===state[kind];
+    return `<section class="portrait-card" style="--order:${index}">
+      <button class="portrait-meet" data-junior="${c.id}" aria-haspopup="dialog" aria-label="Meet ${c.name}, Stage ${n}">
+        ${art(c,n,true)}<b>${c.name}</b><small>${n===5?'★ Legend':'Stage '+n}</small></button>
+      <button class="portrait-choose" aria-label="Choose ${c.name}" data-do="select-${c.id}" aria-pressed="${picked}">${picked?'✓ Chosen':'Choose'}</button>
+    </section>`;
   }).join('');
-  show('My crew',`<p>Choose a hero and a sidekick. Each keeps their own progress.</p>
+  show('My crew',`<p>Tap a picture to meet a friend. Tap Choose to add them to your crew.</p>
     <div class="options">${[['kid','Heroes'],['pet','Sidekicks'],['gallery','Legends · '+legends().length+'/15']].map(([id,label])=>
       `<button data-do="pick-${id}" aria-pressed="${kind===id}">${label}</button>`).join('')}</div>
     ${kind==='gallery'?gallery():`<div class="cards">${cards}</div>`}
-    <div class="foot lineup"><div class="partners" aria-hidden="true">${team(state).map(c=>art(c)).join('')}</div>
+    <div class="foot crew-summary"><div class="partners" aria-hidden="true">${team(state).map(c=>art(c)).join('')}</div>
     <div class="bio" aria-live="polite">${team(state).map(c=>`<p><b>${c.name}</b> · ${c.forms[0][1]}</p>`).join('')}</div>
     ${btn('close','Let’s go, team!','primary')}</div>`,'wide');
 }
@@ -301,7 +309,8 @@ function animateEvolution(actors,titles,result){
   modal.addEventListener('cancel',escape);
   modal.addEventListener('close',closed);
   skip.onclick=event=>{event.stopPropagation();end()};
-  const timeout=setTimeout(end,2000);
+  // A double evolution may need four full-resolution cutouts over school Wi-Fi.
+  const timeout=setTimeout(end,8000);
   Promise.all(actors.map(prepareFigure)).then(figures=>{
     clearTimeout(timeout);
     if(!live() || calm() || document.hidden) return end();
@@ -507,7 +516,7 @@ function act(action){
     persist(); render();
     if(hint) main.querySelector('.hint').open=true;
     crew('pet');
-    modal.querySelector('[aria-pressed="true"].portrait-card')?.focus({preventScroll:true});
+    modal.querySelector('.portrait-choose[aria-pressed="true"]')?.focus({preventScroll:true});
     return;
   }
   if(action==='sound'){toggleSound(); return settings('sound')}
@@ -557,8 +566,22 @@ function act(action){
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');
   if(!button||button.disabled||button.closest('[data-intake]')) return;
-  if(button.dataset.greet&&pair()) return greet(button,pair(),level(books,pair()),calm());
-  if(button.dataset.actor) return react(button);
+  if(button.dataset.member||button.dataset.greet){
+    const p=button.dataset.member?getPair(button.dataset.member):pair();
+    if(!p) return;
+    if(button.dataset.greet) greet(button,p,level(books,p),calm());
+    const profiles=['hero','pet'].map(role=>partnerProfile(books,p,role));
+    return meet(button,profiles,(button.dataset.role||button.dataset.greet)==='pet'?1:0);
+  }
+  if(button.dataset.junior){
+    const c=roster.find(item=>item.id===button.dataset.junior);
+    if(c) meet(button,[juniorProfile(state,c)]);
+    return;
+  }
+  if(button.dataset.actor){
+    if(button.closest('.scene')) react(button);
+    return meet(button,team(state).map(c=>juniorProfile(state,c)),button.classList.contains('pet')?1:0);
+  }
   if(button.dataset.do!=='calm') tap(button);
   if(button.dataset.do) act(button.dataset.do);
 });

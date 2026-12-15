@@ -85,13 +85,14 @@ export function partners(b,busy){
   const card=p=>{
     const n=level(b,p), unlocked=owned(b,p);
     return `<section class="team-card">
-      ${lineup(p,n)}<h3>${p.name}</h3>
+      ${lineup(p,n,'profiles')}<h3>${p.name}</h3>
       <small>${p.kind}<br>${unlocked?'Level '+n:'New team'}</small>
       ${busy?'':`<button data-do="duo:${p.id}" class="${p===current?'primary':'secondary'}">${!unlocked?'Recruit':p===current?'Continue':'Choose'}</button>`}
       ${unlocked&&n>1?`<button class="link" data-do="stages:${p.id}">View levels</button>`:''}
     </section>`;
   };
   return `<p>${busy?'Finish and clear this piece to switch teams.':pool?'You can recruit '+pool+' more. Choose now or come back later.':b.recruits.length===8?'All twelve teams are yours.':'Each team that reaches Level 3 lets you recruit another.'}</p>
+    <p class="meet-hint">Tap a hero or sidekick to meet them.</p>
     <div class="team-grid">${partnerships.filter(p=>owned(b,p)).map(card).join('')}</div>
     ${pool&&!busy?`<h3>Recruit a new team</h3><div class="team-grid">${partnerships.filter(p=>!owned(b,p)).map(card).join('')}</div>`:''}
     <h3>Hall of Legends · ${won.length}/12</h3>

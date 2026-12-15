@@ -1,6 +1,6 @@
 import {juniorArt} from './roster.js';
 
-export const partnerArt=(id,role,n)=>`art/partners/${id}-${role}-${n}.webp?v=${id==='kai'?'20261215d':'20261215c'}`;
+export const partnerArt=(id,role,n)=>`art/partners/${id}-${role}-${n}.webp?v=20261215e`;
 export const panelArt=(id,n)=>`art/senior/${id}-${n}.webp?v=20261215c`;
 export const partnerships = [
   ['Kai','Echo','Mechanical raven','Golden Eclipse'],

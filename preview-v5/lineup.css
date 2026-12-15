@@ -45,9 +45,9 @@ body .lineup.perched .ally>img{transform-origin:58% 100%}
 @media (max-width:890px){.comic .lineup{width:min(100%,39dvh)}}
 @media (max-width:600px){.comic .lineup{width:min(100%,32dvh)}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.calm) .lineup button.writer>img{animation:poise 5s ease-in-out infinite}
- body:not(.calm) .lineup button.ally>img{animation:poise 3.4s -.7s ease-in-out infinite}
- body:not(.calm) .lineup.air button.ally>img{animation:glide 4s ease-in-out infinite}
+ body:not(.calm) .lineup [data-greet].writer>img{animation:poise 5s ease-in-out infinite}
+ body:not(.calm) .lineup [data-greet].ally>img{animation:poise 3.4s -.7s ease-in-out infinite}
+ body:not(.calm) .lineup.air [data-greet].ally>img{animation:glide 4s ease-in-out infinite}
 }
 @keyframes poise{50%{transform:scaleY(.984) rotate(.65deg)}}
 @keyframes glide{50%{transform:translateY(-5%) rotate(-3deg)}}
@@ -57,5 +57,128 @@ body .lineup.perched .ally>img{transform-origin:58% 100%}
 @media(min-width:891px){
  .mini .lineup+.byline{bottom:auto;top:4%;left:3%;font-size:1.1rem;padding:2px 8px}
  .mini .lineup .figure.writer{height:76%;bottom:5%}
+}
+
+/* Tapping a portrait is independent of choosing a team. */
+.meet-hint{font-weight:650;color:#583373}
+.teams:has(.team-card){width:min(1030px,95vw)}
+.teams .team-grid:has(.team-card){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){.teams .team-grid:has(.team-card){grid-template-columns:repeat(2,minmax(0,1fr))}}
+.team-card .lineup button.figure,.portrait-meet,[data-greet],[data-actor]{cursor:zoom-in}
+.lesson .mini .mini-member{
+ position:absolute;left:5%;bottom:0;height:100%;width:51%;background:none;padding:0;
+ min-height:44px;border:0;box-shadow:none
+}
+.lesson .mini .mini-member.pet{left:56%;width:42%;height:56%}
+.lesson .mini .mini-member img{position:static;width:100%;height:100%}
+.team-card .lineup button.figure{padding:0;background:none;box-shadow:none;min-width:44px;min-height:44px}
+.team-card .lineup button.figure:focus-visible{outline:3px solid #4b2476;outline-offset:-3px}
+.team-card .lineup .ally:after{display:none}
+.cards .portrait-card{min-width:0;display:flex;flex-direction:column;border:2px solid transparent;border-radius:16px;padding:4px}
+.cards .portrait-card:has([aria-pressed=true]){background:#ffeaaa;border-color:var(--purple)}
+.cards .portrait-meet{border:0;background:none;padding:4px;color:var(--ink);flex:1}
+.cards .portrait-choose{font-size:.9rem;padding:4px 0;min-height:44px}
+.cards .portrait-choose[aria-pressed=true]{background:var(--purple);color:white}
+.crew-summary{z-index:1}
+.crew-summary .bio{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .foot.crew-summary{position:static;padding:6px 0}
+ .crew-summary .bio{display:none}
+ .crew-summary .primary{flex:1}
+ .cards .portrait-choose{font-size:.82rem}
+}
+@media(max-height:570px){.foot.crew-summary{position:static}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:not(.calm) :is(.portrait-meet,[data-member]) img{transition:scale .18s}
+ body:not(.calm) :is(.portrait-meet,[data-member]):hover img{scale:1.055}
+}
+
+/* Character spread. The frame holds the whole silhouette, including wide wings. */
+body[data-edition] dialog.character-profile{
+ width:min(940px,94vw);padding:0;max-height:93dvh;border:3px solid #23172f;
+ color:#271a3b;text-align:left;background:url(ink-paper.svg),#fff9e9;box-shadow:5px 5px #f9c245,8px 8px #21112e
+}
+dialog.character-profile::backdrop{background:#170c2acf}
+.character-profile .profile-close{
+ position:absolute;z-index:2;right:12px;top:12px;display:grid;place-items:center;
+ min-height:44px;width:44px;padding:0;font:700 30px/1 system-ui;
+ border:2px solid #251832;background:#fffdf7;color:#281d3c;box-shadow:3px 3px #271637
+}
+.character-profile .profile-close:hover{background:#ffe283}
+.profile-layout{display:grid;margin:0;grid-template-columns:49% 51%;min-height:min(520px,76dvh)}
+.profile-scene{
+ position:relative;isolation:isolate;overflow:hidden;min-height:360px;
+ background:radial-gradient(ellipse at 50% 52%,#fff9df66,transparent 74%),var(--place) center bottom/cover no-repeat,#eddfc6;
+ border-right:3px solid #23172f
+}
+.profile-scene:before{
+ content:"";position:absolute;bottom:3.5%;height:7%;left:15%;right:15%;
+ background:radial-gradient(ellipse,#23133396,transparent 68%)
+}
+.profile-viewport{position:absolute;inset:0;overflow:hidden;cursor:zoom-in}
+.profile-canvas{position:relative;width:100%;height:100%}
+.profile-scene.enlarged .profile-viewport{overflow:auto;cursor:zoom-out;outline-offset:-4px;scrollbar-width:thin}
+.profile-scene.enlarged .profile-canvas{width:165%;height:165%}
+.profile-scene.enlarged :is(.zoom-plus,.profile-level),.profile-scene.enlarged:before{display:none}
+.character-profile .profile-zoom{
+ position:absolute;right:12px;bottom:12px;display:grid;place-items:center;background:#fffcf1;
+ width:44px;min-height:44px;padding:0;border:2px solid #251832;box-shadow:2px 2px #251832;color:#251832
+}
+.character-profile .profile-zoom:hover{background:#ffe283}
+.picture-book .profile-zoom{border-radius:50%}
+.profile-scene .profile-figure{
+ position:absolute;inset:auto 3% 5%;width:94%;height:82%;object-fit:contain;object-position:50% 100%;
+ filter:drop-shadow(0 1px 1px #fff7c4) drop-shadow(0 3px 3px #25183966);transform-origin:50% 75%
+}
+.profile-level{
+ pointer-events:none;
+ position:absolute;left:14px;top:14px;background:#ffd458;color:#231531;box-shadow:3px 3px #22152d;
+ border:2px solid #22152d;padding:5px 11px;font:400 21px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em
+}
+.profile-text{padding:48px clamp(22px,3.5vw,40px) 32px;align-self:center;min-width:0}
+.profile-text p{margin:0}
+.profile-text .profile-role{font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:#794184;padding-right:34px}
+body[data-edition] .character-profile h2{
+ margin:5px 0 14px;font:400 clamp(50px,6vw,76px)/1 Bangers,Impact,sans-serif;
+ letter-spacing:.035em;color:#281938;text-shadow:2px 3px #ffc840
+}
+#profile-story{font-size:clamp(17px,1.7vw,20px);line-height:1.42}
+.profile-text blockquote{
+ position:relative;margin:24px 0;padding:14px 18px;background:white;box-shadow:4px 4px #251734;
+ border:2px solid #251734;font-size:clamp(17px,1.55vw,19px);line-height:1.35;font-weight:700
+}
+.profile-text blockquote:before{
+ content:"";position:absolute;top:16px;left:-10px;width:16px;height:16px;
+ border:solid #251734;border-width:0 0 2px 2px;background:white;transform:rotate(45deg)
+}
+.profile-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.profile-actions .primary{flex:auto}
+.graphic .profile-actions .primary{font:400 1.5rem/1.15 Bangers,Impact,sans-serif;letter-spacing:.055em}
+.profile-text .voice-note:empty{display:none}
+body[data-edition] dialog.picture-book{background:#fffaf0;border-radius:25px;box-shadow:0 6px #eec774,0 9px #23172f}
+body[data-edition] .picture-book h2{font:800 clamp(42px,5.4vw,64px)/1.08 Georgia,serif;letter-spacing:-.045em;color:#452069;text-shadow:none;text-transform:none}
+.picture-book .profile-level{font:700 17px/1.2 'Segoe UI',sans-serif;border-radius:18px}
+.picture-book blockquote{border-radius:18px}
+.picture-book .profile-close{border-radius:50%}
+@keyframes meet-character{from{transform:scale(.66);opacity:.35}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) .character-profile[open] .profile-figure.ready{animation:meet-character .31s cubic-bezier(.16,.8,.28,1)}
+}
+@media(max-width:690px) and (orientation:portrait){
+ .profile-layout{display:block}
+ .profile-scene{height:clamp(230px,39dvh,395px);min-height:0;border-right:0;border-bottom:3px solid #23172f}
+ .profile-scene .profile-figure{height:79%;bottom:4%}
+ .profile-level{font-size:18px;top:10px;left:10px}
+ .profile-text{padding:18px 21px 23px}
+ body[data-edition] .character-profile h2{font-size:44px;margin:4px 0 9px}
+ .profile-text blockquote{margin:18px 0;padding:12px 15px}
+ .profile-text blockquote:before{top:-10px;left:24px;transform:rotate(135deg)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .profile-layout{grid-template-columns:43% 57%}
+ .profile-text{padding:23px 19px}
+ body[data-edition] .character-profile h2{font-size:42px}
+ .profile-scene{position:sticky;top:0;align-self:start;height:91dvh;min-height:240px}
+ .profile-actions,.profile-text blockquote{margin:12px 0}
 }
 
