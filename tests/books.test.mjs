@@ -31,6 +31,32 @@ test('annual confirmation, legacy junior history and two independent collections
   assert.ok(saveBooks(b));
 });
 
+test('each writing pages button identifies its book, including before a partnership is chosen',()=>{
+  const start=shelf(restoreBooks({year:4}),fresh(),()=>{throw Error('No past heroes')});
+  assert.match(start,/data-do="junior" disabled/);
+  assert.doesNotMatch(start,/data-do="(?:senior|pages:1)" disabled/);
+  assert.match(start,/Choose my partnership/);
+  for(const n of [1,2]){
+    assert.ok(start.includes(`aria-labelledby="pages-${n} book-${n}"`));
+    assert.ok(start.includes(`id="pages-${n}">My writing pages <span data-count="${n}"`));
+    assert.ok(start.includes(`id="book-${n}"`));
+  }
+  const child=shelf(restoreBooks({year:3}),fresh(),c=>c.name);
+  assert.match(child,/data-do="senior" disabled/);
+  assert.match(child,/data-do="pages:2" disabled/);
+  assert.match(child,/Opens in Year 4/);
+});
+
+test('book covers show the saved junior team and both current senior forms',()=>{
+  const s={...fresh(),pet:'owl'};
+  const b=restoreBooks({year:5,junior:true,current:'zara',scores:{zara:60}});
+  const covers=shelf(b,s,c=>`<img alt="${c.id}">`);
+  for(const id of ['spark','owl']) assert.ok(covers.includes(`alt="${id}"`));
+  for(const role of ['hero','pet']) assert.ok(covers.includes(`zara-${role}-5.webp`));
+  assert.match(covers,/Revisit my heroes/);
+  assert.match(covers,/Continue with Zara & Ink/);
+});
+
 test('each new level 3 unlocks one recruitment, and every team caps at 600 XP',()=>{
   const b=restoreBooks({year:4});
   assert.equal(selectPair(b,partnerships[5]),false);

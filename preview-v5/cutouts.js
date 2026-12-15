@@ -1,4 +1,4 @@
-// A few enclosed areas in the illustrations still show the white paper.
+// Artwork preparation only. The published PNGs already include these transparent gaps.
 // Each entry gives the original width, height, then one x,y point inside
 // each gap. Never key out white across a whole figure (eyes, pages, fur).
 export const openings={
@@ -27,14 +27,11 @@ export const openings={
   fox3:[222,317, 109,173, 38,166, 39,175],
   fox5:[360,527, 163,245, 57,288, 52,323],
   koala4:[310,397, 79,237],
-  koala5:[353,515, 70,299, 120,146, 95,279, 81,225],
   nova1:[228,552, 50,264, 122,132, 124,136],
   nova2:[225,552, 42,274, 116,132],
   nova3:[283,552, 110,129],
   nova4:[290,553, 174,134, 164,135, 118,134],
   nova5:[315,558, 203,125, 122,133],
-  owl4:[288,392, 234,286],
-  owl5:[380,493, 261,328],
   platypus2:[239,303, 85,184],
   platypus3:[241,328, 178,96, 177,211],
   platypus4:[310,429, 49,130],
@@ -57,7 +54,7 @@ export const openings={
   'hero-quill':[674,1000, 113,411, 143,168, 202,179, 139,204]
 };
 
-// Return the opacity to subtract from the UI, leaving the artwork untouched.
+// Compute the alpha to subtract from the original source artwork.
 export function cutoutMask(form,width,height,pixels){
   const count=width*height;
   const mask=new Uint8ClampedArray(count);
@@ -74,7 +71,7 @@ export function cutoutMask(form,width,height,pixels){
     const boundary=form==='axolotl5'?216:form.startsWith('hero-')?201:190;
     function visit(i){
       if(i<0 || i>=count || mask[i] || light[i]<boundary || !pixels[4*i+3]) return;
-      const f=Math.min(1,(light[i]-boundary+1)/(243-boundary));
+      const f=Math.min(1,(light[i]-boundary+1)/(Math.max(222,boundary+6)-boundary));
       mask[i]=Math.max(1,255*f*f*(3-2*f));
       queue.push(i);
     }
@@ -84,6 +81,11 @@ export function cutoutMask(form,width,height,pixels){
       visit(i-width);visit(i+width);
       if(i%width) visit(i-1);
       if(i%width!==width-1) visit(i+1);
+    }
+    // The interior of each marked gap is clear even on tinted paper.
+    for(let i=2;i<points.length;i+=2){
+      const seed=points[i+1]*width+points[i];
+      if(mask[seed]) mask[seed]=255;
     }
   }
   // Suppress the pale rim where a dark ink line was smoothed against
@@ -103,42 +105,4 @@ export function cutoutMask(form,width,height,pixels){
     mask[i]=Math.max(mask[i],254*(1-ink**3));
   }
   return mask;
-}
-
-const masks=new Map();
-function buildMask(img,id){
-  const width=img.naturalWidth,height=img.naturalHeight;
-  if(!width || !height || width*height>800000) return null;
-  const canvas=document.createElement('canvas');
-  canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  if(!ctx) return null;
-  ctx.drawImage(img,0,0);
-  const mask=cutoutMask(id,width,height,ctx.getImageData(0,0,width,height).data);
-  const layer=ctx.createImageData(width,height);
-  for(let i=0;i<mask.length;i++) layer.data[4*i+3]=mask[i];
-  ctx.putImageData(layer,0,0);
-  return 'url("'+canvas.toDataURL()+'")';
-}
-
-// A single small CSS stencil per form for the session. Do not inspect
-// workshop uploads. The original image is the fallback if canvas is off.
-export function installCutouts(){
-  if(!window.CSS?.supports('mask-composite','exclude')) return;
-  document.addEventListener('load',event=>{
-    const img=event.target;
-    if(!(img instanceof HTMLImageElement)) return;
-    const match=/^\.\.\/preview-v4\/art\/heroes\/([a-z]+-stage[1-5]|hero-[a-z]+)\.png$/.exec(img.getAttribute('src'));
-    if(!match) return;
-    const id=match[1].replace('-stage','');
-    if(!masks.has(id)){
-      try{masks.set(id,buildMask(img,id))}
-      catch{masks.set(id,null)}
-    }
-    const layer=masks.get(id);
-    if(layer){
-      img.style.setProperty('--cutout',layer);
-      img.classList.add('cutout');
-    }
-  },true);
 }

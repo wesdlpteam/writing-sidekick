@@ -12,22 +12,48 @@ export function pairTrail(b){
     <small>${n===5?'★ '+p.title:remaining+' XP to Level '+(n+1)}${credits(b)?' · New team available':''}</small></button>`;
 }
 
+const shelfIcons={
+  pages:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
+  transfer:'<path d="M3 8h17l-5-5M21 16H4l5 5"/>',
+  arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>'
+};
+const shelfIcon=name=>`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shelfIcons[name]}</svg>`;
+
+function pagesLink(n,locked=false){
+  return `<button class="pages-link" data-do="pages:${n}" ${locked?'disabled':''} aria-labelledby="pages-${n} book-${n}">
+    ${shelfIcon('pages')}<span id="pages-${n}">My writing pages <span data-count="${n}"></span></span>
+  </button>`;
+}
+
 export function shelf(b,state,art){
   const junior=b.year<4, pair=active(b);
   const first=b.junior||junior;
-  return `<section class="library"><small>YEAR ${b.year} &nbsp; / &nbsp; WRITING SIDEKICK</small><h1>My books</h1>
-   <div class="covers">
-    <div class="volume"><button class="cover story" data-do="junior" ${first?'':'disabled'}>
-      <small>BOOK ONE &nbsp; · &nbsp; YEARS 1–3</small><strong>My First Heroes</strong>
-      <span class="cover-window${first?'':' empty-page'}">${first?team(state).map(c=>art(c)).join(''):'✦'}</span>
-      <span>${junior?'Open my book →':first?'Revisit my heroes →':'No earlier heroes saved on this device'}</span>
-    </button><button class="pages-link" data-do="pages:1">My writing pages <span data-count="1"></span></button></div>
-    <div class="volume"><button class="cover novel" data-do="senior" ${junior?'disabled':''}>
-      <small>BOOK TWO &nbsp; · &nbsp; YEARS 4–6</small><strong>Legends in Ink</strong>
-      <span class="cover-window">${pair?lineup(pair,level(b,pair)):lineup(partnerships[0],1)}</span>
-      <span>${junior?'Opens in Year 4':pair?'Continue with '+pair.name+' →':'Choose my partnership →'}</span>
-    </button><button class="pages-link" data-do="pages:2" ${junior?'disabled':''}>My writing pages <span data-count="2"></span></button></div>
-   </div><button class="transfer" data-do="transfer">Export or restore my books</button></section>`;
+  return `<section class="library bookshelf">
+    <div class="shelf-title"><small>Year ${b.year}</small><h1>My books</h1></div>
+    <div class="covers${junior?'':' senior-reader'}">
+      <div class="volume">
+        <button class="cover story" data-do="junior" ${first?'':'disabled'}>
+          <small>Book one · Years 1–3</small>
+          <strong id="book-1">My First Heroes</strong>
+          ${first?`<span class="first-heroes">${team(state).map(c=>art(c)).join('')}</span>`:''}
+          <span class="cover-action">${first?(junior?'Open my book':'Revisit my heroes')+shelfIcon('arrow'):'No heroes saved on this device'}</span>
+        </button>
+        ${pagesLink(1)}
+      </div>
+      <div class="volume">
+        <button class="cover novel" data-do="senior" ${junior?'disabled':''}>
+          <small>Book two · Years 4–6</small>
+          <strong id="book-2">Legends in Ink</strong>
+          ${pair?lineup(pair,level(b,pair)):lineup(partnerships[0],1)}
+          <span class="cover-action">${junior?shelfIcon('lock')+'Opens in Year 4':(pair?'Continue with '+pair.name:'Choose my partnership')+shelfIcon('arrow')}</span>
+        </button>
+        ${pagesLink(2,junior)}
+      </div>
+    </div>
+    <button class="transfer" data-do="transfer">${shelfIcon('transfer')}Export or restore my books</button>
+  </section>`;
 }
 
 export function handover(b,state,art){
@@ -71,6 +97,6 @@ export function partners(b,busy){
 
 export function stages(b,p){
   return `<div class="team-grid">${levelNames.slice(0,level(b,p)).map((name,i)=>`
-    <button data-do="replay:${p.id}:${i+1}">${illustration(p,i+1)}${i===4?p.title:name}</button>`).join('')}</div>
+    <button data-do="replay:${p.id}:${i+1}">${lineup(p,i+1)}${i===4?p.title:name}</button>`).join('')}</div>
     <button data-do="partners">Back to teams</button>`;
 }

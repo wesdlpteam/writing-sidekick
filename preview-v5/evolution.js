@@ -1,4 +1,5 @@
-import {cutoutMask} from './cutouts.js';
+import {partnerArt} from './lineup.js';
+import {juniorArt} from './roster.js';
 import {faceInward,trace,matchOutline,outlineAt,smooth} from './silhouette.js';
 import {glow,star} from './ink.js';
 
@@ -32,28 +33,24 @@ function surface(w,h){
   return c;
 }
 
-async function form(id,tier,turn=false){
+async function form(id,tier,role,turn=false){
   const image=new Image();
-  image.src='../preview-v4/art/heroes/'+id+'-stage'+tier+'.png';
+  image.src=role?partnerArt(id,role,tier):juniorArt(id,tier);
   await image.decode();
   const w=image.naturalWidth,h=image.naturalHeight;
   const c=surface(w,h);
   c.drawImage(image,0,0);
-  const pixels=c.getImageData(0,0,w,h),rgba=pixels.data;
-  const mask=cutoutMask(id+tier,w,h,rgba);
-  for(let i=0;i<mask.length;i++) rgba[i*4+3]*=1-mask[i]/255;
-  c.putImageData(pixels,0,0);
   if(turn){
     const turned=surface(w,h);
     turned.setTransform(-1,0,0,1,w,0);
     turned.drawImage(c.canvas,0,0);
     return {art:turned.canvas,turned:true,...trace(w,h,turned.getImageData(0,0,w,h).data,id+tier)};
   }
-  return {art:c.canvas,...trace(w,h,rgba,id+tier)};
+  return {art:c.canvas,...trace(w,h,c.getImageData(0,0,w,h).data,id+tier)};
 }
 
-export async function prepareFigure({id,tier}){
-  const [from,to]=await Promise.all([form(id,tier,faceInward(id,tier)),form(id,tier+1)]);
+export async function prepareFigure({id,tier,role}){
+  const [from,to]=await Promise.all([form(id,tier,role,!role&&faceInward(id,tier)),form(id,tier+1,role)]);
   return {from,to,path:matchOutline(from,to,id,tier)};
 }
 

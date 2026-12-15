@@ -7,10 +7,9 @@ import {createAnswers} from './answers.js';
 import {writingSession} from './writing.js';
 import {wordInLine,text,challenge,taskTabs,progressText} from './lesson.js';
 import {createReader} from './reader.js';
-import {installCutouts} from './cutouts.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
 import {narration,previewLine} from './narration.js';
-import {roster} from './roster.js';
+import {roster,juniorArt} from './roster.js';
 import {calm,clearMotion,watchMotion,setStage,react,tap,welcomeTeam} from './motion.js';
 import {moves} from './ink.js';
 import {stageMeter,fresh,stage,choose,claimActivity,XP,team,complete} from './progress.js';
@@ -56,7 +55,7 @@ function award(key) {
   if(reward && currentTask()?.kind==='review' && key===currentTask().key) reward.review=true;
   return reward;
 }
-const art=(c,n=stage(state,c))=>`<img src="../preview-v4/art/heroes/${c.id}-stage${n}.png" alt="${c.forms[n-1][0]}">`;
+const art=(c,n=stage(state,c))=>`<img src="${juniorArt(c.id,n)}" alt="${c.forms[n-1][0]}">`;
 document.addEventListener('error',e=>{
   if(e.target instanceof HTMLImageElement){
     const label=document.createElement('span');
@@ -250,11 +249,14 @@ function gallery(){
 // always leads to the same comparison without awarding any more XP.
 function celebrate(evolved,action,previewTier){
   const level=c=>previewTier||stage(state,c);
-  const result=()=>reveal(evolved,action,previewTier);
-  if(calm() || document.hidden) return result();
-  const names=evolved.map(c=>c.name).join(' &amp; ');
   const titles=evolved.map(c=>c.forms[level(c)-1][0]).join(' &amp; ');
-  show(evolved.length===1?'Evolution':'Double evolution',`
+  const actors=evolved.map(c=>({id:c.id,name:c.name,tier:level(c)-1}));
+  return animateEvolution(actors,titles,()=>reveal(evolved,action,previewTier));
+}
+function animateEvolution(actors,titles,result){
+  if(calm() || document.hidden) return result();
+  const names=actors.map(c=>c.name).join(' &amp; ');
+  show(actors.length===1?'Evolution':'Double evolution',`
     <canvas class="magic" aria-hidden="true"></canvas>
     <div class="form-name">${names}</div>
     <div class="form-name newForm" aria-hidden="true">${titles}</div>`,'cinema');
@@ -279,7 +281,7 @@ function celebrate(evolved,action,previewTier){
   modal.addEventListener('close',closed);
   skip.onclick=event=>{event.stopPropagation();end()};
   const timeout=setTimeout(end,2000);
-  Promise.all(evolved.map(c=>prepareFigure({id:c.id,tier:level(c)-1}))).then(figures=>{
+  Promise.all(actors.map(prepareFigure)).then(figures=>{
     clearTimeout(timeout);
     if(!live() || calm() || document.hidden) return end();
     const paint=stagePainter(canvas,figures);
@@ -330,8 +332,8 @@ function settings(focus){
       ${btn('sound','Reward sounds · '+(soundOn()?'On':'Off'),'secondary')}
       ${btn('calm','Calm motion · '+(state.calm?'On':'Off'),'secondary')}
     </div>
-    ${books.year<4&&books.junior?`<h3>See your team evolve</h3>
-    <div class="trial-options">${btn('quick','Preview sidekick','secondary')}${btn('evolution','Preview double evolution','secondary')}</div>
+    ${pair()||books.year<4&&books.junior?`<h3>See your team evolve</h3>
+    <div class="trial-options">${pair()?'':btn('quick','Preview sidekick','secondary')}${btn('evolution','Preview double evolution','secondary')}</div>
     <small>Previews don’t change your XP.</small>`:''}
     ${mission()?'':btn('year','Change year level · Year '+books.year,'secondary')}
     <h3>On this device</h3>
@@ -381,13 +383,19 @@ main.addEventListener('submit',event=>{
   render();
 });
 
-function showPanel(p,n,replay){
+function showPanel(p,n,replay,preview=false){
   const title=n===5?p.title:levelNames[n-1];
-  const note=n===3&&credits(books)?'You can recruit another team.':n===5?'Added to your Hall of Legends.':'';
-  show(title,`<p>${p.name} · Level ${n}</p>${illustration(p,n)}
-    <p>${replay?'Replay · Your XP stays the same.':note}</p>
-    ${btn(replay?'partners':'close',replay?'Back to teams':'Continue','primary')}`,'splash');
-  if(!calm()) chime(true);
+  function result(){
+    const note=n===3&&credits(books)?'You can recruit another team.':n===5?'Added to your Hall of Legends.':'';
+    show(title,`<p>${p.name} · Level ${n}</p>
+      <div class="panel-spread">${lineup(p,n)}${illustration(p,n)}</div>
+      <p>${preview?'Preview · Your XP stays the same.':replay?'Replay · Your XP stays the same.':note}</p>
+      ${btn(replay?'partners':'close',replay?'Back to teams':'Continue','primary')}`,'splash');
+    if(!calm()) chime(true);
+  }
+  if(n===1) return result();
+  const actors=['hero','pet'].map(role=>({id:p.id,role,name:p[role],tier:n-1}));
+  return animateEvolution(actors,title,result);
 }
 
 function act(action){
@@ -443,6 +451,7 @@ function act(action){
   if(action==='next') return show('Clear this writing?',`<p>Your draft and feedback will disappear. ${studio.piece?.saved?'Your saved pages will stay in My books.':'Unsaved photos will be cleared.'} Your team keeps its XP.</p>${btn('clear','Clear writing','primary')}`);
   if(action==='clear') return discardWriting();
   if(action==='quick'||action==='evolution'){
+    if(pair()) return showPanel(pair(),Math.min(5,level(books,pair())+1),false,true);
     const both=action==='evolution';
     return playReward({action:'preview',previewTier:both?5:2,evolved:both?team(state):[team(state)[1]]});
   }
@@ -521,7 +530,6 @@ document.addEventListener('click',e=>{
   if(button.dataset.do!=='calm') tap(button);
   if(button.dataset.do) act(button.dataset.do);
 });
-installCutouts();
 ({state,warning}=load());
 books=loadBooks(juniorKey);
 state.books=books;

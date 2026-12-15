@@ -1,3 +1,5 @@
+export const juniorArt=(id,n)=>`../preview-v4/art/heroes/${id}-stage${n}.png?v=20261215b`;
+
 export const roster = [
   {
     "id": "spark",
@@ -346,7 +348,7 @@ export const roster = [
       ],
       [
         "Astral Owl",
-        "Hoot’s golden wings carry stories from one star to the next."
+        "Hoot spreads gold-tipped wings and follows the stars to the next story."
       ]
     ]
   },

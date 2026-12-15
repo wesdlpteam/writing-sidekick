@@ -138,16 +138,6 @@ details p{margin-top:10px}
 
 .pair:before{content:'';position:absolute;bottom:0;width:74%;height:7%;background:radial-gradient(ellipse at 28% 50%,#5b462a66,transparent 32%),radial-gradient(ellipse at 78% 50%,#5b462a66,transparent 30%)}
 .pair img{filter:drop-shadow(1px 4px 3px #43231832)}
-/* Keep the mask registered to the illustrated area of each contained image,
-   including bottom-aligned actors. Leave room for the animated outer glow. */
-img.cutout{
-  mask-image:linear-gradient(#000 0 0),var(--cutout);
-  mask-composite:exclude;
-  mask-repeat:no-repeat;
-  mask-size:100% 100%,contain;
-  mask-position:center,center;
-}
-:is(.pair,.mini,.xp-pair,.partners) img.cutout{mask-position:center,bottom}
 /* Evolution takes the full stage. The two captions share one safe area
    below the figures so long names never change the canvas dimensions. */
 .cinema{
