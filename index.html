@@ -17,16 +17,16 @@
 <script type="importmap">
 {
   "imports": {
-    "./lineup.js":"./lineup.js?v=edition11",
-    "./evolution.js":"./evolution.js?v=edition11",
+    "./lineup.js":"./lineup.js?v=edition12",
+    "./evolution.js":"./evolution.js?v=edition12",
     "./edition.js":"./edition.js?v=edition7",
     "./book-pdf.js":"./book-pdf.js?v=edition7",
     "./transfer.js":"./transfer.js?v=edition7",
-    "./keepsake.js":"./keepsake.js?v=edition11",
+    "./keepsake.js":"./keepsake.js?v=edition12",
     "./portfolio.js":"./portfolio.js?v=edition7",
     "./pages-ui.js":"./pages-ui.js?v=edition7",
-    "./library.js":"./library.js?v=edition11",
-    "./books.js":"./books.js?v=edition11",
+    "./library.js":"./library.js?v=edition12",
+    "./books.js":"./books.js?v=edition12",
     "./mission.js":"./mission.js?v=edition7",
     "./narration.js":"./narration.js?v=edition7",
     "./intake.js":"./intake.js?v=edition7",
@@ -41,16 +41,21 @@
 }
 </script>
 <link rel="stylesheet" href="motion.css?v=20261213b">
-<link rel="stylesheet" href="writing.css?v=edition11">
-<link rel="stylesheet" href="books.css?v=edition11">
-<link rel="stylesheet" href="lineup.css?v=edition11">
+<link rel="stylesheet" href="writing.css?v=edition12">
+<link rel="stylesheet" href="books.css?v=edition12">
+<link rel="stylesheet" href="lineup.css?v=edition12">
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs><filter id="print-detail" color-interpolation-filters="sRGB">
+    <feConvolveMatrix order="3" kernelMatrix="0 -1 0 -1 8 -1 0 -1 0" divisor="4" preserveAlpha="true"/>
+  </filter></defs>
+</svg>
 <header hidden><button data-do="home" class="brand" aria-label="Writing Sidekick home"><span>✎</span> Writing Sidekick</button>
 <nav><button data-do="books" class="crew">My books</button><button data-do="settings" aria-label="Settings">⚙</button></nav></header>
 <aside role="status"></aside>
 <main tabindex="-1"><p>Opening Writing Sidekick…</p></main>
 <dialog aria-labelledby="title"></dialog>
 <dialog data-intake aria-labelledby="intake-title"></dialog>
-<script type="module" src="./app.js?v=edition11"></script>
+<script type="module" src="./app.js?v=edition12"></script>
 </body></html>

@@ -12,7 +12,8 @@ export function lineup(p,n,interactive=false){
     </${tag}>`;
   };
   const scene=`art/worlds/${p.id}-${n}.webp`;
-  return `<span class="lineup panel-art ${flying.has(p.id)?'air':''}" data-level="${n}" style="--scene:url(${scene});--h:${hues[p.id]};--size:${[.56,.66,.77,.89,1][n-1]}" aria-label="${p.name} · ${levelNames[n-1]}" role="${interactive?'group':'img'}">
+  const pose=p.id==='kai'&&n<3?'perched':flying.has(p.id)?'air':'';
+  return `<span class="lineup panel-art ${pose}" data-level="${n}" style="--scene:url(${scene});--h:${hues[p.id]};--size:${[.56,.66,.77,.89,1][n-1]}" aria-label="${p.name} · ${levelNames[n-1]}" role="${interactive?'group':'img'}">
     ${actor('hero')}${actor('pet')}${interactive?'<span class="hello" role="status"></span>':''}
   </span>`;
 }

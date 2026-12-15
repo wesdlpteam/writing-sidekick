@@ -5,6 +5,38 @@ import {createHash} from 'node:crypto';
 import {partnerships,illustration,levels,restoreBooks,panelArt} from '../preview-v5/books.js';
 import {lineup} from '../preview-v5/lineup.js';
 import {partners,stages} from '../preview-v5/library.js';
+import {duration,placement} from '../preview-v5/evolution.js';
+
+test('Echo stands beside Kai until the wings open at level three',()=>{
+  const kai=partnerships.find(p=>p.id==='kai');
+  for(const interactive of [false,true]){
+    for(let n=1;n<=5;n++){
+      const html=lineup(kai,n,interactive);
+      assert.equal(/\bair\b/.test(html),n>=3);
+      assert.equal(/\bperched\b/.test(html),n<3);
+    }
+    assert.match(lineup(partnerships.find(p=>p.id==='jett'),1,interactive),/\bair\b/);
+  }
+});
+
+test('Kai and Echo have enough source pixels for a full-size 2x evolution',()=>{
+  for(const [index,role] of ['hero','pet'].entries()){
+    const forms=levels.map((_,i)=>{
+      const file='../preview-v5/art/partners/kai-'+role+'-'+(i+1)+'.webp';
+      const data=readFileSync(new URL(file,import.meta.url));
+      assert.equal(data.toString('ascii',12,16),'VP8X');
+      const width=data.readUIntLE(24,3)+1,height=data.readUIntLE(27,3)+1;
+      return {ratio:width/height,height,file};
+    });
+    for(let i=1;i<forms.length;i++){
+      const actor={from:forms[i-1],to:forms[i]};
+      for(const [t,form] of [[0,actor.from],[duration,actor.to]]){
+        const {size}=placement(actor,1000,760,t,index,2);
+        assert.ok(form.height>=Math.ceil(size*2),form.file);
+      }
+    }
+  }
+});
 
 function checkPanel(file){
   const data=readFileSync(new URL('../preview-v5/'+file,import.meta.url));

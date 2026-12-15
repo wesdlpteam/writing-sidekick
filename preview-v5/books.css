@@ -400,7 +400,7 @@ button.cover{
 .cover .lineup.air .ally{bottom:calc(47% - 36% * var(--size))}
 .cover .lineup[data-level] .ally{filter:drop-shadow(0 1px 2px #36144155)}
 .first-heroes{display:flex;align-items:end;justify-content:center}
-.first-heroes img{width:56%;height:100%;object-fit:scale-down;object-position:center bottom;filter:drop-shadow(0 3px 2px #30172865)}
+.first-heroes img{width:56%;height:100%;object-fit:scale-down;object-position:center bottom;filter:var(--detail,) drop-shadow(0 3px 2px #30172865)}
 .first-heroes img+img{width:47%;height:65%;margin-left:-4%}
 .bookshelf .pages-link,.bookshelf .transfer{
   display:inline-flex;justify-content:center;align-items:center;gap:9px;line-height:1.3;min-height:46px
@@ -511,7 +511,7 @@ body:has(.opening-shelf) .brand,.opening-shelf .covers:after{display:none}
 }
 .year-book .year-pet{
   position:absolute;bottom:12%;left:17%;width:72%;height:51%;object-fit:contain;object-position:bottom;
-  filter:drop-shadow(0 2px 1px #180b18a6) drop-shadow(0 0 3px #ffedbb80)
+  filter:var(--detail,) drop-shadow(0 2px 1px #180b18a6) drop-shadow(0 0 3px #ffedbb80)
 }
 .year-book svg{
   display:none;position:absolute;top:-6%;right:-6%;width:max(26px,25%);border-radius:50%;color:#271537;

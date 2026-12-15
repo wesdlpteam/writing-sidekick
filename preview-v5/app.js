@@ -56,6 +56,26 @@ function award(key) {
   return reward;
 }
 const art=(c,n=stage(state,c))=>`<img src="${juniorArt(c.id,n)}" alt="${c.forms[n-1][0]}">`;
+// Keep fine ink lines legible when a display needs more pixels than the
+// illustration supplies. Only observe character art, never writing photos.
+if(typeof ResizeObserver==='function'){
+  const sizes=new ResizeObserver(entries=>{
+    for(const {target:img,contentRect:box} of entries){
+      if(!img.isConnected){sizes.unobserve(img);continue}
+      const density=window.devicePixelRatio||1;
+      const scale=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
+      img.classList.toggle('print-detail',density>1 && scale*density>1.1);
+    }
+  });
+  document.addEventListener('load',event=>{
+    const img=event.target;
+    if(img instanceof HTMLImageElement&&img.matches('.lineup img,.actor img,.first-heroes img,.compare img,.panel-spread>img,.year-pet')){
+      // A new evolution can replace the source without changing the box.
+      sizes.unobserve(img);
+      sizes.observe(img);
+    }
+  },true);
+}
 document.addEventListener('error',e=>{
   if(e.target instanceof HTMLImageElement){
     const label=document.createElement('span');

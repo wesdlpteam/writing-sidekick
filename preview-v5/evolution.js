@@ -285,7 +285,7 @@ function silhouette(c,paths,size,t){
 function paintFigure(c,figure,size,t,p){
   const pic=p.colour>0?figure.to:figure.from;
   const width=size*pic.ratio;
-  const picture=()=>c.drawImage(pic.art,-width/2,0,width,size);
+  const picture=()=>c.drawImage(pic.texture??pic.art,-width/2,0,width,size);
   if(p.dark===0 || p.colour===1) return picture();
   const sweep=p.colour>0?p.colour:1-p.dark;
   const y=(sweep*1.24-.12)*size;
@@ -381,6 +381,17 @@ export function drawScene(c,skyLayer,figures,w,h,t){
   });
 }
 
+// Prepare just the two paintings for the current display once. Always use
+// the original alpha mask and size for outline tracing and placement.
+function texture(pic,height){
+  if(height<=pic.art.height*1.1 || !('filter' in pic.art.getContext('2d'))) return pic.art;
+  const ctx=surface(Math.ceil(height*pic.ratio),Math.ceil(height));
+  ctx.imageSmoothingQuality='high';
+  ctx.filter='url(#print-detail)';
+  ctx.drawImage(pic.art,0,0,ctx.canvas.width,ctx.canvas.height);
+  return ctx.canvas;
+}
+
 export function stagePainter(canvas,figures){
   const c=canvas.getContext('2d');
   if(!c) throw new Error('Drawing unavailable');
@@ -396,6 +407,12 @@ export function stagePainter(canvas,figures){
       const width=canvas.width=Math.round(w*ratio),height=canvas.height=Math.round(h*ratio);
       c.setTransform(width/w,0,0,height/h,0,0);
       c.imageSmoothingQuality='high';
+      figures.forEach((figure,i)=>{
+        for(const [pic,time] of [[figure.from,0],[figure.to,duration]]){
+          const {size}=placement(figure,w,h,time,i,figures.length);
+          pic.texture=texture(pic,size*ratio);
+        }
+      });
       const backdrop=surface(width,height);
       backdrop.setTransform(width/w,0,0,height/h,0,0);
       night(backdrop,w,h);

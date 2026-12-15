@@ -21,11 +21,22 @@
 .lineup.air .ally{bottom:calc(47% - 36% * var(--size))}
 .lineup .figure:before{content:"";position:absolute;inset:auto 9% -1% 9%;height:5%;border-radius:50%;background:hsl(var(--h) 70% 28%/.27);filter:blur(1px)}
 .lineup.air .ally:before{display:none}
+/* Echo's tail extends left of the feet in both folded-wing poses. */
+.lineup.perched .ally:before{
+  inset:auto 4% -1% 22%;height:11%;
+  background:radial-gradient(ellipse at 36% 61%,#271323c9,transparent 42%),
+    radial-gradient(ellipse at 72% 37%,#271323c9,transparent 36%),
+    radial-gradient(ellipse,#3419308a,transparent 72%)
+}
 body .lineup .figure>img,body[data-edition] .lineup .figure>img{
   display:block;position:relative;inset:auto;margin:0;width:100%;height:100%;max-height:none;max-width:none;
-  border:0;outline:none;box-shadow:none;object-fit:scale-down;object-position:center bottom;transform:none;transform-origin:50% 90%;filter:drop-shadow(0 2px 1px #21183533)
+  border:0;outline:none;box-shadow:none;object-fit:scale-down;object-position:center bottom;transform:none;transform-origin:50% 90%;filter:var(--detail,) drop-shadow(0 2px 1px #21183533)
 }
+img.print-detail{--detail:url(#print-detail)}
+.pair .actor img.print-detail{filter:var(--detail) drop-shadow(1px 4px 3px #43231832)}
+.panel-spread>img.print-detail,.compare img.print-detail{filter:var(--detail)}
 body .lineup.air .ally>img{object-position:center}
+body .lineup.perched .ally>img{transform-origin:58% 100%}
 .lineup:is([data-level="4"],[data-level="5"]) .ally{filter:drop-shadow(0 0 5px white) drop-shadow(0 0 7px hsl(var(--h) 96% 55%))}
 .lineup[data-level="5"] .ally:after{content:"✦";position:absolute;inset:0 auto auto 5%;color:white;text-shadow:0 0 3px #c66b00,0 0 9px gold;font-size:1.5em}
 .lineup .hello:not(:empty){position:absolute;bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#19132e;color:white;padding:6px 10px;font:700 clamp(12px,1.4vw,17px) system-ui;border-radius:6px;pointer-events:none}
