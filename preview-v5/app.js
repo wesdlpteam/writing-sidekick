@@ -1,6 +1,6 @@
 import {pageTools} from './pages-ui.js';
 import {lineup,greet} from './lineup.js';
-import {active,calendar,credits,getPair,illustration,level,levels,levelNames,loadBooks,needsYear,owned,restoreBooks,saveBooks,selectPair,yearPage} from './books.js';
+import {active,calendar,credits,getPair,illustration,level,levels,levelNames,loadBooks,needsYear,owned,restoreBooks,saveBooks,selectPair,yearPage,yearsFor} from './books.js';
 import {archive,handover,pairTrail,partners,shelf,stages} from './library.js';
 import {key as juniorKey} from './storage.js';
 import {createAnswers} from './answers.js';
@@ -23,7 +23,7 @@ const main=document.querySelector('main'), modal=document.querySelector('dialog'
 const status=document.querySelector('aside');
 modal.addEventListener('close',()=>{if(!modal.open) reader.stop(modal)});
 main.addEventListener('toggle',e=>{if(e.target.classList.contains('hint')) reader.stop()},true);
-let state,warning,books,changing=false;
+let state,warning,books,yearBook;
 const pair=()=>active(books);
 const header=document.querySelector('header');
 let view='home',skill=0;
@@ -204,9 +204,10 @@ function render(mode){
   document.body.dataset.edition=view==='year'||view==='shelf'||view==='handover'?'library':pair()?'ink':'story';
   header.hidden=view==='year';
   header.querySelector('.crew').hidden=!!mission()||view==='shelf';
-  header.querySelector('.brand').disabled=books.year>=4&&!pair();
-  main.innerHTML=view==='year'?yearPage(books.year,changing):
-    view==='shelf'?shelf(books,state,art):
+  const opening=view==='shelf'&&needsYear(books);
+  header.querySelector('.brand').disabled=opening||books.year>=4&&!pair();
+  main.innerHTML=view==='year'?yearPage(books.year,!yearBook,yearBook):
+    view==='shelf'?shelf(books,state,art,opening):
     view==='handover'?handover(books,state,art):
     view==='home'?home():feedback();
   if(view==='shelf') portfolio.counts();
@@ -332,10 +333,9 @@ function settings(focus){
       ${btn('sound','Reward sounds · '+(soundOn()?'On':'Off'),'secondary')}
       ${btn('calm','Calm motion · '+(state.calm?'On':'Off'),'secondary')}
     </div>
-    ${pair()||books.year<4&&books.junior?`<h3>See your team evolve</h3>
-    <div class="trial-options">${pair()?'':btn('quick','Preview sidekick','secondary')}${btn('evolution','Preview double evolution','secondary')}</div>
-    <small>Previews don’t change your XP.</small>`:''}
-    ${mission()?'':btn('year','Change year level · Year '+books.year,'secondary')}
+    ${books.year<4&&books.junior?`<div class="trial-options">${btn('quick','Preview sidekick','secondary')}</div>
+    <small>This preview doesn't change your XP.</small>`:''}
+    ${mission()||needsYear(books)?'':btn('year','Change year level · Year '+books.year,'secondary')}
     <h3>On this device</h3>
     <small>Saved pages, teams and XP stay in this browser. Anyone using it can read them. Finish and clear removes just the working copy. Back up your books and reset this device before handing it over.</small>
     ${mission()?'':btn('transfer','Export or restore my books','secondary')+btn('reset','Reset both books','link')}`,'settings');
@@ -372,24 +372,32 @@ main.addEventListener('submit',event=>{
   if(!event.target.matches('.year-page')) return;
   event.preventDefault();
   const year=Number(new FormData(event.target).get('year'));
-  if(!Number.isInteger(year)||year<1||year>6) return;
+  if(!yearsFor(yearBook).includes(year)) return;
   books.year=year;
   books.confirmed=calendar();
   if(year<=3) books.junior=true;
   studio.setYear(year);
-  changing=false;
-  view='shelf';
+  const chosen=yearBook;
+  yearBook=undefined;
   persist();
+  // From a cover, continue straight into that book. Settings changes return
+  // to the library, where a child can also revisit an earlier book.
+  if(chosen&&(year<4||pair())){
+    view='home';
+    return render('adventure');
+  }
+  view='shelf';
   render();
+  if(chosen==='senior') act('partners');
 });
 
-function showPanel(p,n,replay,preview=false){
+function showPanel(p,n,replay){
   const title=n===5?p.title:levelNames[n-1];
   function result(){
     const note=n===3&&credits(books)?'You can recruit another team.':n===5?'Added to your Hall of Legends.':'';
     show(title,`<p>${p.name} · Level ${n}</p>
       <div class="panel-spread">${lineup(p,n)}${illustration(p,n)}</div>
-      <p>${preview?'Preview · Your XP stays the same.':replay?'Replay · Your XP stays the same.':note}</p>
+      <p>${replay?'Replay · Your XP stays the same.':note}</p>
       ${btn(replay?'partners':'close',replay?'Back to teams':'Continue','primary')}`,'splash');
     if(!calm()) chime(true);
   }
@@ -406,10 +414,16 @@ function act(action){
   if(action==='books'&&!mission()){
     modal.close();view='shelf';return render();
   }
-  if(action==='year'&&!mission()){
-    modal.close();beforeChange=view;changing=true;view='year';return render();
+  if(view==='shelf'&&(action==='junior'||action==='senior')&&needsYear(books)){
+    yearBook=action;view='year';return render();
   }
-  if(action==='cancel-year'){view=beforeChange;changing=false;return render()}
+  if(action==='back-books'){
+    yearBook=undefined;view='shelf';return render();
+  }
+  if(action==='year'&&!mission()){
+    modal.close();beforeChange=view;yearBook=undefined;view='year';return render();
+  }
+  if(action==='cancel-year'){view=beforeChange;return render()}
   if(action==='junior'){
     if(books.year>=4) return show('My First Heroes',archive(state,art),'wide');
     view='home';return render('adventure');
@@ -450,10 +464,8 @@ function act(action){
   if(action==='draft'){answers.cancel();return studio.review()}
   if(action==='next') return show('Clear this writing?',`<p>Your draft and feedback will disappear. ${studio.piece?.saved?'Your saved pages will stay in My books.':'Unsaved photos will be cleared.'} Your team keeps its XP.</p>${btn('clear','Clear writing','primary')}`);
   if(action==='clear') return discardWriting();
-  if(action==='quick'||action==='evolution'){
-    if(pair()) return showPanel(pair(),Math.min(5,level(books,pair())+1),false,true);
-    const both=action==='evolution';
-    return playReward({action:'preview',previewTier:both?5:2,evolved:both?team(state):[team(state)[1]]});
+  if(action==='quick'&&books.year<4&&books.junior){
+    return playReward({action:'preview',previewTier:2,evolved:[team(state)[1]]});
   }
   if(action==='own'||action==='model'){
     ownTurn=action==='own';
@@ -493,7 +505,7 @@ function act(action){
     try{ localStorage.removeItem(juniorKey) }catch{}
     books=restoreBooks();
     state={...fresh(),books};
-    view='year';skill=0;changing=false;studio.clear();
+    view='shelf';skill=0;yearBook=undefined;studio.clear();
     persist();return render();
   }
   if(action==='strengths'||action==='practice'){
@@ -535,6 +547,6 @@ books=loadBooks(juniorKey);
 state.books=books;
 if(books.year) state.calm=books.calm;
 studio.setYear(books.year);
-view=needsYear(books)?'year':books.year>=4&&!pair()?'shelf':'home';
+view=needsYear(books)||books.year>=4&&!pair()?'shelf':'home';
 watchMotion(modal);
 render();

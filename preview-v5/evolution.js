@@ -348,8 +348,10 @@ export function placement(figure,w,h,t,index,count){
   // even when a landscape screen limits the stage by height.
   const span=Math.min(slot*.89,h*(count===1?.65:.56));
   const room=h*.79-Math.max(h*.117,50);
-  const start=Math.min(room*.726,span*.82/figure.from.ratio);
-  const finish=Math.min(room*.91,span/figure.to.ratio);
+  // A small original shouldn't be stretched to the height of a full hero.
+  // Leave room for the brief overshoot on landing, including in single replays.
+  const start=Math.min(room*.726,span*.82/figure.from.ratio,(figure.from.art?.height??Infinity)*.99);
+  const finish=Math.min(room*.91,span/figure.to.ratio,(figure.to.art?.height??Infinity)*.96);
   // A short anticipation before lift-off and a controlled landing.
   const breathe=Math.sin(t*3.3+index)*.004;
   const size=mix(start,finish,progress)*(1-.049*Math.sin(Math.PI*p.dark)+.027*p.impact+breathe);
@@ -382,14 +384,18 @@ export function drawScene(c,skyLayer,figures,w,h,t){
 export function stagePainter(canvas,figures){
   const c=canvas.getContext('2d');
   if(!c) throw new Error('Drawing unavailable');
-  let w,h,skyLayer;
+  let w,h,ratio,skyLayer;
   return t=>{
-    if(w!==canvas.clientWidth || h!==canvas.clientHeight){
+    // The stage is at most 1000 x 760 CSS pixels. Give high-density screens
+    // a full 2x backing store, including when moving between displays.
+    const density=Math.min(window.devicePixelRatio||1,2);
+    if(w!==canvas.clientWidth || h!==canvas.clientHeight || ratio!==density){
       w=canvas.clientWidth;h=canvas.clientHeight;
       if(!w || !h) throw new Error('Stage hidden');
-      const ratio=Math.min(window.devicePixelRatio||1,2,1440/Math.max(w,h));
+      ratio=density;
       const width=canvas.width=Math.round(w*ratio),height=canvas.height=Math.round(h*ratio);
       c.setTransform(width/w,0,0,height/h,0,0);
+      c.imageSmoothingQuality='high';
       const backdrop=surface(width,height);
       backdrop.setTransform(width/w,0,0,height/h,0,0);
       night(backdrop,w,h);

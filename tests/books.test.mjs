@@ -1,9 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {active,credits,calendar,needsYear,partnerships,selectPair,level,restoreBooks,saveBooks,loadBooks} from '../preview-v5/books.js';
+import {active,credits,calendar,needsYear,partnerships,selectPair,level,restoreBooks,saveBooks,loadBooks,yearPage} from '../preview-v5/books.js';
 import {claimActivity,fresh} from '../preview-v5/progress.js';
 import {archive,shelf} from '../preview-v5/library.js';
+
+test('the opening shelf offers both books before asking for a year',()=>{
+  const books=restoreBooks();
+  const opening=shelf(books,fresh(),c=>c.name,true);
+  assert.match(opening,/opening-shelf/);
+  assert.match(opening,/<h1>My books<\/h1>/);
+  assert.doesNotMatch(opening,/disabled|Year 0|My writing pages|type="radio"/);
+  for(const [book,years] of [['junior',[1,2,3]],['senior',[4,5,6]]]){
+    assert.ok(opening.includes(`data-do="${book}"`));
+    const page=yearPage(0,false,book);
+    assert.deepEqual([...page.matchAll(/name="year" value="(\d)"/g)].map(m=>Number(m[1])),years);
+    assert.match(page,/data-do="back-books"/);
+    assert.doesNotMatch(page,/checked|cancel-year/);
+    assert.doesNotMatch(yearPage(book==='junior'?4:3,false,book),/ checked/);
+    assert.match(yearPage(years[0],false,book),/required checked/);
+  }
+});
+
+test('the year picker offers all six illustrated years outside a specific book',()=>{
+  const first=yearPage(0,false);
+  assert.ok(first.includes('Writing-Sidekick-Logo.webp" alt="Writing Sidekick"'));
+  assert.doesNotMatch(first,/checked|cancel-year/);
+  const books=[...first.matchAll(/<label>([\s\S]*?)<\/label>/g)];
+  assert.equal(books.length,6);
+  for(const [i,[book]] of books.entries()){
+    const year=i+1;
+    assert.ok(book.includes(`type="radio" name="year" value="${year}" required`));
+    assert.ok(book.includes(`>Year ${year}<`));
+    assert.ok(book.includes(`year-${year}.webp`));
+    const change=yearPage(year,true);
+    assert.ok(change.includes(`value="${year}" required checked`));
+    assert.equal(change.match(/ checked/g).length,1);
+    assert.ok(change.includes('data-do="cancel-year"'));
+  }
+  for(const [,src] of first.matchAll(/<img [^>]*src="([^"]+)"/g)){
+    assert.ok(existsSync(new URL('../preview-v5/'+src,import.meta.url)),src);
+  }
+});
 
 test('annual confirmation, legacy junior history and two independent collections',t=>{
   globalThis.localStorage={getItem:k=>k==='legacy'?'{}':null};
@@ -137,4 +175,11 @@ test('school homepage and V5 have matching assets and controls',()=>{
   const html=path=>readFileSync(new URL(path,import.meta.url),'utf8').split('<link rel="manifest"')[1];
   assert.ok(html('../index.html'));
   assert.equal(html('../index.html'),html('../preview-v5/index.html'));
+  for(const size of [16,32,48]){
+    const icon=`../icons/sidekick-${size}.png`;
+    assert.ok(html('../index.html').includes(`rel="icon" type="image/png" sizes="${size}x${size}" href="${icon}"`));
+    const png=readFileSync(new URL(icon,import.meta.url));
+    assert.equal(png.readUInt32BE(16),size);
+    assert.equal(png.readUInt32BE(20),size);
+  }
 });

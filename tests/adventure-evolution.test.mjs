@@ -61,6 +61,15 @@ test('a distinct silhouette holds at either end of the change, before the names 
   }
 });
 
+test('the animation respects a small painting at both ends of an evolution',()=>{
+  const actor={from:{ratio:1,art:{height:170}},to:{ratio:1.15,art:{height:262}}};
+  for(let t=0;t<duration;t+=.05){
+    const {size,p}=placement(actor,998,758,t,0,1);
+    if(p.dark===0)assert.ok(size<=170);
+    if(p.colour>0)assert.ok(size<=262);
+  }
+});
+
 test('all 60 changes stay clear of the heading and share a waterline on wide and narrow stages',()=>{
   let count=0;
   for(const {id,forms,kind} of roster){

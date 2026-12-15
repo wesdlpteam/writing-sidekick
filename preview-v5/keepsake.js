@@ -1,14 +1,14 @@
 import {juniorArt} from './roster.js';
 import {paginate,illustrate} from './edition.js';
 import {character} from './progress.js';
-import {getPair} from './books.js';
+import {getPair,panelArt} from './books.js';
 import {genres} from './mission.js';
 import {readPages} from './portfolio.js';
 import {fileData,validInfo} from './transfer.js';
 
 export const when=n=>new Date(n).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
 export const caption=r=>r.team.map(([id])=>getPair(id)?.name||character(id)?.name).join(' & ');
-const imagePath=(id,n)=>getPair(id)?'art/senior/'+id+'-'+n+'.webp':juniorArt(id,n);
+const imagePath=(id,n)=>getPair(id)?panelArt(id,n):juniorArt(id,n);
 
 export async function compile(entries){
   const art={},pieces=[];

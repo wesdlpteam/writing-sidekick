@@ -1,5 +1,5 @@
 import {lineup} from './lineup.js';
-import {active,credits,illustration,level,levels,levelNames,owned,partnerships} from './books.js';
+import {active,credits,illustration,level,levels,levelNames,logo,owned,partnerships} from './books.js';
 import {XP,stage,team} from './progress.js';
 import {roster} from './roster.js';
 
@@ -27,29 +27,32 @@ function pagesLink(n,locked=false){
   </button>`;
 }
 
-export function shelf(b,state,art){
+export function shelf(b,state,art,opening=false){
   const junior=b.year<4, pair=active(b);
-  const first=b.junior||junior;
-  return `<section class="library bookshelf">
-    <div class="shelf-title"><small>Year ${b.year}</small><h1>My books</h1></div>
-    <div class="covers${junior?'':' senior-reader'}">
+  const first=opening||b.junior||junior;
+  const locked=!opening&&junior;
+  const storyAction=opening?'Years 1–3':junior?'Open my book':'Revisit my heroes';
+  const novelAction=opening?'Years 4–6':pair?'Continue with '+pair.name:'Choose my partnership';
+  return `<section class="library bookshelf${opening?' opening-shelf':''}">
+    <div class="shelf-title">${opening?logo:`<small>Year ${b.year}</small>`}<h1>My books</h1></div>
+    <div class="covers${opening||junior?'':' senior-reader'}">
       <div class="volume">
         <button class="cover story" data-do="junior" ${first?'':'disabled'}>
-          <small>Book one · Years 1–3</small>
+          <small>Book one${opening?'':' · Years 1–3'}</small>
           <strong id="book-1">My First Heroes</strong>
           ${first?`<span class="first-heroes">${team(state).map(c=>art(c)).join('')}</span>`:''}
-          <span class="cover-action">${first?(junior?'Open my book':'Revisit my heroes')+shelfIcon('arrow'):'No heroes saved on this device'}</span>
+          <span class="cover-action">${first?storyAction+shelfIcon('arrow'):'No heroes saved on this device'}</span>
         </button>
-        ${pagesLink(1)}
+        ${opening?'':pagesLink(1)}
       </div>
       <div class="volume">
-        <button class="cover novel" data-do="senior" ${junior?'disabled':''}>
-          <small>Book two · Years 4–6</small>
+        <button class="cover novel" data-do="senior" ${locked?'disabled':''}>
+          <small>Book two${opening?'':' · Years 4–6'}</small>
           <strong id="book-2">Legends in Ink</strong>
           ${pair?lineup(pair,level(b,pair)):lineup(partnerships[0],1)}
-          <span class="cover-action">${junior?shelfIcon('lock')+'Opens in Year 4':(pair?'Continue with '+pair.name:'Choose my partnership')+shelfIcon('arrow')}</span>
+          <span class="cover-action">${locked?shelfIcon('lock')+'Opens in Year 4':novelAction+shelfIcon('arrow')}</span>
         </button>
-        ${pagesLink(2,junior)}
+        ${opening?'':pagesLink(2,junior)}
       </div>
     </div>
     <button class="transfer" data-do="transfer">${shelfIcon('transfer')}Export or restore my books</button>

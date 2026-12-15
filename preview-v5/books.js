@@ -1,3 +1,7 @@
+import {juniorArt} from './roster.js';
+
+export const partnerArt=(id,role,n)=>`art/partners/${id}-${role}-${n}.webp?v=20261215c`;
+export const panelArt=(id,n)=>`art/senior/${id}-${n}.webp?v=20261215c`;
 export const partnerships = [
   ['Kai','Echo','Mechanical raven','Golden Eclipse'],
   ['Zara','Ink','Ink fox','Living Mural'],
@@ -70,17 +74,46 @@ export function saveBooks(b){
   catch{return 'Your books are only available until you close or reload this page.'}
 }
 
-export function yearPage(year,canCancel){
-  return `<form class="year-page">
-    <div class="book-stamp" aria-hidden="true"><svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3">
-<path fill="#fff6dc" d="M60 80Q37 67 7 72V26Q36 21 60 37Q84 21 113 26V72Q83 67 60 80Z"/><path fill="#fffdf6" d="M60 74Q42 60 14 65V19Q39 17 60 33Q81 17 106 19V65Q78 60 60 74Z"/><path d="M60 33V73M23 35Q40 35 51 43M23 45Q40 45 51 53M23 55Q40 55 51 63"/>
-<path fill="#fdbd42" d="M68 56Q69 11 108 3L101 21L91 26L98 27Q94 46 68 56Z"/><path d="M65 63L94 21"/></svg></div>
-    <small>WRITING SIDEKICK</small><h1>What year are you in?</h1>
-    <fieldset aria-label="Year level">${[1,2,3,4,5,6].map(n=>`<label><input type="radio" name="year" value="${n}" required ${n===year?'checked':''}><span>Year ${n}</span></label>`).join('')}</fieldset>
-    <button class="primary">Continue →</button>
-    ${canCancel?'<button type="button" class="link" data-do="cancel-year">Cancel</button>':''}
-    <p>You can change your year in Settings.</p></form>`;
+export const logo='<img src="art/library/Writing-Sidekick-Logo.webp" alt="Writing Sidekick" width="1949" height="812" fetchpriority="high">';
+
+export function yearsFor(book){
+  if(book==='junior') return [1,2,3];
+  if(book==='senior') return [4,5,6];
+  return [1,2,3,4,5,6];
+}
+
+export function yearPage(year,canCancel,book){
+  const companions=[
+    juniorArt('owl',1),juniorArt('fox',1),juniorArt('dragon',1),
+    partnerArt('kai','pet',1),partnerArt('amara','pet',1),partnerArt('zara','pet',1)
+  ];
+  return `<form class="year-page${book?' year-group':''}">
+    <div class="shelf-title">
+      ${logo}
+      <h1>What year are you in?</h1>
+    </div>
+    <fieldset aria-label="Year level">
+      ${yearsFor(book).map(n=>{
+        const pet=companions[n-1];
+        return `<label>
+          <input type="radio" name="year" value="${n}" required${n===year?' checked':''}>
+          <span class="year-book">
+            <img src="art/library/year-${n}.webp" alt="">
+            <strong>Year ${n}</strong>
+            <img class="year-pet" src="${pet}" alt="">
+            <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m8 16 5 5 11-11"/></svg>
+          </span>
+        </label>`;
+      }).join('')}
+    </fieldset>
+    <div class="year-actions">
+      ${book?'<button type="button" class="link" data-do="back-books">Back to books</button>':''}
+      <button class="primary" type="submit">Continue <span aria-hidden="true">→</span></button>
+      ${!book&&canCancel?'<button type="button" class="link" data-do="cancel-year">Cancel</button>':''}
+    </div>
+    <p>You can change your year in Settings.</p>
+  </form>`;
 }
 export function illustration(p,n){
-  return `<img class="panel-art" src="art/senior/${p.id}-${n}.webp" alt="${p.hero} and ${p.pet}, ${p.kind} · ${n===5?p.title:levelNames[n-1]}">`;
+  return `<img class="panel-art" src="${panelArt(p.id,n)}" alt="${p.hero} and ${p.pet}, ${p.kind} · ${n===5?p.title:levelNames[n-1]}">`;
 }

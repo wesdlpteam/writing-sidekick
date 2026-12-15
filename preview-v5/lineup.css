@@ -6,6 +6,16 @@
 .lineup:before{content:"";position:absolute;inset:0;background:radial-gradient(hsl(var(--h) 65% 32%/.16) .8px,transparent 1px) 0 0/5px 5px;mask-image:linear-gradient(140deg,black,transparent 50%,black)}
 .lineup:after{content:"";position:absolute;inset:52% 0 0;z-index:-1;background:hsl(var(--h) 60% 64%/.22);clip-path:polygon(0 30%,10% 6%,25% 50%,31% 25%,52% 62%,76% 22%,82% 39%,100% 0,100% 78%,0 85%)}
 .comic .lineup{border:4px solid white;outline:3px solid #100e18;box-shadow:7px 8px #100e18;transform:rotate(-1deg);align-self:center;max-width:69dvh}
+/* Only load a team's world in the scan panel and earned evolution spread. */
+:is(.comic,.panel-spread) .lineup:before{
+  z-index:-1;mask-image:none;
+  background:linear-gradient(90deg,transparent,#fff6ed24 25%,transparent 50%,#fff6ed24 75%,transparent),
+    var(--scene) center/cover no-repeat
+}
+:is(.comic,.panel-spread) .lineup:after,:is(.comic,.panel-spread) .lineup[data-level="5"] .ally:after{display:none}
+:is(.comic,.panel-spread) .lineup .figure{filter:drop-shadow(0 0 1px #fff9df) drop-shadow(0 2px 3px #22122c66)}
+:is(.comic,.panel-spread) .lineup .figure:before{background:radial-gradient(ellipse,#25152e96,transparent 70%);height:7%;bottom:-2%}
+.comic .lineup button:focus-visible{outline:3px solid #fff8ce;outline-offset:-4px;box-shadow:inset 0 0 0 6px #211132}
 .lineup .figure{position:absolute;display:block;bottom:6%;left:2%;width:46%;height:87%;padding:0;border:0;min-height:0;background:none;box-shadow:none;border-radius:8px;transform-origin:bottom center}
 .lineup .ally{left:auto;right:2%;width:calc(49% * var(--size));height:calc(85% * var(--size));margin-right:calc(24% * (1 - var(--size)))}
 .lineup.air .ally{bottom:calc(47% - 36% * var(--size))}
@@ -13,7 +23,7 @@
 .lineup.air .ally:before{display:none}
 body .lineup .figure>img,body[data-edition] .lineup .figure>img{
   display:block;position:relative;inset:auto;margin:0;width:100%;height:100%;max-height:none;max-width:none;
-  border:0;outline:none;box-shadow:none;object-fit:contain;object-position:center bottom;transform:none;transform-origin:50% 90%;filter:drop-shadow(0 2px 1px #21183533)
+  border:0;outline:none;box-shadow:none;object-fit:scale-down;object-position:center bottom;transform:none;transform-origin:50% 90%;filter:drop-shadow(0 2px 1px #21183533)
 }
 body .lineup.air .ally>img{object-position:center}
 .lineup:is([data-level="4"],[data-level="5"]) .ally{filter:drop-shadow(0 0 5px white) drop-shadow(0 0 7px hsl(var(--h) 96% 55%))}

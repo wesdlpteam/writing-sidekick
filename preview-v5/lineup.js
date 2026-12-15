@@ -1,8 +1,8 @@
-import {levelNames} from './books.js';
+import {levelNames,partnerArt} from './books.js';
 
 const hues={kai:40,zara:330,jett:191,amara:202,ren:264,talia:174,eli:30,noor:95,sora:42,luca:215,imani:145,ash:235};
 const flying=new Set(['kai','jett','ren','talia','sora','ash']);
-export const partnerArt=(id,role,n)=>`art/partners/${id}-${role}-${n}.webp?v=20261215b`;
+export {partnerArt};
 export function lineup(p,n,interactive=false){
   const tag=interactive?'button':'span';
   const actor=role=>{
@@ -11,7 +11,8 @@ export function lineup(p,n,interactive=false){
       <img src="${partnerArt(p.id,role,n)}" alt="${label}" draggable="false">
     </${tag}>`;
   };
-  return `<span class="lineup panel-art ${flying.has(p.id)?'air':''}" data-level="${n}" style="--h:${hues[p.id]};--size:${[.56,.66,.77,.89,1][n-1]}" aria-label="${p.name} · ${levelNames[n-1]}" role="${interactive?'group':'img'}">
+  const scene=`art/worlds/${p.id}-${n}.webp`;
+  return `<span class="lineup panel-art ${flying.has(p.id)?'air':''}" data-level="${n}" style="--scene:url(${scene});--h:${hues[p.id]};--size:${[.56,.66,.77,.89,1][n-1]}" aria-label="${p.name} · ${levelNames[n-1]}" role="${interactive?'group':'img'}">
     ${actor('hero')}${actor('pet')}${interactive?'<span class="hello" role="status"></span>':''}
   </span>`;
 }
