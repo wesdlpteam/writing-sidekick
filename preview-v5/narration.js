@@ -12,6 +12,7 @@ const sentence=value=>{
   return s && !/[.!?]["']?$/.test(s)?s+'.':s;
 };
 
+const sayIt=['how','Say it, then write it.'];
 // Each phrase points to an existing section of the card. A change of pace
 // never changes which line is active or how far through a sentence we are.
 export function narration(item,index,{ownTurn=false,hint=false,completed=false,reply=''}={}) {
@@ -34,14 +35,14 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,r
     const model=task.before&&task.after;
     const original=['original',task.line?'You wrote '+task.line:''];
     if(item.year===1){
-      if(ownTurn) return recording(null,hint?['hint',task.hint]:['prompt',task.prompt]);
+      if(ownTurn) return hint?recording(null,['hint',task.hint]):recording(null,['prompt',task.prompt],sayIt);
       return model?recording(null,original,['before','Another writer wrote '+task.before],['after','Now listen. '+task.after],['why',task.why]):
         recording(null,original,['hint',task.hint||task.prompt]);
     }
     if(ownTurn) return hint?
       recording(null,['hint',task.hint],['check',task.check]):
       recording(null,['original',task.line?'Find this line in your book. '+task.line:''],
-        ['prompt',task.prompt],['check',task.check]);
+        ['prompt',task.prompt],...(item.year===2?[sayIt]:[]),['check',task.check]);
     return recording(null,original,
       ...(model?[
         ['before','Another writer wrote '+task.before],

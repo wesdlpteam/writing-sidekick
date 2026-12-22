@@ -138,12 +138,15 @@ test('a recount works from the choice on the first screen to a restored backup',
   assert.ok(!validInfo({...page,genre:'diary'}));
 });
 
-test('Years 1 and 2 say it, then write it',()=>{
+test('Years 1 and 2 say it, then write it, under the name of the writing move',()=>{
   const btn=(action,label)=>`<button data-do="${action}">${label}</button>`;
   const own=year=>{const m=buildMission(full,{...details,year,draft:fullDraft});return challenge({tasks:m.tasks,skill:0,ownTurn:true,state:fresh(),pet:{id:'fox',name:'Ember'},btn,year})};
   for(const year of [1,2]){
-    assert.match(own(year),/<h2[^>]*>Say it, then write it<\/h2>/);
+    assert.match(own(year),/<h2>Idea 1<\/h2>/,'the heading stays the name of the move');
+    assert.match(own(year),/<p data-read="how"><b>Say it, then write it\.<\/b><\/p>/);
     assert.match(own(year),/I said it and wrote it/);
+    const m=buildMission(full,{...details,year,draft:fullDraft});
+    assert.match(narration(m,0,{ownTurn:true}).lines.join(' '),/Task 1\. Say it, then write it\./);
   }
   assert.match(own(3),/I tried it in my book/);
   assert.doesNotMatch(own(3),/Say it, then write it/);

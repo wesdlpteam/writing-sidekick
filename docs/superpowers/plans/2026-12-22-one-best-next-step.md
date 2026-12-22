@@ -291,7 +291,7 @@ test('missing full stops need a pattern, not one slip',()=>{
   - `welcome` for Year 1 offers 4 text types with the friendly names; Year 4 offers 3;
   - `buildMission` accepts `genre: 'recount'`, and a backup holding a recount page restores.
 - [ ] **Step 2:** Run the two test files. Expected: FAIL.
-- [ ] **Step 3:** Implement. Remove the Year 1 "say another word" job and the `swaps` fallback. The tab reads `Power-up`. Years 1 and 2 heading on the writing job: `Say it, then write it`; its button reads `I said it and wrote it`. The four text types sit in two rows of two.
+- [ ] **Step 3:** Implement. Remove the Year 1 "say another word" job and the `swaps` fallback. The tab reads `Power-up`. On the Years 1 and 2 writing job the heading stays the name of the writing move, with the instruction `Say it, then write it.` under the job (changed after school feedback, 22 December); its button reads `I said it and wrote it`. The four text types sit in two rows of two.
 - [ ] **Step 4:** Update the older tests that expected 5 spelling words, 3 synonyms and a count for every punctuation type.
 - [ ] **Step 5:** Run `node --test`, then check both books in a browser at 390x844 and desktop in mock mode (`node dev-server.mjs --mock`). Commit `feat: shorter missions for each age group`.
 
