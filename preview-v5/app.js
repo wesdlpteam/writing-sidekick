@@ -11,7 +11,7 @@ import {misread,remember,putBack} from './exits.js';
 import {takeExtra} from './mission.js';
 import {createReader} from './reader.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
-import {narration,previewLine,readWhole} from './narration.js';
+import {hearWord,narration,previewLine,readWhole} from './narration.js';
 import {roster,juniorArt,thumbnail} from './roster.js';
 import {calm,clearMotion,watchMotion,setStage,react,tap,welcomeTeam} from './motion.js';
 import {stageMeter,fresh,stage,choose,claimActivity,earnedPoints,settle,MISSION,XP,team,complete} from './progress.js';
@@ -31,7 +31,7 @@ let state,warning,books,yearBook;
 const pair=()=>active(books);
 const header=document.querySelector('header');
 let view='home',skill=0;
-const studio=writingSession(main,()=>act('check'),discardWriting);
+const studio=writingSession(main,()=>act('check'),discardWriting,reader);
 const portfolio=pageTools({
   modal,main,studio,show,art:(...args)=>art(...args),
   profile:()=>({books,state}),
@@ -131,7 +131,8 @@ function home(){
     </section></div>`;
 }
 const answers=createAnswers(main,{
-  mission,select:index=>{skill=index},check:studio.check,stopReading:()=>reader.stop(),
+  // Moving to another card stops the one that is being read.
+  mission,select:index=>{if(index!==skill) reader.stop();skill=index},check:studio.check,stopReading:()=>reader.stop(),
   passed(key){
     const reward=award(key);
     if(!reward) return;
@@ -390,17 +391,25 @@ function settings(focus){
   if(focus) modal.querySelector('[data-do="'+focus+'"]')?.focus();
 }
 
-function listen(){
+// A spelling card says its word. A writing job reads the whole card.
+function hear(key){
+  const index=tasks().findIndex(t=>t.key===key),task=tasks()[index];
+  if(!task) return;
+  skill=index;
+  const button=main.querySelector('[data-do="hear:'+key+'"]');
+  return task.kind==='spelling'?reader.play(button,hearWord(task)):listen(button);
+}
+function listen(button=main.querySelector('[data-do="listen"]')){
   const item=mission(),task=currentTask();
   if(view==='strengths'){
     const lines=item.strengths.map(r=>r.label?r.label+'. '+r.message:r.message);
-    return reader.play(main.querySelector('[data-do="listen"]'),{id:null,lines,targets:lines.map((_,i)=>'strength'+i)});
+    return reader.play(button,{id:null,lines,targets:lines.map((_,i)=>'strength'+i)});
   }
   const card=main.querySelector('.word-card[data-index="'+skill+'"]');
   const reply=card?answers.reply(task):'';
   const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
     completed:onFinish()&&!card,changed:triedChange(),offer:nextExtra(item,state)?.name,reply});
-  reader.play(main.querySelector('[data-do="listen"]'),script,card);
+  reader.play(button,script,card);
 }
 
 function discardWriting(reason){
@@ -527,6 +536,7 @@ function act(action){
     reader.set('slow');
     return settings(action);
   }
+  if(command==='hear') return hear(id);
   if(action!=='listen') reader.stop();
   if(action==='camera'||action==='files') return studio.open(action);
   if(action==='draft'){answers.cancel();return studio.review()}

@@ -47,6 +47,9 @@ const nudges={
   platypus:'Hunt for a clue.',
   dino:'Grow one idea.'
 };
+// The reader puts any message in the line under the button.
+export const hearIt=attribute=>`<button type="button" class="secondary hear" ${attribute} aria-label="Hear it">▷ Hear it</button>
+    <p class="voice-note" role="status"></p>`;
 // Jobs the student did. One that was left is finished with, but not done.
 export const jobsDone=(tasks,state)=>tasks.filter(t=>state[t.key]&&!state.left.includes(t.key));
 const leftNote='<p><b>You left this one. You can still try it in your book.</b></p>';
@@ -92,6 +95,7 @@ function wordCard(task,index,state,btn){
     <h3><label for="${id}" data-read="question">${label} <strong>${text(task.word)}</strong></label></h3>
     ${task.line?`<p class="word-line" data-read="original">${wordInLine(task.line,task.word)}</p>`:''}
     ${task.soundAlike?`<p class="meaning" data-read="meaning">${text(meaningLine(task))}</p>`:''}
+    ${left||!spelling?'':hearIt(`data-do="hear:${task.key}"`)}
     ${left?leftNote:`<form class="answers" autocomplete="off"${state[task.key]?' hidden':''}>
       <input id="${id}" type="text" maxlength="${spelling?30:40}" placeholder="${spelling?'Type a new spelling':'Type your word'}"
         aria-describedby="word-guide result-${task.key}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -147,6 +151,7 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
     const later=task.optional&&!complete?btn('notnow','Not now','link'):'';
     const heading=`<small>${task.optional?'Bonus power-up':'Power-up'} · ${ownTurn?'Your turn':'Where to improve'}</small>
       <h2>${text(task.name)}</h2>
+      ${hearIt(`data-do="hear:${task.key}"`)}
       ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>${notMine(task,state,btn)}`:''}`;
     if(!ownTurn) return heading+(hasModel?
       `<div class="example model"><strong>Another writer’s example</strong><small>Before</small><p data-read="before">${text(task.before)}</p>

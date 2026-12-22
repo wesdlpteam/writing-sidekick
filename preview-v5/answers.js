@@ -42,7 +42,7 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     card.toggleAttribute('data-done',solved(row));
     input.value=row.value;
     form.hidden=solved(row)||row.step==='show';
-    card.querySelector('.ways-out')?.toggleAttribute('hidden',solved(row));
+    for(const extra of card.querySelectorAll('.ways-out,.hear')) extra.toggleAttribute('hidden',solved(row));
     card.querySelector('[data-help=stuck]')?.toggleAttribute('hidden',row.step==='show'||!!row.stuck);
     // The hint repeats the meaning, so show it once.
     const hinted=row.step==='try'&&!!row.tries&&!!row.note&&validSpelling(row.value);

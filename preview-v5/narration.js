@@ -1,4 +1,5 @@
 import {extraLine,meaningLine,smallerStep} from './lesson.js';
+import {readable} from './mission.js';
 
 // Only fixed instructions have a recording. Personal text never becomes a URL.
 const responseClips=new Map([['Say the word slowly. Which sound comes first?','letters-3']]);
@@ -57,5 +58,9 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
   }
   return recording(null,['prompt',task.prompt]);
 }
+
+// "Hear it" on a spelling card says the word and nothing else.
+export const hearWord=task=>({id:null,lines:[task.accepted[0]]});
+export const hearPage=page=>({id:null,lines:[readable(page.copy||'').trim()].filter(Boolean)});
 
 export const previewLine={id:'welcome',lines:['Let’s listen together. As you read your sentence aloud, what do you notice?']};

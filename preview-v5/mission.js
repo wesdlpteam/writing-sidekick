@@ -92,7 +92,7 @@ const QUICK_JOBS=3;
 // spelling answer or error count is used to fill an empty category.
 // The reader's own mark means nothing to a student. Changed on both sides, so
 // a quoted line still matches the writing it came from.
-const readable=s=>s.replace(/\[unclear\]/gi,"(a word we couldn't read)");
+export const readable=s=>s.replace(/\[unclear\]/gi,"(a word we couldn't read)");
 export function buildMission(data,{draft,year,genre}){
   data=JSON.parse(readable(JSON.stringify(data??null)));
   const source=tidy(readable(draft));

@@ -1,4 +1,5 @@
-import {text} from './lesson.js';
+import {hearIt,text} from './lesson.js';
+import {hearPage} from './narration.js';
 import {genres,buildMission} from './mission.js';
 import {pitchYearFor} from '../js/feedback-visuals.js';
 import {addPages,readPages,rotatePage,limit,PageError,collectDraft,isUnread,unreadNote} from './pages.js';
@@ -6,13 +7,29 @@ import {addPages,readPages,rotatePage,limit,PageError,collectDraft,isUnread,unre
 const button=(key,label,css='secondary',name='')=>
   `<button type="button" class="${css}" data-action="${key}"${name?' aria-label="'+text(name)+'"':''}>${label}</button>`;
 
-export function createIntake(feedback){
+const editCopy='Compare these words with your page. Fix any reading mistakes, but keep your original spelling and punctuation.';
+export function editor(pages,skipUnread=false){
+  const entries=pages.map((page,i)=>`<section class="page-edit">
+      <details><summary>View photo ${i+1}</summary><img alt="Page ${i+1}" src="${page.image}"></details>
+      <label for="copy-${i}">Words on page ${i+1}</label>
+      ${page.verified?'':'<p class="guidance">Only one reading was available. Check every word.</p>'}
+      ${hearIt('data-action="hear-'+i+'"')}
+      <textarea id="copy-${i}" data-page="${i}" rows="${pages.length>1?4:6}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="unread" tabindex="-1"${isUnread(page.copy)&&!skipUnread?'':' hidden'}><p>${unreadNote}</p>${button('skip','Leave it')}</div>
+    </section>`).join('');
+  return `<p class="guidance">${editCopy}</p>${entries}
+    <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
+    <p class="guidance">Leave out names and contact details. OpenAI will check your writing and any synonym you type.</p>
+    ${button('feedback','Send for feedback','primary')}
+    ${button('back','Back to photos','link')}`;
+}
+
+export function createIntake(feedback,reader){
   const dialog=document.querySelector('[data-intake]');
   const find=selector=>dialog.querySelector(selector);
   let pages=[],year,genre,step='',ready,cancel,request,checked=false,skipUnread=false,previous;
   const active=()=>!!step;
   const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing'};
-  const editCopy='Compare these words with your page. Fix any reading mistakes, but keep your original spelling and punctuation.';
 
   function sources(){
     const cards=pages.map((page,i)=>`<figure class="page-preview">
@@ -34,21 +51,8 @@ export function createIntake(feedback){
         ${button('read',pages.length===1?'Send and read my page':'Send and read my pages','primary')}`}
       ${button('close','Back to my book','link')}`;
   }
-  function editor(){
-    const entries=pages.map((page,i)=>`<section class="page-edit">
-        <details><summary>View photo ${i+1}</summary><img alt="Page ${i+1}" src="${page.image}"></details>
-        <label for="copy-${i}">Words on page ${i+1}</label>
-        ${page.verified?'':'<p class="guidance">Only one reading was available. Check every word.</p>'}
-        <textarea id="copy-${i}" data-page="${i}" rows="${pages.length>1?4:6}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
-        <div class="unread" tabindex="-1"${isUnread(page.copy)&&!skipUnread?'':' hidden'}><p>${unreadNote}</p>${button('skip','Leave it')}</div>
-      </section>`).join('');
-    return `<p class="guidance">${editCopy}</p>${entries}
-      <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
-      <p class="guidance">Leave out names and contact details. OpenAI will check your writing and any synonym you type.</p>
-      ${button('feedback','Send for feedback','primary')}
-      ${button('back','Back to photos','link')}`;
-  }
   function display(body,focus,subtitle='Year '+year+' · '+genres[genre]){
+    reader.stop(dialog);
     dialog.innerHTML=`<div class="heading"><h2 id="intake-title">${titles[step]}</h2>${button('close',request?'Stop':'Close')}</div>
       <small class="mode">${text(subtitle)}</small><div class="intake-body">${body}</div>
       <p class="intake-status" role="status" tabindex="-1"></p>`;
@@ -61,7 +65,7 @@ export function createIntake(feedback){
     (focus&&find(focus)||find('[data-action=close]')).focus({preventScroll:true});
   }
   function draw(focus){
-    display(step==='check'?editor():sources(),focus);
+    display(step==='check'?editor(pages,skipUnread):sources(),focus);
   }
   function status(message,alert=false){
     const el=find('.intake-status');
@@ -76,6 +80,7 @@ export function createIntake(feedback){
   const abort=()=>{request?.abort();request=null};
   function close(){
     abort();
+    reader.stop(dialog);
     step='';
     pages=[];
     year=genre=ready=cancel=previous=null;
@@ -145,6 +150,7 @@ export function createIntake(feedback){
   });
   dialog.addEventListener('input',event=>{
     if(event.target.dataset.page===undefined) return;
+    reader.stop(dialog);
     pages[Number(event.target.dataset.page)].copy=event.target.value;
     event.target.closest('.page-edit').querySelector('.unread').toggleAttribute('hidden',skipUnread||!isUnread(event.target.value));
     checked=find('#reviewed').checked=false;
@@ -174,6 +180,10 @@ export function createIntake(feedback){
     if(cmd==='resume') return changeStep('check');
     if(cmd==='swap'){pages.reverse();return changeStep('pages')}
     const [op,num]=cmd.split('-'),i=Number(num);
+    if(op==='hear'){
+      const script=hearPage(pages[i]);
+      return script.lines.length?reader.play(event.target.closest('button'),script):find('#copy-'+i).focus();
+    }
     if(op==='remove'){
       pages.splice(i,1);
       return pages.length?changeStep('pages'):cancelIntake();

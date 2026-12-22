@@ -9,6 +9,8 @@ function localVoice(){
   return pickVoice(window.speechSynthesis?.getVoices().filter(v=>v.localService===true));
 }
 
+const noVoice='This iPad has no English voice yet. Ask a friend or your teacher to read it with you.';
+
 // Personalised instructions stay on the device. Only the app's fixed
 // prompts have pre-recorded audio, never a student's own sentences.
 export function createReader(){
@@ -47,7 +49,9 @@ export function createReader(){
     stop();
     if(restart) return;
     const region=button.closest('dialog,main');
-    const note=region.querySelector('.voice-note');
+    // A message beside the button is easier to find than one at the top of the page.
+    const beside=button.nextElementSibling;
+    const note=beside?.matches('.voice-note')?beside:region.querySelector('.voice-note');
     note.textContent='';
     const job=current={button,label:button.textContent,ariaLabel:button.ariaLabel};
     const active=()=>current===job;
@@ -69,15 +73,16 @@ export function createReader(){
       button.dataset.speaking='true';
     };
     label('■ Stop');
-    function failed(){
+    function failed(message){
       if(!active()) return;
       stop();
-      note.textContent='Audio unavailable. Check the English voices on this device.';
+      note.textContent=typeof message==='string'?message:'Audio unavailable. Check the English voices on this device.';
     }
     function device(){
       if(!active()||job.utterances) return;
       const voice=localVoice();
-      if(!voice || !window.SpeechSynthesisUtterance || !parts.length) return failed();
+      if(!voice) return failed(noVoice);
+      if(!parts.length) return failed();
       label('■ Stop');
       const remaining=parts;
       let left=remaining.length;

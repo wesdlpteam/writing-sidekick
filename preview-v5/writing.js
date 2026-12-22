@@ -55,9 +55,9 @@ export function welcome({genre,year}={}){
   <p class="earn"><span aria-hidden="true">★</span><span>Finish your mission to earn up to <strong>${MISSION*XP} XP</strong>.</span></p>`;
 }
 
-export function writingSession(main,ready,discard){
+export function writingSession(main,ready,discard,reader){
   let selection={},session=null,timer,deadline=0;
-  const intake=createIntake(feedback);
+  const intake=createIntake(feedback,reader);
   function expire(){
     if(deadline&&Date.now()>=deadline) discard('idle');
   }
