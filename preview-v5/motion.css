@@ -9,7 +9,7 @@
 .scene .trails,.scene .spell{z-index:4}
 .charge{z-index:0}
 .xp-pair{z-index:1}
-.xp-bars,.xp-title,.xp-score,.xp-duo{z-index:2}
+.xp-bars,.xp-title,.xp-score,.xp-bonus,.xp-duo{z-index:2}
 .turn{z-index:5}
 .actor,.actor:hover,.actor:active{
   border:0;position:absolute;bottom:0;left:7%;width:49%;height:100%;

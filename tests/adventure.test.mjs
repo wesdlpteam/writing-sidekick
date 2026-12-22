@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {statSync,readFileSync} from 'node:fs';
 import {roster} from '../preview-v5/roster.js';
 import {moves} from '../preview-v5/ink.js';
-import {fresh,stageMeter,team,paths,claimActivity,actions,XP} from '../preview-v5/progress.js';
+import {fresh,stageMeter,team,paths,claimActivity,settle,sharePoints,character,restore,XP} from '../preview-v5/progress.js';
+import {restoreBooks} from '../preview-v5/books.js';
 import {taskTabs,wordInLine,progressText,challenge,phraseIndex} from '../preview-v5/lesson.js';
 import {narration,previewLine} from '../preview-v5/narration.js';
 import {pickVoice} from '../js/speech.js';
@@ -35,28 +36,82 @@ test('XP displayed inside a stage agrees with the progress bar including the rev
   }
 });
 
-test('teacher quick trial evolves the sidekick only on the second achievement',()=>{
-  const state=fresh();
-  state.points[state.pet]=paths.pet[1]-2;
-  assert.deepEqual(claimActivity(state,1,'checked').evolved,[]);
-  assert.equal(claimActivity(state,1,'checked'),null);
-  assert.deepEqual(claimActivity(state,1,'power1').evolved,[team(state)[1]]);
-  assert.equal(claimActivity(state,1,'power1'),null);
+const jobs=(...kinds)=>sharePoints(kinds.map((kind,i)=>({kind,key:kind+i})));
+const play=(state,tasks,left=[])=>['checked',...tasks.map(t=>t.key)]
+  .map(key=>claimActivity(state,1,key,tasks,{left:left.includes(key)}));
+
+test('a sidekick evolves on the award that crosses its level, and only once',()=>{
+  const state=fresh(),tasks=jobs('power','review');
+  state.points[state.pet]=paths.pet[1]-3;
+  assert.equal(claimActivity(state,1,'power0',tasks),null,'nothing counts before the writing is checked');
+  assert.equal(claimActivity(state,1,'word1',tasks),null,'a job outside this mission never counts');
+  assert.deepEqual(claimActivity(state,1,'checked',tasks).evolved,[]);
+  assert.equal(claimActivity(state,1,'checked',tasks),null);
+  assert.deepEqual(claimActivity(state,1,'power0',tasks).evolved,[team(state)[1]]);
+  assert.equal(claimActivity(state,1,'power0',tasks),null);
 });
 
-test('one task and long lessons give completion once with the correct total',()=>{
-  for(const lesson of [['checked','power1'],['checked','power1','power2','power3','edit2']]){
-    const state=fresh();
-    assert.equal(claimActivity(state,1,'word1',lesson),null);
-    for(const [i,action] of lesson.entries()){
-      const reward=claimActivity(state,1,action,lesson);
-      assert.equal(reward.total,XP*(i+1));
-      assert.equal(reward.finished,i===lesson.length-1);
-      assert.equal(reward.double,false);
-      assert.equal(claimActivity(state,1,action,lesson),null);
-    }
-    assert.equal(state.points[state.kid],lesson.length);
+test('every finished mission pays 100 XP, with or without mistakes to fix',()=>{
+  for(const kinds of [['power','spelling','spelling','spelling','review'],['power','review'],
+    ['power','spelling','spelling','word','review'],['spelling','review'],['review']]){
+    const state=fresh(),tasks=jobs(...kinds),rewards=play(state,tasks);
+    assert.equal(state.points[state.kid],10,kinds.join());
+    assert.equal(rewards.at(-1).total,100);
+    assert.deepEqual(rewards.map(r=>r.finished),rewards.map((_,i)=>i===rewards.length-1));
+    assert.equal(rewards.reduce((sum,r)=>sum+r.points,0),10);
+    assert.equal(claimActivity(state,1,'checked',tasks),null);
   }
+});
+test('a second power-up is 20 XP on top, and only once the mission is done',()=>{
+  const extra={kind:'power',key:'power2',optional:true};
+  const run=left=>{
+    const state=fresh(),tasks=sharePoints([...jobs('power','spelling','review'),{...extra}]);
+    assert.deepEqual(tasks.map(t=>t.points),[4,1,1,2]);
+    claimActivity(state,1,'checked',tasks);
+    assert.equal(claimActivity(state,1,'power2',tasks),null);
+    claimActivity(state,1,'power0',tasks,{left});
+    claimActivity(state,1,'spelling1',tasks);
+    const last=claimActivity(state,1,'review2',tasks);
+    assert.deepEqual([last.finished,last.total],[true,left?60:100]);
+    const prize=claimActivity(state,1,'power2',tasks);
+    assert.deepEqual([prize.points,prize.bonus,prize.finished,prize.double],[2,0,false,!left]);
+    assert.equal(prize.total,last.total+20);
+    assert.equal(claimActivity(state,1,'power2',tasks),null);
+    assert.equal(settle(state,tasks),null);
+  };
+  run(false);run(true);
+});
+test('a job that is left pays nothing but the mission still finishes',()=>{
+  const state=fresh(),tasks=jobs('power','spelling','spelling','spelling','review');
+  const rewards=play(state,tasks,['power0']);
+  assert.equal(rewards[1].points,0);
+  assert.ok(rewards.at(-1).finished);
+  assert.equal(state.points[state.kid],6);
+});
+test('removing the last open card still pays the finishing bonus once',()=>{
+  const state=fresh(),tasks=jobs('power','spelling','review');
+  for(const key of ['checked','power0','review2']) claimActivity(state,1,key,tasks);
+  assert.equal(settle(state,tasks),null,'one job is still open');
+  tasks.splice(1,1);
+  const prize=settle(state,tasks);
+  assert.deepEqual([prize.action,prize.points,prize.bonus,prize.total,prize.finished],['finish',3,3,100,true]);
+  assert.equal(settle(state,tasks),null);
+  assert.equal(state.points[state.kid],10);
+});
+test('XP stops at the top and survives a reload',()=>{
+  const books=restoreBooks({year:5,current:'kai',scores:{kai:58}}),tasks=jobs('power','review');
+  play({...fresh(),books},tasks);
+  assert.equal(books.scores.kai,60);
+  assert.equal(restoreBooks(books).scores.kai,60);
+  const state=fresh();
+  state.points.spark=190;state.points.fox=95;
+  play(state,tasks);
+  assert.deepEqual([state.points.spark,state.points.fox],[192,96]);
+  assert.ok(restore(state));
+});
+test('the old bar reads full when an award lands past the level',()=>{
+  const state=fresh();state.points.fox=26;
+  assert.deepEqual(stageMeter(state,character('fox'),1),{max:false,value:240,limit:240,percent:100});
 });
 
 test('activity proof stays in text and only the intended word is highlighted',()=>{

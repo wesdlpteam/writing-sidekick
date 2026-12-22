@@ -34,11 +34,10 @@ export function selectPair(b,p){
   b.current=p.id;
   return true;
 }
-export function grow(b){
+export function grow(b,points=1){
   const p=active(b);
   const before=level(b,p);
-  if(before===5) return [];
-  b.scores[p.id]++;
+  b.scores[p.id]=Math.min(levels.at(-1),b.scores[p.id]+points);
   return level(b,p)>before?[p]:[];
 }
 

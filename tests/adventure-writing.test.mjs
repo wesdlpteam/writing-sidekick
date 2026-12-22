@@ -158,6 +158,7 @@ test('the public entry offers Year 1–6, three text types and photos without a 
   assert.match(html,/capture="environment"/);
   assert.match(html,/Choose a photo or PDF/);
   assert.doesNotMatch(html,/sample|multiple choice|checked|8 steps|80 XP/i);
+  assert.match(html,/Finish your mission to earn up to <strong>100 XP<\/strong>\./);
   assert.equal(feedbackURL(new URL('https://wesdlpteam.github.io/writing-sidekick/preview-v5/')),'https://writing-sidekick.vercel.app/api/feedback');
   assert.equal(feedbackURL(new URL('https://writing-sidekick.vercel.app/preview-v5/')),'/api/feedback');
   assert.throws(()=>feedbackURL(new URL('https://example.invalid/preview-v5/')));
@@ -192,10 +193,10 @@ test('spelling and synonyms show a blank Check field for every independent word,
     const activityKeys=['checked',...m.tasks.map(t=>t.key)];
     const state=fresh();
     for(const key of activityKeys){
-      assert.ok(claimActivity(state,1,key,activityKeys));
-      assert.equal(claimActivity(state,1,key,activityKeys),null);
+      assert.ok(claimActivity(state,1,key,m.tasks));
+      assert.equal(claimActivity(state,1,key,m.tasks),null);
     }
-    assert.equal(state.points.fox,activityKeys.length);
+    assert.ok(state.finished);
   }
 });
 

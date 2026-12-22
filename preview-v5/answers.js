@@ -29,7 +29,7 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
       else changed.append(task.line.slice(0,at),word,task.line.slice(at+task.word.length));
       response.append(changed);
       if(task.kind==='spelling') showLetterCheck(response,row.value,task.accepted[0]);
-      response.append('✓ +'+XP+' XP · '+(task.kind==='word'?'Read both sentences. Which do you prefer?':'Read your spelling aloud.'));
+      response.append('✓ +'+task.points*XP+' XP · '+(task.kind==='word'?'Read both sentences. Which do you prefer?':'Read your spelling aloud.'));
     }else if(row.showLetters){
       row.note=showLetterCheck(response,row.value,task.accepted[0],mission().year,task.meaning,row.tries);
       response.append(row.note);

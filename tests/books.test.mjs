@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {active,credits,calendar,needsYear,partnerships,selectPair,level,restoreBooks,saveBooks,loadBooks,yearPage} from '../preview-v5/books.js';
-import {claimActivity,fresh} from '../preview-v5/progress.js';
+import {active,credits,grow,calendar,needsYear,partnerships,selectPair,level,restoreBooks,saveBooks,loadBooks,yearPage} from '../preview-v5/books.js';
+import {award,fresh} from '../preview-v5/progress.js';
 import {archive,shelf} from '../preview-v5/library.js';
 
 test('the opening shelf offers both books before asking for a year',()=>{
@@ -52,12 +52,12 @@ test('annual confirmation, legacy junior history and two independent collections
   b.year=3;
   b.confirmed=calendar();
   assert.ok(!needsYear(b));
-  claimActivity(s,1,'checked');
+  award(s,1,'checked',[]);
   assert.equal(s.points.spark,1);
   assert.equal(selectPair(b,partnerships[0]),false);
   b.year=4;
   selectPair(b,partnerships[0]);
-  claimActivity({...fresh(),books:b},1,'checked');
+  award({...fresh(),books:b},1,'checked',[]);
   b.year=6;
   const copy=structuredClone(s);
   assert.match(archive(s,()=>''),/10 XP/);
@@ -95,17 +95,20 @@ test('book covers show the saved junior team and both current senior forms',()=>
   assert.match(covers,/Continue with Zara & Ink/);
 });
 
+test('a senior award goes to the partnership, never to the junior team',()=>{
+  const b=restoreBooks({year:4,current:'kai'}),s={...fresh(),books:b};
+  award(s,1,'checked',[],2);
+  assert.equal(b.scores.kai,2);
+  assert.equal(s.points.fox,0);
+});
+
 test('each new level 3 unlocks one recruitment, and every team caps at 600 XP',()=>{
   const b=restoreBooks({year:4});
   assert.equal(selectPair(b,partnerships[5]),false);
   for(const p of partnerships){
     assert.ok(selectPair(b,p));
     for(let i=1;i<=61;i++){
-      const s={...fresh(),books:b};
-      const reward=claimActivity(s,1,'checked');
-      assert.equal(reward.evolved.length,[5,15,30,60].includes(i)?1:0);
-      assert.equal(claimActivity(s,1,'checked'),null);
-      assert.equal(s.points.fox,0);
+      assert.equal(grow(b).length,[5,15,30,60].includes(i)?1:0);
       if(i===15&&p===partnerships[0]) assert.equal(credits(b),1);
     }
     assert.equal(level(b,p),5);

@@ -6,7 +6,9 @@ export const actions=['checked','power1','power2','word1','word2','word3','edit1
 export const character = id => roster.find(c => c.id === id);
 export const fresh = () => ({
   version:1, kid:'spark', pet:'fox', points:Object.fromEntries(roster.map(c=>[c.id,0])),
-  piece:1, latest:1, saved:{}, ...Object.fromEntries(actions.map(k=>[k,false])), calm:false
+  piece:1, latest:1, saved:{}, ...Object.fromEntries(actions.map(k=>[k,false])), calm:false,
+  // About the open piece only. Neither is ever saved.
+  left:[], finished:false
 });
 export const stage = (state,c) => paths[c.kind].filter(n=>state.points[c.id]>=n).length;
 export const team = state => [character(state.kid),character(state.pet)];
@@ -20,6 +22,7 @@ export function nextPiece(state){
   archive(state);
   state.piece=++state.latest;
   for(const k of actions) state[k]=false;
+  state.left=[];state.finished=false;
 }
 // Sample number identifies fixed feedback and activities. No draft or image fields.
 function archive(state){
@@ -45,20 +48,22 @@ export function removeRecord(state,id){
     for(const k of actions) state[k]=false;
   }
 }
-export function award(state,piece,action,available=actions) {
-  if(piece!==state.piece || !available.includes(action) ||
-    (!actions.includes(action) && action!=='power3' && !/^spell[1-5]$/.test(action)) ||
-    state[action] || (action!=='checked' && !state.checked)) return [];
-  state[action]=true;
-  if(state.books && active(state.books)) return grow(state.books);
+// Pays the whole award at once and returns whoever evolved. Never past the top.
+function pay(state,points){
+  if(state.books && active(state.books)) return grow(state.books,points);
   const evolved=[];
   for(const c of team(state)){
     const before=stage(state,c);
-    if(before===5) continue;
-    state.points[c.id]++;
+    state.points[c.id]=Math.min(paths[c.kind].at(-1),state.points[c.id]+points);
     if(stage(state,c)>before) evolved.push(c);
   }
   return evolved;
+}
+export function award(state,piece,key,tasks,points=1) {
+  if(piece!==state.piece || state[key] ||
+    (key!=='checked' && (!state.checked || !tasks.some(t=>t.key===key)))) return [];
+  state[key]=true;
+  return pay(state,points);
 }
 export function restore(data){
   if(data?.version!==1 || character(data.kid)?.kind!=='kid' || character(data.pet)?.kind!=='pet' ||
@@ -89,20 +94,44 @@ export function stageMeter(state, character, tier=stage(state,character)) {
   const milestones=paths[character.kind];
   if(tier===milestones.length) return {max:true,percent:100};
   const base=milestones[tier-1];
-  const value=(state.points[character.id]-base)*XP;
   const limit=(milestones[tier]-base)*XP;
+  const value=Math.min(limit,(state.points[character.id]-base)*XP);
   return {max:false,value,limit,percent:100*value/limit};
 }
 
-export function claimActivity(state, piece, action, available=actions) {
-  const count=()=>available.filter(k=>state[k]).length;
-  const before=count();
-  const evolved=award(state,piece,action,available);
-  const after=count();
-  if(before===after) return null;
+// Every finished mission is worth the same, however many mistakes were in it.
+// The jobs share out some of the points and finishing pays the rest.
+export const MISSION=10, CHECKED=2, BONUS=2;
+export function sharePoints(tasks){
+  for(const t of tasks) t.points=t.optional?BONUS:t.kind==='power'?4:1;
+  return tasks;
+}
+const main=tasks=>tasks.filter(t=>!t.optional);
+const total=tasks=>tasks.reduce((sum,t)=>sum+t.points,0);
+export const finishPoints=tasks=>Math.max(0,MISSION-CHECKED-total(main(tasks)));
+export const earnedPoints=(state,tasks)=>(state.checked?CHECKED:0)+
+  total(tasks.filter(t=>state[t.key]&&!state.left.includes(t.key)))+(state.finished?finishPoints(tasks):0);
+
+export function claimActivity(state,piece,key,tasks,{left=false}={}) {
+  const task=tasks.find(t=>t.key===key), jobs=main(tasks);
+  if(state[key] || (task?.optional && !state.finished)) return null;
+  const finished=!state.finished && (key==='checked'||state.checked) && jobs.every(t=>t.key===key||state[t.key]);
+  const bonus=finished?finishPoints(tasks):0;
+  const points=(left?0:key==='checked'?CHECKED:task?.points??0)+bonus;
+  const evolved=award(state,piece,key,tasks,points);
+  if(!state[key]) return null;
+  if(left) state.left.push(key);
+  if(finished) state.finished=true;
+  const first=jobs.find(t=>t.kind==='power');
   return {
-    action, evolved, total:after*XP,
-    double:action.startsWith('power') && state.power1 && state.power2 && !available.includes('power3'),
-    finished:after===available.length
+    action:key, evolved, points, bonus, finished, total:earnedPoints(state,tasks)*XP,
+    double:!!(task?.optional && !left && first && state[first.key] && !state.left.includes(first.key))
   };
+}
+// Taking a card away can leave nothing more to do. The finishing points are still owed.
+export function settle(state,tasks){
+  if(state.finished || !state.checked || !main(tasks).every(t=>state[t.key])) return null;
+  state.finished=true;
+  const bonus=finishPoints(tasks), evolved=pay(state,bonus);
+  return {action:'finish', evolved, points:bonus, bonus, finished:true, total:earnedPoints(state,tasks)*XP, double:false};
 }

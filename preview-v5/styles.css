@@ -244,6 +244,7 @@ body:has(dialog:is(.before-evolution,.cinema)[open]) .lesson .mini{visibility:hi
 .xp-title:before,.xp-title:after{content:"✦";color:#ffe277;margin:0 .38em}
 .xp-score{top:15%;font-size:min(16cqw,12.8cqh);color:#ffdf49;transform:rotate(-5deg) skewX(-8deg);letter-spacing:-.045em;-webkit-text-stroke:.095em #30174d;paint-order:stroke fill;text-shadow:0 .065em #e4801a,0 .12em #31164d,0 .15em .22em #3916508a}
 .jackpot .xp-score{font-size:min(19cqw,14.7cqh);color:#fff178}
+.xp-bonus{position:absolute;top:32%;left:0;width:100%;line-height:1.1;font-size:max(14px,min(4.8cqw,4.6cqh));text-shadow:0 2px 3px #331357}
 .xp-pair{position:absolute;inset:33% 8% 22%;display:flex;justify-content:center;align-items:flex-end}
 .xp-pair:before{content:"";position:absolute;bottom:-6%;width:110%;height:18%;background:radial-gradient(ellipse,#fffbcb 9%,#fff2a175 45%,transparent 70%)}
 .xp-pair img{position:relative;object-fit:contain;object-position:bottom;width:50%;height:100%;transform-origin:50% 100%;filter:drop-shadow(0 0 6px white) drop-shadow(0 5px 3px #35154480)}
@@ -281,6 +282,7 @@ body:has(dialog:is(.before-evolution,.cinema)[open]) .lesson .mini{visibility:hi
 .animated .xp-duo span+span{animation-delay:.56s}
 @keyframes win-star{0%{scale:0;rotate:-85deg}65%{scale:1.18;rotate:10deg}100%{scale:1;rotate:0deg}}
 .jackpot .xp-pair{top:36%}
+.jackpot:has(.xp-bonus) .xp-pair{top:39%}
 @media(max-width:890px){.xp-duo{inset:16% 17% auto}}
 @media(max-height:620px){.reward-host .xp-bars{font-size:12px;bottom:3%}.reward-host .xp-pair{bottom:29%}}
 /* The field journal and team */

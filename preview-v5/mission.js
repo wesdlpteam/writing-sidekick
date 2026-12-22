@@ -1,5 +1,6 @@
 import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-visuals.js';
 import {phraseIndex} from './lesson.js';
+import {sharePoints} from './progress.js';
 
 export const genres={narrative:'Narrative',persuasive:'Persuasive',report:'Informative'};
 const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
@@ -145,7 +146,7 @@ export function buildMission(data,{draft,year,genre}){
   }
   if(!tasks.length||(!tidy(lesson.headline)&&!lesson.criteria.some(c=>['strength','steady','next_step','not_assessed'].includes(c.status)))) return null;
   return {title:'My writing',genre:'Year '+year+' · '+genres[genre],
-    year,strengths,tasks};
+    year,strengths,tasks:sharePoints(tasks)};
 }
 
 export function checkRequest(task,attempt,tries,yearLevel){

@@ -107,7 +107,7 @@ function confetti(layer){
 }
 
 export function cheer(host,members,reward,reduced,done){
-  const big=reward.double||reward.finished;
+  const big=reward.double||reward.finished, gain=(reward.points||0)*XP;
   chime(big);
   if(reward.evolved?.length && !reduced && !document.hidden) prepareScore();
   const panel=document.createElement('div');
@@ -117,7 +117,8 @@ export function cheer(host,members,reward,reduced,done){
   panel.innerHTML=`<div class="xp-sky"></div><div class="xp-light"></div>
     <div class="xp-effects" aria-hidden="true"></div>
     <div class="xp-title">${awardTitle(reward)}</div>
-    <div class="xp-score">${reward.previewTier?'Stage '+reward.previewTier:'+'+XP+' XP'}</div>
+    ${reward.previewTier?`<div class="xp-score">Stage ${reward.previewTier}</div>`:gain?`<div class="xp-score">+${gain} XP</div>`:''}
+    ${reward.bonus?`<div class="xp-bonus">Mission bonus +${reward.bonus*XP} XP</div>`:''}
     ${reward.double?'<div class="xp-duo" aria-hidden="true"><span>★</span><span>★</span></div>':''}
     <div class="xp-pair">${members.map(c=>c.art).join('')}</div>
     <div class="xp-bars" aria-live="off">${reward.previewTier?'Just a preview · Your XP stays the same':members.map(teamBar).join('')}</div>`;
@@ -129,17 +130,17 @@ export function cheer(host,members,reward,reduced,done){
     panel.querySelectorAll('.xp-bar').forEach((bar,i)=>{
       const c=members[i];
       if(c.max) return;
-      const fill=bar.querySelector('.meter span');
-      fill.animate([{width:100*(c.value-XP)/c.limit+'%'},{width:fill.style.width}],
+      const fill=bar.querySelector('.meter span'), from=Math.max(0,c.value-gain);
+      fill.animate([{width:100*from/c.limit+'%'},{width:fill.style.width}],
         {delay:900,duration:670,fill:'both',easing:'ease-out'});
       const label=bar.querySelector('b');
       const start=performance.now()+900;
       label.dataset.total=c.value;
-      label.textContent=c.value-XP;
+      label.textContent=from;
       function count(now){
         if(!bar.isConnected || !panel.classList.contains('animated')) return;
         const progress=Math.max(0,Math.min(1,(now-start)/670));
-        label.textContent=c.value-XP+Math.floor(progress*XP);
+        label.textContent=from+Math.floor(progress*(c.value-from));
         if(progress<1) requestAnimationFrame(count);
       }
       count(performance.now());

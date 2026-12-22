@@ -111,7 +111,7 @@ function punctuation(task,complete,btn){
     <p data-read="prompt">${text(task.prompt)}</p>
     <ul class="checklist">${rows}</ul>
     <p class="estimate">The numbers are a guide. You might find more or fewer.</p>
-    ${complete?'<b>✓ You checked your writing.</b>':btn('review','I checked my writing &nbsp; +'+XP+' XP','primary')}`;
+    ${complete?'<b>✓ You checked your writing.</b>':btn('review','I checked my writing &nbsp; +'+task.points*XP+' XP','primary')}`;
 }
 
 export function challenge({tasks,skill,ownTurn,state,pet,btn}){
@@ -137,13 +137,13 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn}){
       <details class="hint"><summary>Hint from ${pet.name}</summary>
         <p data-read="hint">${nudges[pet.id]??'Try this.'} ${text(task.hint)}</p></details>
       <p class="read-back" data-read="check"><b>Read it back</b> · ${text(task.check)}</p>
-      ${complete?tried:btn('try','I tried it in my book &nbsp; +'+XP+' XP','primary')}
+      ${complete?tried:btn('try','I tried it in my book &nbsp; +'+task.points*XP+' XP','primary')}
       ${btn('model',hasModel?'See the example again':'Show the tip again','link')}`;
   }
   if(task.kind==='review') return punctuation(task,complete,btn);
   if(task.oral) return `<h2 data-read="question">Say another word for “${text(task.word)}”.</h2>
     <div class="example"><p data-read="original">${wordInLine(task.line,task.word)}</p></div>
     <p>Say the sentence again. Does it still mean the same thing?</p>
-    ${complete?tried:btn('oral','I tried my word aloud &nbsp; +'+XP+' XP','primary')}`;
+    ${complete?tried:btn('oral','I tried my word aloud &nbsp; +'+task.points*XP+' XP','primary')}`;
   return wordList(tasks,task,state,btn);
 }

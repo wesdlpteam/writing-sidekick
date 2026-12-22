@@ -1,6 +1,6 @@
 import {createIntake} from './intake.js';
 import {genres,checkRequest,judgement,validSpelling,validSynonym} from './mission.js';
-import {XP} from './progress.js';
+import {MISSION,XP} from './progress.js';
 import {PageError} from './pages.js';
 
 // Match the classroom app's two public origins. Test pages stay on loopback.
@@ -52,7 +52,7 @@ export function welcome({genre}={}){
     <input hidden type="file" id="files" multiple accept="image/*,application/pdf,.pdf">
   </div>
   <p class="photo-note">Cover your name. Add up to two pages.<br><a href="../privacy.html" target="_blank" rel="noopener">How AI reads your writing</a></p>
-  <p class="earn"><span aria-hidden="true">★</span><span>Earn <strong>${XP} XP</strong> for checking your writing and another <strong>${XP} XP</strong> for each activity you finish.</span></p>`;
+  <p class="earn"><span aria-hidden="true">★</span><span>Finish your mission to earn up to <strong>${MISSION*XP} XP</strong>.</span></p>`;
 }
 
 export function writingSession(main,ready,discard){

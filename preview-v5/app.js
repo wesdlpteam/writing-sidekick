@@ -12,7 +12,7 @@ import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
 import {narration,previewLine} from './narration.js';
 import {roster,juniorArt,thumbnail} from './roster.js';
 import {calm,clearMotion,watchMotion,setStage,react,tap,welcomeTeam} from './motion.js';
-import {stageMeter,fresh,stage,choose,claimActivity,XP,team,complete} from './progress.js';
+import {stageMeter,fresh,stage,choose,claimActivity,earnedPoints,MISSION,XP,team,complete} from './progress.js';
 import {chime,cheer,soundOn,toggleSound,playEvolutionSound} from './rewards.js';
 import {load,save} from './storage.js';
 
@@ -41,10 +41,8 @@ const portfolio=pageTools({
 });
 const mission=()=>studio.mission;
 const tasks=()=>mission()?.tasks||[];
-const keys=()=>['checked',...tasks().map(t=>t.key)];
-const earned=()=>keys().filter(k=>state[k]).length;
-const finished=()=>state.checked && earned()===keys().length;
-const resume=()=>Math.max(0,tasks().findIndex(t=>!state[t.key]));
+const finished=()=>state.finished;
+const resume=()=>Math.max(0,tasks().findIndex(t=>!state[t.key]&&!t.optional));
 const currentTask=()=>tasks()[skill];
 function persist(){
   books.calm=state.calm;
@@ -52,7 +50,7 @@ function persist(){
   warning=saveBooks(books)||juniorWarning;
 }
 function award(key) {
-  const reward=claimActivity(state,state.piece,key,keys());
+  const reward=claimActivity(state,state.piece,key,tasks());
   if(reward && currentTask()?.kind==='review' && key===currentTask().key) reward.review=true;
   return reward;
 }
@@ -132,10 +130,13 @@ const answers=createAnswers(main,{
     playReward(reward);
   }
 });
+// Once the mission is done the bar is full, even when a job was left.
+const missionWidth=points=>(finished()?100:Math.min(100,100*points/MISSION))+'%';
 function missionMeter(){
+  const points=earnedPoints(state,tasks());
   return `<div class="mission-xp" role="status">
-    <span>★ Mission XP</span><span class="meter"><span style="width:${100*earned()/keys().length}%"></span></span>
-    <b>${XP*earned()} / ${XP*keys().length}</b></div>`;
+    <span>★ Mission XP</span><span class="meter"><span style="width:${missionWidth(points)}"></span></span>
+    <b>${points*XP}${finished()?' XP':' / '+MISSION*XP}</b></div>`;
 }
 
 // A second word can finish while an evolution is playing. Keep its XP
@@ -145,11 +146,12 @@ modal.addEventListener('close',()=>{
   if(!modal.open&&waitingReveals.length) playReward(waitingReveals.shift());
 });
 function playReward(reward){
+  if(!reward.previewTier&&!reward.points&&!reward.finished) return;
   if(modal.open&&modal.matches('.before-evolution,.cinema,.reveal')){
     if(reward.evolved.length) waitingReveals.push(reward);
     return;
   }
-  const {evolved,action,previewTier}=reward;
+  const {evolved,previewTier}=reward;
   if(pair()){
     const p=pair(), n=level(books,p);
     if(evolved.length) return showPanel(p,n,false);
@@ -163,14 +165,15 @@ function playReward(reward){
   });
   const reduced=calm();
   const fill=main.querySelector('.mission-xp .meter span');
-  if(!previewTier && !reduced && fill?.animate) fill.animate([{width:(earned()-1)*100/keys().length+'%'},{width:earned()*100/keys().length+'%'}],{duration:750,easing:'ease-out'});
+  const from=earnedPoints(state,tasks())-(reward.points||0);
+  if(!previewTier && !reduced && fill?.animate) fill.animate([{width:reward.finished?100*from/MISSION+'%':missionWidth(from)},{width:fill.style.width}],{duration:750,easing:'ease-out'});
   // Keep the old form on screen until the evolution sequence begins.
   if(evolved.length){
     show(previewTier?'Evolution preview':'Stage complete!', '<div class="reward-host"></div>','before-evolution');
     const skip=modal.querySelector('button');
     skip.textContent='Skip';
     const host=modal.querySelector('.reward-host');
-    const advance=()=>{if(modal.open && host.isConnected) celebrate(evolved,action,previewTier)};
+    const advance=()=>{if(modal.open && host.isConnected) celebrate(reward)};
     skip.onclick=e=>{e.stopPropagation();advance()};
     cheer(host,members,reward,reduced,advance);
   }else{
@@ -276,11 +279,12 @@ function gallery(){
 }
 // The result is already saved. A missed frame, unavailable canvas or Skip
 // always leads to the same comparison without awarding any more XP.
-function celebrate(evolved,action,previewTier){
+function celebrate(reward){
+  const {evolved,previewTier}=reward;
   const level=c=>previewTier||stage(state,c);
   const titles=evolved.map(c=>c.forms[level(c)-1][0]).join(' &amp; ');
   const actors=evolved.map(c=>({id:c.id,name:c.name,tier:level(c)-1}));
-  return animateEvolution(actors,titles,()=>reveal(evolved,action,previewTier));
+  return animateEvolution(actors,titles,()=>reveal(reward));
 }
 function animateEvolution(actors,titles,result){
   if(calm() || document.hidden) return result();
@@ -334,11 +338,11 @@ function animateEvolution(actors,titles,result){
     frame=requestAnimationFrame(draw);
   }).catch(end);
 }
-function reveal(evolved,action,previewTier){
+function reveal({evolved,action,previewTier,points,finished:done}){
   const last=evolved.some(c=>stage(state,c)===5);
-  const label=action==='checked'?'Writing checked':action.startsWith('power')?'Change tried':action.startsWith('word')?'Synonym found':action.startsWith('spell')?'Spelling solved':'Punctuation checked';
+  const label=done?'Mission complete':action==='checked'?'Writing checked':action.startsWith('power')?'Change tried':action.startsWith('word')?'Synonym found':action.startsWith('spell')?'Spelling solved':'Punctuation checked';
   show(previewTier?'Evolution preview':complete(state)?'Legendary Writers!':'Evolution!',`
-    <small>${previewTier?'Your XP hasn’t changed.':label+' · +'+XP+' XP'}</small>
+    <small>${previewTier?'Your XP hasn’t changed.':label+(points?' · +'+points*XP+' XP':'')}</small>
     ${evolved.map(c=>{
       const n=previewTier||stage(state,c);
       return `<div class="evolution"><div class="compare">${art(c,n-1)}<b>→</b>${art(c,n)}</div>
@@ -460,7 +464,7 @@ function act(action){
   if(command==='memory'){
     const c=roster.find(c=>c.id===id);
     if(c&&n>=1&&n<=stage(state,c)){
-      if(n>1) return celebrate([c],'preview',n);
+      if(n>1) return celebrate({evolved:[c],previewTier:n});
       return show(c.forms[0][0],`<div class="memory">${art(c,1)}<p>${c.forms[0][1]}</p>${btn('junior','Back to my heroes')}</div>`);
     }
     return;
