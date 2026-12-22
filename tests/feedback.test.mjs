@@ -1158,15 +1158,14 @@ test("editing audit runs as its own call beside the review, not inside it", asyn
 
 // ---- run-on sentences and the three power-ups ------------------------------
 
-// Invented, but built like the real Year 2 writing that prompted this: two pages of good
-// ideas delivered as a handful of enormous chained sentences. The app used to spend its
+// Invented for this test: good ideas delivered as a handful of enormous chained sentences. The app used to spend its
 // power-ups stretching the strengths and leave the run-ons alone.
-const RUN_ON_TEXT = "The pirates and the storm\nOnce upon a time there were 2 kids named Mia and Sam. Mia loved old maps and Sam loved boats. Everyone said they were the silliest kids in town, so one day they decided to sail to Turtle Island. They packed sandwiches then they filled the water bottles then they pushed the little boat out then they started rowing.\n\nMia and Sam couldnt belive their luck. Mia watched the water for turtles and Sam watched the sky for clouds soon they came across 2 dolphins they said the dolphins were called Splash and Bubble but for some reason the dolphins swam in circles around the boat Sam asked why and Mia said they were probly warning them about somthing.\n\nsoon Mia, Sam, Splash and Bubble were begining to feel scared but then the wind got stronger and the waves got taller but Mia and Sam wanted to reach the island so they tried to row faster to get past the rocks so Splash and Bubble said they needed a better plan.\n\nSplash told Mia and Sam to steer for the old lighthouse on the point to get out of the storm before the big wave came by pulling hard on the left oar and it worked but then the lighthouse light went out so it was a real problem so Mia lit the lantern from her bag and Sam tied the rope around the post so soon they climbed onto the rocks and waved at the fishing boats and it worked! So they got home safe.";
+const RUN_ON_TEXT = "The runaway pumpkin\nOne morning Omar and Lily went to the school garden with there watering can. Omar liked worms and Lily liked big pumpkins. Their class had one pumpkin that was bigger than a car tyre.\n\nLily wanted to show it to the preps so Omar got the wheelbarrow and they pushed and pushed and then the pumpkin rolled in but it was to heavy and the wheelbarrow tipped over and the pumpkin started to roll down the hill.\n\nIt rolled past the library and a teacher jumped out of the way and then it bumped over the netball line and Omar ran after it but he slipped on the wet grass and Lily shouted look out everyone and the big kids droped there balls and ran.\n\nThen the pumpkin was going strait for the pond so Lily threw her jumper on the path and it got cort on the jumper but then it kept going so it was a very big mess so Omar opened the gate and the pumpkin rolled into the sand pit and it stopped and so they all cheered and then the cook made enough soup for the hole school. It was the best lunch ever.";
 
 test("a run-on pattern is found in chained writing and not in controlled writing", () => {
   const found = findRunOns(RUN_ON_TEXT);
   assert.ok(found.length >= 3, `expected the chained sentences, got ${found.length}`);
-  assert.match(found[0].sentence, /the lighthouse light went out/, "the worst offender leads");
+  assert.match(found[0].sentence, /the pumpkin rolled into the sand pit/, "the worst offender leads");
   assert.ok(found[0].joins >= found[1].joins, "sorted by how badly chained they are");
   // Short chained sentences and long well-punctuated ones are both left alone.
   assert.deepEqual(findRunOns("They went fishing then they toasted marshmallows then they told spooky tales then they went to bed."), []);
@@ -1187,13 +1186,13 @@ test("run-on repair leads the power-ups even when the model puts it last", async
     {
       area: "sentence_structure",
       skill: "Let your reader breathe",
-      why: "Your storm has great action. Full stops let the reader feel each wave.",
-      your_line: "so it was a real problem so Mia lit the lantern from her bag",
+      why: "Your chase has great action. Full stops let the reader feel each bump.",
+      your_line: "so it was a very big mess so Omar opened the gate",
       move: "run_on_fix",
       rule: "Find where one whole idea ends, put a full stop, and start the next with a capital.",
       example_before: "The siren wailed and we grabbed our bags and we ran to the gate and the bus left.",
       example_after: "The siren wailed. We grabbed our bags and ran to the gate, just as the bus left.",
-      now_you: "Split your storm sentence where the first whole idea ends.",
+      now_you: "Split your chase sentence where the first whole idea ends.",
     },
   ];
   const r = await feedbackFor(payload, { transcript: RUN_ON_TEXT, yearLevel: 2, genre: "narrative" });
@@ -1411,11 +1410,11 @@ test("a later power-up on the same words as an earlier one is dropped", async ()
 });
 
 test("your line over 25 words shows its first 18 words and an ellipsis; the full quote is still checked", async () => {
-  const long = "so it was a real problem so Mia lit the lantern from her bag and then she walked down the dark road and then she saw a gate and then it was shut";
+  const long = "so it was a very big mess so Omar opened the gate and then he ran down the wet path and then he saw a rope and then it was stuck";
   assert.ok(long.split(" ").length > 25);
   const r = await feedbackFor(withPowerUps([pu("sentence_structure", long)]), { transcript: long, yearLevel: 3, genre: "narrative" });
   assert.equal(r.status, 200);
-  assert.equal(r.payload.powerUps[0].yourLine, "so it was a real problem so Mia lit the lantern from her bag and then she walked…");
+  assert.equal(r.payload.powerUps[0].yourLine, "so it was a very big mess so Omar opened the gate and then he ran down the…");
   assert.equal(r.payload.powerUps[0].yourLine.split(" ").length, 18);
   // an invented long line is still refused in full, not shown cut
   const invented = "The elephant danced all night under a silver moon and then it rested by the river with its calf near a tall gum tree for hours";
