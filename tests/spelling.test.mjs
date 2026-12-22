@@ -24,6 +24,22 @@ test('isSoundAlike matches the built-in groups', () => {
   assert.equal(isSoundAlike('there', 'there'), false);
 });
 
+test('isSoundAlike knows the other pairs students mix up', () => {
+  for (const [a, b] of [['of', 'off'], ['then', 'than'], ['past', 'passed'], ['board', 'bored'], ['threw', 'through'], ['weather', 'whether'], ['break', 'brake']]) {
+    assert.equal(isSoundAlike(a, b), true, `${a} for ${b}`);
+    assert.equal(isSoundAlike(b, a), true, `${b} for ${a}`);
+  }
+});
+
+test('in Years 1 and 2 a sound mistake comes before a sound-alike used as often', () => {
+  const t = 'He fell of. We saw a froggg.';
+  const evidence = [ev(t, 'of', 'off'), ev(t, 'froggg', 'frog')];
+  assert.deepEqual(pick(evidence, t, 2).words.map((w) => w.wrote), ['froggg', 'of']);
+  assert.deepEqual(pick(evidence, t, 3).words.map((w) => w.wrote), ['of', 'froggg'], 'Year 3 keeps the usual order');
+  const often = 'He fell of. She fell of too. We saw a froggg.';
+  assert.deepEqual(pick([ev(often, 'of', 'off'), ev(often, 'of', 'off', 2), ev(often, 'froggg', 'frog')], often, 2).words.map((w) => w.wrote), ['of', 'froggg'], 'a word missed more often still comes first');
+});
+
 test('picks a capitalised correction at a sentence start', () => {
   const t = 'Becos it rained. We hid.';
   const r = pick([ev(t, 'Becos', 'Because')], t);
@@ -67,11 +83,11 @@ test('most repeated word ranks first and is returned once', () => {
   assert.equal(r.words[1].wrote, 'wen');
 });
 
-test('caps at 3 for Year 2 and 5 for Year 5', () => {
+test('caps at 3 for every year', () => {
   const t = 'aa bb cc dd ee ff gg.';
   const evidence = ['aa', 'bb', 'cc', 'dd', 'ee', 'ff', 'gg'].map((w) => ev(t, w, w + 'x'));
   assert.equal(pick(evidence, t, 2).words.length, 3);
-  assert.equal(pick(evidence, t, 5).words.length, 5);
+  assert.equal(pick(evidence, t, 5).words.length, 3);
 });
 
 test('sound-alike words are flagged', () => {

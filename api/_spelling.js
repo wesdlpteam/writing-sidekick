@@ -1,11 +1,15 @@
 // Picks the child's own misspelt words to practise. Evidence comes from inspectEditing().spelling.
 // Words are never invented: every word here is one the child wrote that the audit verified.
-const SOUND_ALIKES = [
+// Also pairs that sound nearly the same, where the mistake is in the meaning and not the sounds.
+export const SOUND_ALIKES = [
   ["there", "their", "they're"], ["to", "too", "two"], ["your", "you're"], ["where", "were", "wear"],
   ["no", "know"], ["here", "hear"], ["right", "write"], ["one", "won"], ["for", "four"], ["new", "knew"],
   ["by", "buy"], ["see", "sea"], ["our", "hour"], ["wood", "would"], ["whole", "hole"], ["which", "witch"],
   ["piece", "peace"], ["meet", "meat"], ["tail", "tale"],
+  ["of", "off"], ["then", "than"], ["past", "passed"], ["board", "bored"], ["threw", "through"],
+  ["weather", "whether"], ["break", "brake"],
 ];
+const MOST_WORDS = 3;
 
 const apostrophes = (s) => s.replace(/[’‘`]/g, "'");
 const lower = (s) => apostrophes(s).toLowerCase();
@@ -76,10 +80,11 @@ export function pickSpellingWords(evidence, transcript, { yearLevel, totalSpelli
       found.set(key, { wrote: w.word, correct: apostrophes(c), count: 1, start });
     });
   }
-  const cap = Number(yearLevel) <= 2 ? 3 : 5;
+  // Years 1 and 2 are still learning which letters make which sounds, so those words come first.
+  const later = (w) => (Number(yearLevel) <= 2 && isSoundAlike(w.wrote, w.correct) ? 1 : 0);
   const words = [...found.values()]
-    .sort((a, b) => b.count - a.count || a.correct.length - b.correct.length || a.start - b.start)
-    .slice(0, cap)
+    .sort((a, b) => b.count - a.count || later(a) - later(b) || a.correct.length - b.correct.length || a.start - b.start)
+    .slice(0, MOST_WORDS)
     .map(({ wrote, correct }) => ({
       wrote,
       correct,
