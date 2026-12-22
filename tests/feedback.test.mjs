@@ -1797,6 +1797,9 @@ test("both prompts ask for the best idea first, never a set number to fill", asy
     assert.doesNotMatch(system, /exactly 3, on three different areas|return exactly 3 power-ups|Fix two, stretch one/);
     assert.match(system, /3 when the writing supports three, otherwise fewer, and never an invented one/);
     assert.match(system, /Put first the one change that would help this piece most/);
+    assert.match(system, /judge the whole piece before any single line/);
+    assert.match(system, /at least 2 for any piece of five sentences or more/);
+    assert.doesNotMatch(system, /acceptable to offer just one/);
     assert.match(system, /never two repairs/);
     assert.match(system, /Always write a strength for ideas that responds to what the writer is telling/);
   }
