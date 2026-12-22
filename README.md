@@ -3,70 +3,47 @@
 An iPad web app for primary students. A student picks their year level, photographs
 their handwritten writing or picks photos of it from the iPad's photo album (up to two
 pages; a page snapped sideways or upside down is turned upright automatically before it
-is read), checks the typed-out version (both pages
-together in one box) by tapping any word to fix it, and gets specific, improvement-first
-feedback matched to the Australian Curriculum (ACARA v9) expectations for their year.
-Nothing is ever stored.
+is read), checks the typed-out words page by page, and gets one clear next step matched to
+the Australian Curriculum (ACARA v9) expectations for their year.
+The server stores nothing.
 
 ## What the feedback looks like
 
-The feedback comes as four slides, named to fit the superhero theme: What you did well,
-Power-ups, Word lab and Mission complete. Back, Next and Finish sit in a bar fixed to the bottom of
-the screen. Coaching instructions are pitched at the child's year; worked examples demonstrate ambitious, attainable writing: Years 1 and 2 get picture-book
-sentences, Years 3 and 4 plain words with a hint for any term, Years 5 and 6 the proper names
-of strategies.
+Every piece becomes one short mission: one thing worth changing in the writing, a few spelling
+words and a quick punctuation check. The student does the work in their own book. The design and
+the reasons for it are in `docs/superpowers/specs/2026-12-22-one-best-next-step-design.md`.
 
-- What you did well (the first slide): up to three real strengths, each quoting the child, then
-  "Your next focus" with a button to Power-up 1. There are no scores or counts. Years 5 and 6
-  can open "See all your writing skills": one tappable chip per skill (audience, ideas, cohesion
-  and so on), coloured by how it went, each explaining what the skill means in a child's words.
-- One to three power-ups (one or two for Years 1 and 2), shown one at a time ("Power-up 1 of 3";
-  Next reads "I did it! Next power-up" until the last one, and Back steps back through them):
-  the areas with the biggest payoff for
-  this piece. Each card has one teaching focus and one strategy, laid out as three numbered steps in
-  the order the child works: 1 find this line in your book (their own words, quoted); 2 use
-  the strategy (its name, a one-line how-to for this kind of sentence, and the strategy done
-  on a fresh sentence like theirs, before and after, never their own sentence rewritten, so
-  the student applies the strategy independently, with the explanation visible beside the model);
-  3 do this (one short instruction). A one-line opener says what the line already does well.
-  The strategies are the ones the school teaches (because/but/so, subordinating conjunction
-  start, sentence expansion, sentence combining, elaborating with a detail sentence,
-  transition words, appositives, topic and concluding sentences, sentence types, vary
-  vocabulary, and for older years general-to-specific introductions and their mirror
-  conclusions), only offered from the year they suit; a label that contradicts the job (a
-  "split it up" task named as sentence combining) is dropped rather than shown. Revising
-  comes first; spelling is labelled as editing and comes after. The slide ends with "Pick up
-  your pencil": the child revises in their book, not on the iPad.
-- The word lab: word power (four synonyms for each plain word, climbing from a small step up
-  to a stretch word, with the child's sentence rewritten), a synonym challenge from Year 2 up
-  (three more of the child's own words, a box and a Check button each; a tiny AI call says
-  whether the word they typed really is a synonym), and the Editing card.
-- The Editing card: up to three of the child's own misspelt words, each
-  with a box to type the fix and a hint that points at the part to change, never the answer. The
-  right spelling is shown only after three tries. Punctuation is counted by type for the year
-  (Australian Curriculum v9): Year 1 sentence endings; Year 2 adds list commas; Year 3 adds
-  apostrophes; Years 4 to 6 add speech punctuation. The spelling hints are written in the style of
-  Sounds-Write; the wording is our own and none of their materials are reproduced.
-- Mission complete: a tick list built from the feedback (one row per power-up with its line and
-  job, then Word power, Edit and "Read it again like a reader"). Ticks live in memory only, and
-  tapping "I did it! Next power-up" ticks that power-up's row. Save picture, Print and a big
-  "I'm done" button (the same two-tap clear as Finish and clear) finish the job.
-- Level up: the child photographs the revised page. The app compares the two versions and
-  gives specific praise for what really changed (which power-ups show up, quoting the new
-  words; which practice words are now spelt right, checked by the server), plus one gentle
-  next tip. Nothing is claimed that is not in the new writing.
-- The ten-area check-up (audience, text structure, ideas, characters and setting or persuasive
-  devices, vocabulary, cohesion, paragraphing, sentence structure, punctuation, spelling; nine
-  for reports and poems) is never shown as a list: it drives the writing strength chips
-  (tap one to see that area's strength and next step) and the "What you did well" card.
-  The saved picture and the print-out hold the child's feedback alone; there is no
-  teacher report.
-- In Years 1 to 3, a Listen button on every card reads it aloud in the iPad's own built-in voice
-  (it prefers an Australian English voice), so younger readers can hear their feedback. It is free
-  and the words never leave the iPad.
+- **What went well.** Real strengths, each quoting the student's own words.
+- **One power-up.** The one change that would help this piece most. The model judges the whole piece
+  before any single line, and the server settles the order (`api/_focus.js`): a half sentence or a
+  run-on comes first, and the idea after a repair stretches something the student already does
+  well. In Years 1 and 2 the first job adds or joins an idea. The card shows the student's line, the
+  strategy on another writer's sentence (never theirs rewritten) and one instruction.
+- **Up to three spelling words**, always the student's own. Try it, then a hint that fits the kind
+  of mistake (`preview-v5/spelling-help.js`), then see the word, hide it and write it from memory.
+  The word is never shown before the first try. A sound-alike such as there/their is taught by its
+  meaning. Spelling is checked on the device, with no AI call.
+- **One synonym** from Year 3, when there are fewer than three spelling words. A small AI call says
+  whether the word fits.
+- **A short punctuation check**, counted by type for the year (Australian Curriculum v9). Years 1
+  and 2 see what to look for without numbers.
+- **A second power-up, only if they want one.** It is offered after the mission is finished, and
+  "Not now" costs nothing.
 
-The app is student-only for now: there is no teacher settings screen, students choose their
-own year level, and the check-up and Listen buttons are always on.
+Every card has a way out. "That's not what I wrote" removes a card the app misread, or swaps in the
+next idea, and can be undone. "I'm stuck" gives a smaller step and then lets the student leave the
+job. "Hear it" reads the card, or just the spelling word, in the device's own English voice. If the
+handwriting reader could not read a word, the student can type it or leave it.
+
+A finished mission is always worth 100 XP, however many mistakes were in the writing, and the second
+power-up adds 20. Leaving a job never stops a mission from finishing.
+
+The ten areas behind the feedback (audience, text structure, ideas, characters and setting or
+persuasive devices, vocabulary, cohesion, paragraphing, sentence structure, punctuation and spelling)
+are never shown as a list or a score.
+
+The app is student-only for now: there is no teacher settings screen, and students choose their own
+year level.
 
 The area names follow the national writing assessment criteria; the descriptions used in
 the prompt and the app are written in our own words (the marking guides themselves are
@@ -234,7 +211,10 @@ support follows in separate sentences. Genuine strength ratings can receive stre
 The invented fixtures in `tests/fixtures/quality-samples.mjs` pair three writing levels with
 Years 1–6. `tests/fixtures/quality-holdouts.mjs` adds new topics, genres and edge cases.
 Run `npm run quality:live` for the matrix, or `npm run quality:live -- output/quality-holdouts holdouts`
-for the holdouts. These commands load local API configuration, send invented text to the
+for the holdouts. `messy` runs 15 invented pieces that read like real first drafts, each with the
+first steps that count as right, settled before any run. All runs share one spending limit (US$6 unless
+`QUALITY_MAX_USD` says otherwise) and stop before passing it. `scripts/blind-compare.mjs` turns two
+runs into a page teachers can judge without knowing which is which. These commands load local API configuration, send invented text to the
 configured provider, incur usage charges and save results locally. They do not send student
 photos. Inspect the output against `docs/audits/2026-09-10-age-attainment-quality.md`;
 HTTP success does not establish teaching quality. Ordinary `npm test` uses no live provider.

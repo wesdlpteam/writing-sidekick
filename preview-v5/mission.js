@@ -88,11 +88,11 @@ export function shortCheck(year,errorTotals){
 }
 
 const QUICK_JOBS=3;
-// Only offer tasks the feedback actually supports. No invented example,
-// spelling answer or error count is used to fill an empty category.
 // The reader's own mark means nothing to a student. Changed on both sides, so
 // a quoted line still matches the writing it came from.
 export const readable=s=>s.replace(/\[unclear\]/gi,"(a word we couldn't read)");
+// Only offer tasks the feedback actually supports. No invented example,
+// spelling answer or error count is used to fill an empty category.
 export function buildMission(data,{draft,year,genre}){
   data=JSON.parse(readable(JSON.stringify(data??null)));
   const source=tidy(readable(draft));
