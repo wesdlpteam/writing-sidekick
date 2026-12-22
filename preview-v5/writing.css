@@ -188,6 +188,14 @@
 .show-word mark{background:#ffe08a;color:var(--ink);border-radius:6px;padding:0 3px;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
 .word-result button{width:100%;min-height:48px;font-size:1.05rem}
 .word-result .letter-check .rethink{border-color:#aa5115}
+.ways-out{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:4px}
+.lesson .ways-out .link,.lesson .your-line+.link,.card-note .link{min-height:44px;font-size:.96rem}
+.word-result button+.link,.word-result p+button{margin-top:4px}
+.card-note:empty{display:none}
+.card-note{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:4px 14px;border-radius:12px;background:#e1f5eb;color:#0c5749;font-weight:650}
+.unread{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff1d4;color:#604118}
+.unread p{margin:0 0 8px}
+.unread button{min-height:44px}
 .next-answer button{width:100%}
 .checklist{list-style:none;display:grid;gap:10px;margin:0;padding:0}
 .checklist li{background:#fff6e0;border:1px solid #f2dba5;border-radius:14px;padding:12px 14px}

@@ -203,7 +203,8 @@ test('transcript review retains exact edits and rejects unclear words',()=>{
   assert.equal(result.verified,true);
   assert.equal(collectDraft([{copy:'We saw a\nkitten.'},{copy:'It was soft.'}]),'We saw a\nkitten.\n\nIt was soft.');
   assert.throws(()=>pageReading({transcript:' '}),/No writing/);
-  assert.throws(()=>collectDraft([{copy:'Here is [unclear].'}]),/Replace/);
+  assert.throws(()=>collectDraft([{copy:'Here is [unclear].'}]),/couldn’t read a word/);
+  assert.equal(collectDraft([{copy:'Here is [unclear].'}],{allowUnclear:true}),'Here is [unclear].');
   assert.throws(()=>collectDraft([{copy:'a'.repeat(20001)}]),/20,000/);
   assert.throws(()=>collectDraft([{copy:'First.'},{copy:' '}]),/each page/);
 });

@@ -971,7 +971,7 @@ Ensure every repaired model still follows the SOURCE-BASED STRATEGY RULES: prese
     return { status: 502, payload: { error: FEEDBACK_ERROR } };
   }
   payload.errorTotals = editing.totals;
-  const picked = pickSpellingWords(editing.spelling, transcript, { yearLevel, totalSpelling: editing.totals.spelling });
+  const picked = pickSpellingWords(editing.spelling, transcript, { yearLevel, totalSpelling: editing.misspelt });
   payload.spellingStatus = picked.status;
   // The child sees this sentence, so a sentence that already holds the right spelling is dropped.
   payload.spellingWords = picked.words.map((w) => (containsWord(w.sentence, w.correct) ? { ...w, sentence: "" } : w));

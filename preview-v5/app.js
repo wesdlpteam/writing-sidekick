@@ -6,19 +6,21 @@ import {archive,handover,pairTrail,partners,shelf,stages} from './library.js';
 import {key as juniorKey} from './storage.js';
 import {createAnswers} from './answers.js';
 import {writingSession} from './writing.js';
-import {wordInLine,text,challenge,taskTabs,progressText} from './lesson.js';
+import {wordInLine,text,challenge,jobsDone,taskTabs,progressText} from './lesson.js';
+import {misread,remember,putBack} from './exits.js';
 import {createReader} from './reader.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
-import {narration,previewLine} from './narration.js';
+import {narration,previewLine,readWhole} from './narration.js';
 import {roster,juniorArt,thumbnail} from './roster.js';
 import {calm,clearMotion,watchMotion,setStage,react,tap,welcomeTeam} from './motion.js';
-import {stageMeter,fresh,stage,choose,claimActivity,earnedPoints,MISSION,XP,team,complete} from './progress.js';
+import {stageMeter,fresh,stage,choose,claimActivity,earnedPoints,settle,MISSION,XP,team,complete} from './progress.js';
 import {chime,cheer,soundOn,toggleSound,playEvolutionSound} from './rewards.js';
 import {load,save} from './storage.js';
 
 const reader=createReader();
 const meet=createProfiles(reader);
-let ownTurn=false,changedMember;
+// 'stuck' is the student's own turn with a smaller step on offer.
+let ownTurn=false,changedMember,undo;
 const onTeamChosen=()=>welcomeTeam(changedMember);
 const main=document.querySelector('main'), modal=document.querySelector('dialog');
 const status=document.querySelector('aside');
@@ -44,13 +46,19 @@ const tasks=()=>mission()?.tasks||[];
 const finished=()=>state.finished;
 const resume=()=>Math.max(0,tasks().findIndex(t=>!state[t.key]&&!t.optional));
 const currentTask=()=>tasks()[skill];
+const triedChange=()=>jobsDone(tasks(),state).some(t=>t.kind==='power');
+// Stay with the same kind of job while there is one, so the page doesn't jump.
+function nextJob(kind){
+  const same=tasks().findIndex(t=>t.kind===kind&&!state[t.key]&&!t.optional);
+  return same<0?resume():same;
+}
 function persist(){
   books.calm=state.calm;
   const juniorWarning=books.year<4&&books.junior?save(state):'';
   warning=saveBooks(books)||juniorWarning;
 }
-function award(key) {
-  const reward=claimActivity(state,state.piece,key,tasks());
+function award(key,options) {
+  const reward=claimActivity(state,state.piece,key,tasks(),options);
   if(reward && currentTask()?.kind==='review' && key===currentTask().key) reward.review=true;
   return reward;
 }
@@ -125,6 +133,8 @@ const answers=createAnswers(main,{
     const reward=award(key);
     if(!reward) return;
     persist();
+    undo=null;
+    main.querySelector('.card-note').replaceChildren();
     main.querySelector('.mission-xp').outerHTML=missionMeter();
     main.querySelector('.options').innerHTML=taskTabs(tasks(),skill,state);
     playReward(reward);
@@ -203,6 +213,7 @@ function feedback(){
 
     </section>
     <section class="brief">
+    ${positives?'':'<p class="card-note" role="status"></p>'}
     ${positives?`
       <h2 class="from-pet">${pair()?`A message from ${pet.name}`:`A note from ${pet.name}`}</h2>
       <ul class="strength-list">${s.strengths.map((item,i)=>`
@@ -212,8 +223,8 @@ function feedback(){
         </li>`).join('')}</ul>
       ${btn('practice',next+' →','primary')}
       ${end}`: `${missionMeter()}
-    ${finished()?`<h2>Mission complete!</h2><p data-read="finish">${progressText(s.tasks)} Read your new writing aloud. What sounds better?</p>
-      <details><summary>Review activities</summary>${s.tasks.map(t=>'<p><b>'+text(t.name)+'</b> · '+text(t.check||t.cue||t.prompt||t.line)+'</p>').join('')}</details>
+    ${finished()?`<h2>Mission complete!</h2><p data-read="finish">${progressText(s.tasks,state)} ${triedChange()?'Read your new writing aloud. What sounds better?':readWhole}</p>
+      <details><summary>Review activities</summary>${jobsDone(s.tasks,state).map(t=>'<p><b>'+text(t.name)+'</b> · '+text(t.check||t.cue||t.prompt||t.line)+'</p>').join('')}</details>
       <div class="summary">${pair()?pairTrail(books):team(state).map(trail).join('')}</div>
       ${btn('next','Finish and clear writing','primary')}${btn('crew','Visit my crew','secondary')}`:
     `<div class="options">${taskTabs(s.tasks,skill,state)}</div>
@@ -225,6 +236,7 @@ function render(mode){
   answers.cancel();
   clearMotion();
   reader.stop();
+  undo=null;
   document.body.classList.toggle('calm',state.calm);
   status.textContent=warning||'';
   document.body.dataset.edition=view==='year'||view==='shelf'||view==='handover'?'library':pair()?'ink':'story';
@@ -383,7 +395,7 @@ function listen(){
   const card=main.querySelector('.word-card[data-index="'+skill+'"]');
   const reply=card?answers.reply(task):'';
   const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
-    completed:finished()&&!card,reply});
+    completed:finished()&&!card,changed:triedChange(),reply});
   reader.play(main.querySelector('[data-do="listen"]'),script,card);
 }
 
@@ -436,6 +448,26 @@ function showPanel(p,n,replay){
   if(n===1) return result();
   const actors=['hero','pet'].map(role=>({id:p.id,role,name:p[role],tier:n-1}));
   return animateEvolution(actors,title,result);
+}
+
+// The card goes, or the next idea takes its place. It costs no XP, and it can
+// be undone until the student does something else.
+function dropCard(key){
+  const s=mission(),index=s.tasks.findIndex(t=>t.key===key),kind=s.tasks[index]?.kind;
+  // Checks in progress find their card by its place in the list.
+  answers.cancel();
+  const memory=remember(s),change=misread(s,key,state);
+  if(!change) return;
+  ownTurn=false;
+  skill=change==='swapped'?index:nextJob(kind);
+  const reward=settle(state,s.tasks);
+  if(reward) persist();
+  render('task');
+  const note=main.querySelector('.card-note');
+  note.textContent=change==='swapped'?'Thanks for checking. Here’s another idea.':'Thanks for checking. We read that wrong, so that card is gone.';
+  if(reward) return playReward(reward);
+  undo={memory,index};
+  note.insertAdjacentHTML('beforeend',btn('putback','Put it back','link'));
 }
 
 function act(action){
@@ -499,13 +531,29 @@ function act(action){
   if(action==='quick'&&books.year<4&&books.junior){
     return playReward({action:'preview',previewTier:2,evolved:[team(state)[1]]});
   }
-  if(action==='own'||action==='model'){
-    ownTurn=action==='own';
+  if(['own','model','stuck'].includes(action)){
+    ownTurn=action==='stuck'?action:action==='own';
     render('task');
     main.querySelector('.brief').scrollIntoView({block:'center'});
     return;
   }
   if(['home','check','confirm'].includes(action)||action.startsWith('task-')) ownTurn=false;
+  if(command==='misread'&&mission()) return dropCard(id);
+  if(action==='putback'){
+    if(!undo) return;
+    const {memory,index}=undo;
+    putBack(mission(),memory);
+    skill=index;ownTurn=false;
+    return render('task');
+  }
+  if(command==='leave'&&mission()){
+    const task=tasks().find(t=>t.key===id);
+    const reward=task&&award(id,{left:true});
+    if(!reward) return;
+    ownTurn=false;skill=nextJob(task.kind);
+    persist();render('task');
+    return playReward(reward);
+  }
   if(action==='close') return modal.close();
   if(action==='settings') return settings();
   if(action==='crew') return pair()?act('partners'):crew();

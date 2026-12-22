@@ -1,7 +1,7 @@
 import {text} from './lesson.js';
 import {genres,buildMission} from './mission.js';
 import {pitchYearFor} from '../js/feedback-visuals.js';
-import {addPages,readPages,rotatePage,limit,PageError,collectDraft} from './pages.js';
+import {addPages,readPages,rotatePage,limit,PageError,collectDraft,isUnread,unreadNote} from './pages.js';
 
 const button=(key,label,css='secondary',name='')=>
   `<button type="button" class="${css}" data-action="${key}"${name?' aria-label="'+text(name)+'"':''}>${label}</button>`;
@@ -9,7 +9,7 @@ const button=(key,label,css='secondary',name='')=>
 export function createIntake(feedback){
   const dialog=document.querySelector('[data-intake]');
   const find=selector=>dialog.querySelector(selector);
-  let pages=[],year,genre,step='',ready,cancel,request,checked=false,previous;
+  let pages=[],year,genre,step='',ready,cancel,request,checked=false,skipUnread=false,previous;
   const active=()=>!!step;
   const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing'};
   const editCopy='Compare these words with your page. Fix any reading mistakes, but keep your original spelling and punctuation.';
@@ -40,6 +40,7 @@ export function createIntake(feedback){
         <label for="copy-${i}">Words on page ${i+1}</label>
         ${page.verified?'':'<p class="guidance">Only one reading was available. Check every word.</p>'}
         <textarea id="copy-${i}" data-page="${i}" rows="${pages.length>1?4:6}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="unread" tabindex="-1"${isUnread(page.copy)&&!skipUnread?'':' hidden'}><p>${unreadNote}</p>${button('skip','Leave it')}</div>
       </section>`).join('');
     return `<p class="guidance">${editCopy}</p>${entries}
       <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
@@ -78,7 +79,7 @@ export function createIntake(feedback){
     step='';
     pages=[];
     year=genre=ready=cancel=previous=null;
-    checked=false;
+    checked=skipUnread=false;
     for(const field of dialog.querySelectorAll('textarea,input[type=file]')) field.value='';
     if(dialog.open) dialog.close();
     dialog.replaceChildren();
@@ -90,7 +91,7 @@ export function createIntake(feedback){
   }
   function changeStep(next){
     step=next;
-    checked=false;
+    checked=skipUnread=false;
     draw();
   }
   function open(files,selection,onReady,onCancel){
@@ -145,6 +146,7 @@ export function createIntake(feedback){
   dialog.addEventListener('input',event=>{
     if(event.target.dataset.page===undefined) return;
     pages[Number(event.target.dataset.page)].copy=event.target.value;
+    event.target.closest('.page-edit').querySelector('.unread').toggleAttribute('hidden',skipUnread||!isUnread(event.target.value));
     checked=find('#reviewed').checked=false;
     status('');
   });
@@ -186,9 +188,15 @@ export function createIntake(feedback){
         changeStep('check');
       });
     }
-    if(cmd==='feedback'){
+    if(cmd==='skip') skipUnread=true;
+    if(cmd==='feedback'||cmd==='skip'){
+      const unread=find('.unread:not([hidden])');
+      if(unread&&!skipUnread){
+        unread.focus();
+        return unread.scrollIntoView({block:'center'});
+      }
       let draft;
-      try{draft=collectDraft(pages)}catch(error){return status(error.message,true)}
+      try{draft=collectDraft(pages,{allowUnclear:skipUnread})}catch(error){return status(error.message,true)}
       if(!checked) return status('Check the words against your page, then tick the box.',true);
       const pitchYear=pitchYearFor(pages.map(p=>p.pitch),year);
       return run('Your sidekick is reading your writing. This can take a minute or two.',async signal=>{

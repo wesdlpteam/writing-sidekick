@@ -47,18 +47,25 @@ const nudges={
   platypus:'Hunt for a clue.',
   dino:'Grow one idea.'
 };
+// Jobs the student did. One that was left is finished with, but not done.
+export const jobsDone=(tasks,state)=>tasks.filter(t=>state[t.key]&&!state.left.includes(t.key));
+const leftNote='<p><b>You left this one. You can still try it in your book.</b></p>';
+const notMine=(task,state,btn)=>state[task.key]?'':btn('misread:'+task.key,'That’s not what I wrote','link');
+export const smallerStep='Try a smaller step. Say your new sentence out loud to a partner or your teacher. Then write just that sentence in your book.';
+
 export function taskTabs(tasks,skill,state) {
   return groups.map(({id,label,icon})=>{
     const members=tasks.filter(item=>groupOf(item)===id);
     if(!members.length) return '';
-    const done=members.filter(t=>state[t.key]).length;
+    const done=jobsDone(members,state).length;
     const next=members.find(t=>!state[t.key])||members[0];
     return `<button data-do="task-${tasks.indexOf(next)}" aria-pressed="${groupOf(tasks[skill])===id}">
       <span class="glyph" aria-hidden="true">${icon}</span>${label}<br><span class="fraction">${done}/${members.length}</span></button>`;
   }).join('');
 }
 
-export function progressText(tasks){
+export function progressText(tasks,state){
+  tasks=jobsDone(tasks,state);
   const powers=tasks.filter(t=>t.kind==='power').length;
   const words=tasks.filter(t=>t.kind==='word').length;
   const edits=tasks.length-powers-words;
@@ -76,20 +83,22 @@ export function progressText(tasks){
 export const meaningLine=task=>task.meaning?`You need the word that means: ${task.meaning}.`:
   'Another word sounds like this one. Which one fits your sentence?';
 
-function wordCard(task,index,state){
+function wordCard(task,index,state,btn){
+  const left=state.left.includes(task.key);
   const spelling=task.kind==='spelling';
   const label=spelling?'You wrote':'A synonym for';
   const id='answer-'+task.key;
-  return `<article class="word-card" data-index="${index}">
+  return `<article class="word-card" data-index="${index}"${left?' data-done':''}>
     <h3><label for="${id}" data-read="question">${label} <strong>${text(task.word)}</strong></label></h3>
     ${task.line?`<p class="word-line" data-read="original">${wordInLine(task.line,task.word)}</p>`:''}
     ${task.soundAlike?`<p class="meaning" data-read="meaning">${text(meaningLine(task))}</p>`:''}
-    <form class="answers" autocomplete="off"${state[task.key]?' hidden':''}>
+    ${left?leftNote:`<form class="answers" autocomplete="off"${state[task.key]?' hidden':''}>
       <input id="${id}" type="text" maxlength="${spelling?30:40}" placeholder="${spelling?'Type a new spelling':'Type your word'}"
         aria-describedby="word-guide result-${task.key}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button type="submit" class="primary" aria-label="Check ${text(task.word)}">Check</button>
     </form>
     <div class="word-result" id="result-${task.key}" data-read="response" role="status" aria-live="polite"></div>
+    ${state[task.key]?'':`<div class="ways-out"><button type="button" class="link" data-help="stuck">I’m stuck</button>${notMine(task,state,btn)}</div>`}`}
   </article>`;
 }
 
@@ -100,7 +109,7 @@ function wordList(tasks,task,state,btn){
   const cue=spelling?'Say the word slowly. Type it the way you think it is spelt, then tap Check.':
     'Think of a different word that keeps the same meaning. Try it in your sentence, then tap Check.';
   return `<h2>${title}</h2><p id="word-guide" data-read="cue">${cue}</p>
-    <div class="recall-list">${section.map(t=>wordCard(t,tasks.indexOf(t),state)).join('')}</div>
+    <div class="recall-list">${section.map(t=>wordCard(t,tasks.indexOf(t),state,btn)).join('')}</div>
     <div class="next-answer"${section.every(t=>state[t.key])?'':' hidden'}>${btn('continue','Continue →','primary')}</div>`;
 }
 
@@ -118,27 +127,29 @@ function punctuation(task,complete,btn){
 
 export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
   const task=tasks[skill],young=year<=2;
-  const complete=state[task.key];
-  const tried='<b>✓ You tried this change.</b>';
+  const complete=state[task.key],left=state.left.includes(task.key),stuck=ownTurn==='stuck';
+  const tried=left?leftNote:'<b>✓ You tried this change.</b>';
   if(task.kind==='power'){
     const hasModel=task.before&&task.after;
     const heading=`<small>Power-up · ${ownTurn?'Your turn':'Where to improve'}</small>
       <h2>${text(task.name)}</h2>
-      ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>`:''}`;
+      ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>${notMine(task,state,btn)}`:''}`;
     if(!ownTurn) return heading+(hasModel?
       `<div class="example model"><strong>Another writer’s example</strong><small>Before</small><p data-read="before">${text(task.before)}</p>
        <small>After</small><p data-read="after">${wordInLine(task.after,task.highlight,'mark')}</p></div>`:
       `<div class="example"><small>Try this</small><p data-read="hint">${text(task.hint||task.prompt)}</p></div>`)+
       (task.why?`<p data-read="why"><b>Why it works</b> · ${text(task.why)}</p>`:'')+
-      btn('own','Try it on my sentence →','primary');
+      (left?leftNote:'')+btn('own','Try it on my sentence →','primary');
+    const pay=' &nbsp; +'+task.points*XP+' XP';
     return heading+
-
       `<p data-read="prompt">${text(task.prompt)}</p>
       ${young?'<p data-read="how"><b>Say it, then write it.</b></p>':''}
-      <details class="hint"><summary>Hint from ${pet.name}</summary>
+      <details class="hint"${stuck?' open':''}><summary>Hint from ${pet.name}</summary>
         <p data-read="hint">${nudges[pet.id]??'Try this.'} ${text(task.hint)}</p></details>
-      <p class="read-back" data-read="check"><b>Read it back</b> · ${text(task.check)}</p>
-      ${complete?tried:btn('try',(young?'I said it and wrote it':'I tried it in my book')+' &nbsp; +'+task.points*XP+' XP','primary')}
+      ${stuck?`<p class="read-back" data-read="step"><b>${smallerStep}</b></p>
+      ${btn('try','I had a go'+pay,'primary')}${btn('leave:'+task.key,'Leave this one','secondary')}`:
+      `<p class="read-back" data-read="check"><b>Read it back</b> · ${text(task.check)}</p>
+      ${complete?tried:btn('try',(young?'I said it and wrote it':'I tried it in my book')+pay,'primary')+btn('stuck','I’m stuck','link')}`}
       ${btn('model',hasModel?'See the example again':'Show the tip again','link')}`;
   }
   if(task.kind==='review') return punctuation(task,complete,btn);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { editingTotals, inspectEditing, unavailableTotals } from '../api/_editing.js';
+import { pickSpellingWords } from '../api/_spelling.js';
 import { handleFeedback, powerUpProblems, hasIndependentPassages } from '../api/feedback.js';
 
 const entry = (quote, correction, category = 'spelling', occurrence = 1) => ({quote, correction, category, occurrence});
@@ -91,6 +92,20 @@ test('unverifiable audits never fabricate a total or zero', () => {
   assert.deepEqual(count('correct',[],false),bare(unavailableTotals()));
   assert.deepEqual(editingTotals(null,'correct'),unavailableTotals());
   assert.deepEqual(count('[unclear]',[]),bare(unavailableTotals()));
+});
+
+test('a page with an unread word still finds spelling in the words that were read', () => {
+  const page='My famly saw a [unclear] at the beech.';
+  const errors=[entry('famly','family'),entry('saw a [unclear]','saw a dog'),entry('[unclear] at the beech','dog at the beach'),entry('beech','beach')];
+  const result=inspectEditing({complete:true,errors},page);
+  assert.deepEqual(result.totals,unavailableTotals(),'no counts, because they would be guesses');
+  assert.deepEqual(result.retryable,false);
+  const picked=pickSpellingWords(result.spelling,page,{yearLevel:4,totalSpelling:result.misspelt});
+  assert.deepEqual([picked.status,picked.words.map(w=>[w.wrote,w.correct])],['words',[['beech','beach'],['famly','family']]],'shortest first');
+  // Nothing found is not the same as nothing wrong when a word was never read.
+  const none=inspectEditing({complete:true,errors:[]},page);
+  assert.equal(pickSpellingWords(none.spelling,page,{yearLevel:4,totalSpelling:none.misspelt}).status,'unavailable');
+  assert.equal(inspectEditing({complete:true,errors:[entry('famly','family')]},'My famly.').misspelt,1);
 });
 
 test('transition models must change the transition', () => {

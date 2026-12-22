@@ -33,6 +33,13 @@ test('payload carries the spelling words and status', async () => {
   assert.equal(typeof r.payload.errorTotals.list_commas, 'number');
 });
 
+test('a page with a word nobody could read still gets spelling help, with no counts', async () => {
+  const r = await feedbackFor('My famly is big. We saw a [unclear].', [entry('famly', 'family')]);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.payload.spellingWords.map(w => w.wrote), ['famly']);
+  assert.ok(Object.values(r.payload.errorTotals).every(n => n === null));
+});
+
 test('a sentence that already holds the right spelling is blanked', async () => {
   const r = await feedbackFor('My family is big and my famly is kind', [entry('famly', 'family')]);
   assert.equal(r.payload.spellingWords[0].sentence, '');

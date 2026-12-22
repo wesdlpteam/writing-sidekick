@@ -127,8 +127,9 @@ export function changesIn(quote, correction) {
 }
 
 export function inspectEditing(audit, transcript, { yearLevel } = {}) {
-  if (/\[unclear\]/i.test(transcript)) return { totals: unavailableTotals(), issues: ["unresolved reading"], retryable: false, spelling: [] };
-  if (audit?.complete !== true || !Array.isArray(audit.errors)) return { totals: unavailableTotals(), issues: ["incomplete audit"], retryable: true, spelling: [] };
+  // A word nobody could read makes every count a guess. The words that were read can still be practised.
+  const unread = /\[unclear\]/i.test(transcript);
+  if (audit?.complete !== true || !Array.isArray(audit.errors)) return { totals: unavailableTotals(), misspelt: null, issues: ["incomplete audit"], retryable: !unread, spelling: [] };
   const found = { spelling: new Set(), punctuation: new Set(), capital_letters: new Set() };
   const typed = { full_stops: new Set(), list_commas: new Set(), apostrophes: new Set(), speech: new Set() };
   const spellingEvidence = [];
@@ -157,6 +158,8 @@ export function inspectEditing(audit, transcript, { yearLevel } = {}) {
       issues.push(`${at}: invalid evidence fields`);
       continue;
     }
+    // A fix for the unread word is itself a guess.
+    if (/\[unclear\]/i.test(entry.quote)) continue;
     if (/~~/.test(entry.quote)) {
       if (entry.category !== "spacing") invalid.add(entry.category);
       issues.push(`${at}: crossed-out evidence`);
@@ -201,7 +204,8 @@ export function inspectEditing(audit, transcript, { yearLevel } = {}) {
   }
   // Full stops are a part of punctuation, so they are unknown whenever punctuation is.
   for (const key of Object.keys(typed)) totals[key] = totals.punctuation === null ? null : typed[key].size;
-  return { totals, issues, retryable: false, spelling: spellingEvidence };
+  if (unread) return { totals: unavailableTotals(), misspelt: totals.spelling || null, issues: [...issues, "unresolved reading"], retryable: false, spelling: spellingEvidence };
+  return { totals, misspelt: totals.spelling, issues, retryable: false, spelling: spellingEvidence };
 }
 
 export const editingTotals = (audit, transcript, opts) => inspectEditing(audit, transcript, opts).totals;

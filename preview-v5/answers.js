@@ -4,6 +4,7 @@ import {XP} from './progress.js';
 import {fixedWord,nextSpellingStep,trickyPart,validSpelling} from './spelling-help.js';
 
 const solved=row=>!!row.correct||row.step==='done';
+const askSomeone='Say your sentence out loud to a partner. Ask them for a word that means nearly the same.';
 
 // Keep answers only for this open piece. Each card has its own steps and
 // feedback so changing sections never gives away a word.
@@ -26,12 +27,14 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     word.append(line('mark',target.slice(start,end)),target.slice(end));
     const hide=line('button','Hide it and write it','primary');
     hide.type='button';
-    hide.dataset.spell='hide';
+    hide.dataset.help='hide';
     response.append(line('p',row.note||'Here it is. Look at the marked part and say the word.'),word,hide);
   }
   function renderCard(card,task){
     const row=entry(task);
-    const form=card.querySelector('form'),input=form.querySelector('input');
+    const form=card.querySelector('form'),input=form?.querySelector('input');
+    // A job that was left has nothing to type.
+    if(!form) return;
     const response=card.querySelector('.word-result');
     response.replaceChildren();
     response.classList.toggle('success',solved(row));
@@ -39,6 +42,8 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     card.toggleAttribute('data-done',solved(row));
     input.value=row.value;
     form.hidden=solved(row)||row.step==='show';
+    card.querySelector('.ways-out')?.toggleAttribute('hidden',solved(row));
+    card.querySelector('[data-help=stuck]')?.toggleAttribute('hidden',row.step==='show'||!!row.stuck);
     // The hint repeats the meaning, so show it once.
     const hinted=row.step==='try'&&!!row.tries&&!!row.note&&validSpelling(row.value);
     card.querySelector('.meaning')?.toggleAttribute('hidden',hinted&&!!task.meaning);
@@ -58,6 +63,13 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
       // Ticks are about letters. A sound-alike needs its meaning instead.
       if(hinted&&!task.soundAlike) showLetterCheck(response,row.value,task.accepted[0]);
       response.append(row.note);
+    }
+    // Help comes first, then the choice to leave it.
+    if(row.stuck&&!solved(row)){
+      const leave=line('button','Leave this one','secondary');
+      leave.type='button';
+      leave.dataset.do='leave:'+task.key;
+      response.append(line('p',askSomeone),leave);
     }
   }
   function cancel(){
@@ -84,7 +96,7 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     const next=main.querySelector('.next-answer'),waiting=main.querySelector('.word-card:not([data-done])');
     next.hidden=!!waiting;
     if(working(card)){
-      (waiting?.querySelector('form:not([hidden]) input:not([readonly]),[data-spell]')||next.querySelector('button')).focus({preventScroll:true});
+      (waiting?.querySelector('form:not([hidden]) input:not([readonly]),[data-help=hide]')||next.querySelector('button')).focus({preventScroll:true});
     }
     passed(task.key);
   }
@@ -96,18 +108,21 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     renderCard(card,task);
     if(row.step==='done') return finish(card,task);
     if(!here) return;
-    if(row.step==='show') return card.querySelector('[data-spell="hide"]').focus({preventScroll:true});
+    if(row.step==='show') return card.querySelector('[data-help=hide]').focus({preventScroll:true});
     const input=card.querySelector('input');
     input.focus();
     input.select();
   }
   main.addEventListener('focusin',activate);
   main.addEventListener('click',event=>{
-    const button=event.target.closest('[data-spell]');
+    const button=event.target.closest('[data-help]');
     if(!button) return;
     const {card,task}=activate(event);
     stopReading();
-    spell(card,task,{type:button.dataset.spell},true);
+    if(task.kind==='spelling') return spell(card,task,{type:button.dataset.help},true);
+    entry(task).stuck=true;
+    renderCard(card,task);
+    card.querySelector('input').focus({preventScroll:true});
   });
   main.addEventListener('input',event=>{
     const focus=activate(event);
@@ -116,7 +131,7 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     const row=entry(focus.task);
     row.value=event.target.value;
     row.note='';
-    if(row.step!=='write') focus.card.querySelector('.word-result').replaceChildren();
+    if(row.step!=='write'&&!row.stuck) focus.card.querySelector('.word-result').replaceChildren();
   });
   main.addEventListener('submit',async event=>{
     event.preventDefault();

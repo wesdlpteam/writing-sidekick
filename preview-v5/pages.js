@@ -65,10 +65,13 @@ export async function readPages(pages,yearLevel,feedback,signal,progress){
   return result;
 }
 
-export function collectDraft(pages){
+export const isUnread=copy=>/\[unclear\]/i.test(copy||'');
+export const unreadNote='We couldn’t read a word on this page. Look for [unclear]. Type the word, or leave it and we’ll skip it.';
+
+export function collectDraft(pages,{allowUnclear=false}={}){
   if(!pages.length||pages.some(p=>!p.copy?.trim())) throw new PageError('Check each page has some writing.');
   const draft=pages.map(p=>p.copy.trim()).join('\n\n');
-  if(/\[unclear\]/i.test(draft)) throw new PageError('Replace each [unclear] with the words in your book.');
+  if(isUnread(draft)&&!allowUnclear) throw new PageError(unreadNote);
   if(draft.length>20000) throw new PageError('Use a shorter section of up to 20,000 characters.');
   return draft;
 }
