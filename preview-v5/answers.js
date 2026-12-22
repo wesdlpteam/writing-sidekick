@@ -51,8 +51,8 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
       const changed=document.createElement('p');
       // Only a word the student has already written is inserted.
       const word=document.createElement('mark');
-      word.textContent=task.kind==='spelling'?fixedWord(task.word,task.accepted[0]):row.value;
       const at=phraseIndex(task.line,task.word);
+      word.textContent=task.kind==='spelling'?fixedWord(task.word,task.accepted[0],task.line.slice(0,Math.max(0,at))):row.value;
       if(at<0) changed.append(word);
       else changed.append(task.line.slice(0,at),word,task.line.slice(at+task.word.length));
       response.append(changed);

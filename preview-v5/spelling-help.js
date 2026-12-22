@@ -5,8 +5,10 @@ const fold=s=>String(s??'').toLowerCase().replace(/[‘’\x60]/g,"'");
 export const sameWord=(a,b)=>fold(a)===fold(b);
 export const validSpelling=s=>s.length<=30&&/^\p{L}[\p{L}'-]*$/u.test(s.replace(/[‘’\x60]/g,"'"));
 
-// The right spelling, with the capital the student's own sentence had.
-export const fixedWord=(wrote,target)=>/^\p{Lu}/u.test(wrote)?target[0].toUpperCase()+target.slice(1):target;
+// The right spelling. The student's own capital stays only where a sentence or
+// speech begins, so a stray one in the middle of a line is not copied.
+export const fixedWord=(wrote,target,before='')=>/^\p{Lu}/u.test(wrote)&&/(^|[.!?\n]|["“‘(])\s*$/.test(before)?
+  target[0].toUpperCase()+target.slice(1):target;
 
 const endings={
   ed:['played','wanted','jumped'],ing:['playing','jumping','reading'],tion:['action','fraction','station'],

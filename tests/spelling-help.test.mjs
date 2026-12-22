@@ -57,6 +57,12 @@ test('the finished sentence never shows a capital the student typed by accident'
   assert.equal(fixedWord('Famly','family'),'Family');
   assert.equal(fixedWord('munday','Monday'),'Monday');
 });
+test('a stray capital in the middle of a sentence is not copied into the fixed one',()=>{
+  assert.equal(fixedWord('Famly','family','I went with my '),'family');
+  assert.equal(fixedWord('Munday','Monday','We go on '),'Monday');
+  assert.equal(fixedWord('Famly','family','We had fun. '),'Family');
+  assert.equal(fixedWord('Famly','family','Mum said, “'),'Family');
+});
 
 const start={step:'try',tries:0,value:'',note:''};
 const check=(attempt,target='family',more={})=>({type:'check',attempt,target,...more});
