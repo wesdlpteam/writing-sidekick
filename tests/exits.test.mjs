@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {misread,remember,putBack} from '../preview-v5/exits.js';
-import {buildMission} from '../preview-v5/mission.js';
+import {buildMission,takeExtra} from '../preview-v5/mission.js';
 import {fresh,claimActivity,settle} from '../preview-v5/progress.js';
-import {challenge,jobsDone,progressText,taskTabs} from '../preview-v5/lesson.js';
+import {challenge,extraOffer,jobsDone,progressText,taskTabs} from '../preview-v5/lesson.js';
 import {narration} from '../preview-v5/narration.js';
 
 const lines=['We waited.','The moon rose.','I waved.'];
@@ -143,4 +143,82 @@ test('a word nobody could read is never shown as [unclear]',()=>{
   assert.equal(m.tasks[1].line,m.tasks[0].line);
   assert.deepEqual(m.tasks[2].checks,[],'no numbers');
   assert.doesNotMatch(JSON.stringify(m),/\[unclear\]/i);
+});
+
+// Does every main job, so the mission is finished.
+function finishedMission(m=mission(),options={}){
+  const state=fresh();
+  for(const key of ['checked',...m.tasks.map(t=>t.key)]) claimActivity(state,1,key,m.tasks,key==='power1'?options:{});
+  assert.ok(state.finished);
+  return {m,state};
+}
+
+test('a second power-up is taken from the ideas in reserve, once',()=>{
+  const m=mission(),extra=takeExtra(m);
+  assert.deepEqual([extra.name,extra.key,extra.optional,extra.points],['Idea 2','power2',true,2]);
+  assert.equal(takeExtra(m),extra);
+  assert.equal(m.tasks.at(-1),extra);
+  assert.deepEqual(m.more.map(t=>t.name),['Idea 3']);
+  const none={...mission(),more:[]},tasks=none.tasks;
+  assert.equal(takeExtra(none),null);
+  assert.equal(none.tasks,tasks);
+});
+
+test('the offer comes only after the mission, and only while there is an idea to offer',()=>{
+  assert.equal(extraOffer(mission(),fresh(),btn),'');
+  const {m,state}=finishedMission(),html=extraOffer(m,state,btn);
+  assert.match(html,/Want another power-up\?.*Your mission is done, so this one is up to you\..*Idea 2.*data-do="extra">Show me · \+20 XP</s);
+  assert.equal(extraOffer({...m,more:[]},state,btn),'');
+  takeExtra(m);
+  claimActivity(state,1,'power2',m.tasks);
+  assert.equal(m.more.length,1);
+  assert.equal(extraOffer(m,state,btn),'','one extra is enough, even with an idea to spare');
+});
+
+test('looking at the extra and saying Not now loses nothing',()=>{
+  const {m,state}=finishedMission();
+  const extra=takeExtra(m);
+  assert.ok(state.finished);
+  assert.equal(state.points[state.kid],10);
+  assert.match(extraOffer(m,state,btn),/Idea 2/);
+  assert.equal(takeExtra(m),extra);
+  assert.equal(progressText(m.tasks,state),'You tried 1 writing change and checked 4 edits.');
+  claimActivity(state,1,'power2',m.tasks);
+  assert.equal(progressText(m.tasks,state),'You tried 2 writing changes and checked 4 edits.');
+  assert.equal(state.points[state.kid],12);
+});
+
+test('a misread extra swaps for the spare idea, then goes, and nothing is paid twice',()=>{
+  const {m,state}=finishedMission();
+  takeExtra(m);
+  assert.equal(misread(m,'power2',state),'swapped');
+  assert.deepEqual([m.tasks.at(-1).name,m.tasks.at(-1).optional],['Idea 3',true]);
+  assert.equal(misread(m,'power2',state),'removed');
+  assert.equal(settle(state,m.tasks),null);
+  assert.equal(extraOffer(m,state,btn),'');
+  assert.equal(state.points[state.kid],10);
+});
+
+test('the extra card can be put off but never left',()=>{
+  const {m,state}=finishedMission();
+  takeExtra(m);
+  const at=m.tasks.length-1;
+  for(const own of [false,true,'stuck']){
+    const html=card(m,at,state,own);
+    assert.match(html,/<small>Bonus power-up/);
+    assert.match(html,/data-do="notnow">Not now</);
+    assert.doesNotMatch(html,/leave:|Leave this one/);
+  }
+  assert.doesNotMatch(card(mission(),0,fresh()),/Not now|Bonus/);
+  // While it is open, Listen reads the card.
+  assert.match(narration(m,at,{ownTurn:true}).lines.join(' '),/Task 2/);
+});
+
+test('Listen names the next idea on the finish screen, in the device voice',()=>{
+  const m=mission();
+  const said=narration(m,0,{completed:true,offer:'Add a sound'});
+  assert.equal(said.id,null);
+  assert.deepEqual(said.targets,['finish','offer']);
+  assert.equal(said.lines[1],'Want another power-up? Your mission is done, so this one is up to you. The next idea is Add a sound.');
+  assert.equal(narration(m,0,{completed:true}).id,'complete');
 });

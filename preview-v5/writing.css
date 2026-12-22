@@ -191,6 +191,10 @@
 .ways-out{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:4px}
 .lesson .ways-out .link,.lesson .your-line+.link,.card-note .link{min-height:44px;font-size:.96rem}
 .word-result button+.link,.word-result p+button{margin-top:4px}
+.extra{padding:14px 16px;border-radius:17px;background:#f1eafa}
+.extra h3{margin:0 0 4px}
+.extra p{margin:0 0 6px}
+.extra button{width:100%;min-height:48px;margin-top:4px}
 .card-note:empty{display:none}
 .card-note{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:4px 14px;border-radius:12px;background:#e1f5eb;color:#0c5749;font-weight:650}
 .unread{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff1d4;color:#604118}

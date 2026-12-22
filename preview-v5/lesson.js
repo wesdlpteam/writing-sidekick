@@ -1,4 +1,4 @@
-import {XP} from './progress.js';
+import {BONUS,XP} from './progress.js';
 
 // Text from a writer or feedback service must stay text, even in examples.
 export function text(value) {
@@ -125,13 +125,27 @@ function punctuation(task,complete,btn){
     ${complete?'<b>✓ You checked your writing.</b>':btn('review','I checked my writing &nbsp; +'+task.points*XP+' XP','primary')}`;
 }
 
+// What a finished mission can still offer: one extra idea, never two.
+export const nextExtra=(mission,state)=>state.finished&&!state.power2&&
+  (mission.tasks.find(t=>t.optional)||mission.more[0])||null;
+export const extraLine='Want another power-up? Your mission is done, so this one is up to you.';
+export function extraOffer(mission,state,btn){
+  const idea=nextExtra(mission,state);
+  if(!idea) return '';
+  const [question,rest]=extraLine.split(/(?<=\?) /);
+  return `<section class="extra" data-read="offer"><h3>${question}</h3><p>${rest}</p>
+    <p><b>Next idea</b> · ${text(idea.name)}</p>${btn('extra','Show me · +'+BONUS*XP+' XP','secondary')}</section>`;
+}
+
 export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
   const task=tasks[skill],young=year<=2;
   const complete=state[task.key],left=state.left.includes(task.key),stuck=ownTurn==='stuck';
   const tried=left?leftNote:'<b>✓ You tried this change.</b>';
   if(task.kind==='power'){
     const hasModel=task.before&&task.after;
-    const heading=`<small>Power-up · ${ownTurn?'Your turn':'Where to improve'}</small>
+    // An extra is never owed, so it can wait but there is nothing to leave.
+    const later=task.optional&&!complete?btn('notnow','Not now','link'):'';
+    const heading=`<small>${task.optional?'Bonus power-up':'Power-up'} · ${ownTurn?'Your turn':'Where to improve'}</small>
       <h2>${text(task.name)}</h2>
       ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>${notMine(task,state,btn)}`:''}`;
     if(!ownTurn) return heading+(hasModel?
@@ -139,7 +153,7 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
        <small>After</small><p data-read="after">${wordInLine(task.after,task.highlight,'mark')}</p></div>`:
       `<div class="example"><small>Try this</small><p data-read="hint">${text(task.hint||task.prompt)}</p></div>`)+
       (task.why?`<p data-read="why"><b>Why it works</b> · ${text(task.why)}</p>`:'')+
-      (left?leftNote:'')+btn('own','Try it on my sentence →','primary');
+      (left?leftNote:'')+btn('own','Try it on my sentence →','primary')+later;
     const pay=' &nbsp; +'+task.points*XP+' XP';
     return heading+
       `<p data-read="prompt">${text(task.prompt)}</p>
@@ -147,10 +161,10 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
       <details class="hint"${stuck?' open':''}><summary>Hint from ${pet.name}</summary>
         <p data-read="hint">${nudges[pet.id]??'Try this.'} ${text(task.hint)}</p></details>
       ${stuck?`<p class="read-back" data-read="step"><b>${smallerStep}</b></p>
-      ${btn('try','I had a go'+pay,'primary')}${btn('leave:'+task.key,'Leave this one','secondary')}`:
+      ${btn('try','I had a go'+pay,'primary')}${task.optional?'':btn('leave:'+task.key,'Leave this one','secondary')}`:
       `<p class="read-back" data-read="check"><b>Read it back</b> · ${text(task.check)}</p>
       ${complete?tried:btn('try',(young?'I said it and wrote it':'I tried it in my book')+pay,'primary')+btn('stuck','I’m stuck','link')}`}
-      ${btn('model',hasModel?'See the example again':'Show the tip again','link')}`;
+      ${btn('model',hasModel?'See the example again':'Show the tip again','link')}${later}`;
   }
   if(task.kind==='review') return punctuation(task,complete,btn);
   return wordList(tasks,task,state,btn);

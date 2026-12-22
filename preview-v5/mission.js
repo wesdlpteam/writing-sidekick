@@ -1,6 +1,6 @@
 import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-visuals.js';
 import {phraseIndex} from './lesson.js';
-import {sharePoints} from './progress.js';
+import {BONUS,sharePoints} from './progress.js';
 import {meaningOf,sameWord,validSpelling} from './spelling-help.js';
 
 export const genres={recount:'Recount',narrative:'Narrative',persuasive:'Persuasive',report:'Informative'};
@@ -154,6 +154,16 @@ export function buildMission(data,{draft,year,genre}){
   if(!tasks.length||(!tidy(lesson.headline)&&!lesson.criteria.some(c=>['strength','steady','next_step','not_assessed'].includes(c.status)))) return null;
   return {title:'My writing',genre:'Year '+year+' · '+genreName(year,genre),
     year,strengths,more,tasks:sharePoints(tasks)};
+}
+
+// The next idea becomes one more job, but only if the student asks for it.
+export function takeExtra(mission){
+  const open=mission.tasks.find(t=>t.optional);
+  if(open||!mission.more.length) return open||null;
+  const [idea,...more]=mission.more,extra={...idea,key:'power2',optional:true,points:BONUS};
+  mission.tasks=[...mission.tasks,extra];
+  mission.more=more;
+  return extra;
 }
 
 // Only a synonym needs the service. Spelling is checked on the device.

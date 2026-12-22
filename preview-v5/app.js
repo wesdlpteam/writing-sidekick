@@ -6,8 +6,9 @@ import {archive,handover,pairTrail,partners,shelf,stages} from './library.js';
 import {key as juniorKey} from './storage.js';
 import {createAnswers} from './answers.js';
 import {writingSession} from './writing.js';
-import {wordInLine,text,challenge,jobsDone,taskTabs,progressText} from './lesson.js';
+import {wordInLine,text,challenge,extraOffer,jobsDone,nextExtra,taskTabs,progressText} from './lesson.js';
 import {misread,remember,putBack} from './exits.js';
+import {takeExtra} from './mission.js';
 import {createReader} from './reader.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
 import {narration,previewLine,readWhole} from './narration.js';
@@ -46,6 +47,8 @@ const tasks=()=>mission()?.tasks||[];
 const finished=()=>state.finished;
 const resume=()=>Math.max(0,tasks().findIndex(t=>!state[t.key]&&!t.optional));
 const currentTask=()=>tasks()[skill];
+// The finish screen, unless the student has opened the extra power-up.
+const onFinish=()=>finished()&&!(currentTask()?.optional&&!state[currentTask().key]);
 const triedChange=()=>jobsDone(tasks(),state).some(t=>t.kind==='power');
 // Stay with the same kind of job while there is one, so the page doesn't jump.
 function nextJob(kind){
@@ -198,12 +201,12 @@ function feedback(){
   const end=btn('next','Finish and clear writing','link');
   const positives=view==='strengths';
   const artwork=pair()?lineup(pair(),level(books,pair()),true):actor(kid,true)+actor(juniorPet,true);
-  const next=finished()?'Review mission':currentTask()?.kind==='power'?'Go to my power-up':'Go to activities';
+  const next=onFinish()?'Review mission':currentTask()?.kind==='power'?'Go to my power-up':'Go to activities';
   return `<div class="lesson ${positives?'positives':'practice-page'}">
     <section class="reading">
       <div class="issue-title">
       <small>${text(s.genre)} · Writing checked&nbsp;✓</small>
-      <h1>${positives?'What went well':finished()?'My mission':currentTask()?.kind==='power'?'My power-up':'My activities'}</h1>
+      <h1>${positives?'What went well':onFinish()?'My mission':currentTask()?.kind==='power'?'My power-up':'My activities'}</h1>
       </div>
       <div class="mini">${artwork}${pair()?`<b class="byline">${pair().name}</b>`:''}</div>
       <div class="tools">${btn('listen','▷ Listen','secondary')}${btn('draft','My writing','secondary')}
@@ -223,11 +226,12 @@ function feedback(){
         </li>`).join('')}</ul>
       ${btn('practice',next+' →','primary')}
       ${end}`: `${missionMeter()}
-    ${finished()?`<h2>Mission complete!</h2><p data-read="finish">${progressText(s.tasks,state)} ${triedChange()?'Read your new writing aloud. What sounds better?':readWhole}</p>
+    ${onFinish()?`<h2>Mission complete!</h2><p data-read="finish">${progressText(s.tasks,state)} ${triedChange()?'Read your new writing aloud. What sounds better?':readWhole}</p>
       <details><summary>Review activities</summary>${jobsDone(s.tasks,state).map(t=>'<p><b>'+text(t.name)+'</b> · '+text(t.check||t.cue||t.prompt||t.line)+'</p>').join('')}</details>
+      ${extraOffer(s,state,btn)}
       <div class="summary">${pair()?pairTrail(books):team(state).map(trail).join('')}</div>
       ${btn('next','Finish and clear writing','primary')}${btn('crew','Visit my crew','secondary')}`:
-    `<div class="options">${taskTabs(s.tasks,skill,state)}</div>
+    `${finished()?'':`<div class="options">${taskTabs(s.tasks,skill,state)}</div>`}
     ${challenge({tasks:s.tasks,skill,ownTurn,state,pet,btn,year:s.year})}
     ${end}`}`}
     </section></div>`;
@@ -395,7 +399,7 @@ function listen(){
   const card=main.querySelector('.word-card[data-index="'+skill+'"]');
   const reply=card?answers.reply(task):'';
   const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
-    completed:finished()&&!card,changed:triedChange(),reply});
+    completed:onFinish()&&!card,changed:triedChange(),offer:nextExtra(item,state)?.name,reply});
   reader.play(main.querySelector('[data-do="listen"]'),script,card);
 }
 
@@ -539,6 +543,13 @@ function act(action){
   }
   if(['home','check','confirm'].includes(action)||action.startsWith('task-')) ownTurn=false;
   if(command==='misread'&&mission()) return dropCard(id);
+  if(action==='extra'||action==='notnow'){
+    if(!mission()||!finished()) return;
+    const extra=action==='extra'&&takeExtra(mission());
+    skill=extra?tasks().indexOf(extra):0;
+    ownTurn=false;
+    return render('task');
+  }
   if(action==='putback'){
     if(!undo) return;
     const {memory,index}=undo;

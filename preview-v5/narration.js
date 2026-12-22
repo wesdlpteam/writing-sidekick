@@ -1,4 +1,4 @@
-import {meaningLine,smallerStep} from './lesson.js';
+import {extraLine,meaningLine,smallerStep} from './lesson.js';
 
 // Only fixed instructions have a recording. Personal text never becomes a URL.
 const responseClips=new Map([['Say the word slowly. Which sound comes first?','letters-3']]);
@@ -11,7 +11,7 @@ export const readWhole='Read your writing aloud. Which part do you like best?';
 const sayIt=['how','Say it, then write it.'];
 // Each phrase points to an existing section of the card. A change of pace
 // never changes which line is active or how far through a sentence we are.
-export function narration(item,index,{ownTurn=false,hint=false,completed=false,changed=true,reply=''}={}) {
+export function narration(item,index,{ownTurn=false,hint=false,completed=false,changed=true,offer='',reply=''}={}) {
   const task=item.tasks[index];
   const recording=(id,...parts)=>{
     const spoken=parts.filter(([,line])=>line?.trim());
@@ -21,8 +21,9 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
       targets:spoken.map(([part])=>part)
     };
   };
-  if(completed&&!changed) return recording(null,['finish','Mission complete. '+readWhole]);
-  if(completed) return recording('complete',['finish','Mission complete. Read your new writing aloud. What sounds better?']);
+  if(completed) return recording(changed&&!offer?'complete':null,
+    ['finish','Mission complete. '+(changed?'Read your new writing aloud. What sounds better?':readWhole)],
+    ['offer',offer&&extraLine+' The next idea is '+offer]);
   if(reply==='word') return recording('word-done',['response','You found another word. Say the sentence both ways. Which word do you prefer, and why?']);
   if(reply==='edit') return recording('edit-done',['response','You did it! Read your change aloud.']);
   if(reply) return recording(responseClips.get(reply)||null,['response',reply]);
