@@ -168,7 +168,7 @@ test('the final editor can repair malformed generation JSON in its one review pa
   assert.equal(r.payload.errorTotals.spelling,1);
 });
 
-test('younger writers now reach three power-ups too, and never see a raw strategy key', async () => {
+test('younger writers get one job and two ideas in reserve, and never see a raw strategy key', async () => {
   const extra = {...draft,power_ups:[
     {...draft.power_ups[0],skill:'Use sentence_expansion'},
     {...draft.power_ups[0],area:'vocabulary',your_line:'We go to the park on Sunday.'},
@@ -177,7 +177,8 @@ test('younger writers now reach three power-ups too, and never see a raw strateg
   let calls=0;
   const r=await handleFeedback({yearLevel:2,transcript:'My famly likes cats. We go to the park on Sunday. The park has a big slide.'},{env,fetchImpl:async(_url,options)=>{calls++;const stage=stageOf(JSON.parse(options.body));return reply(stage==='draft'?extra:stage==='audit'?{editing:{complete:true,errors:[]}}:{approved:true,feedback:extra});}});
   assert.equal(r.status,200);
-  assert.equal(r.payload.powerUps.length,3);
+  assert.equal(r.payload.powerUps.length,1);
+  assert.equal(r.payload.morePowerUps.length,2);
   assert.equal(r.payload.powerUps[0].skill,'Use Sentence expansion');
 });
 

@@ -429,7 +429,7 @@ test("feedback prompt: year guide, rules, the ten areas, skill bank, writing mov
   assert.match(sys, /word_boost/);
   assert.match(sys, /EXACTLY 4 synonyms/);
   assert.match(sys, /from the simplest to the most sophisticated/);
-  assert.match(sys, /"challenge" lists 3 OTHER plain words/);
+  assert.match(sys, /"challenge" lists at most 1 OTHER plain word/);
   assert.match(sys, /a sentence YOU make up, on a different topic from the child's writing/i);
   assert.match(sys, /never the child's sentence rewritten/i);
   assert.match(sys, /NAPLAN-informed craft/, "distilled marking criteria guide model quality");
@@ -439,17 +439,17 @@ test("feedback prompt: year guide, rules, the ten areas, skill bank, writing mov
   assert.ok(userParts.some((p) => p.type === "text" && p.text.includes(TEXT)));
 });
 
-test("the prompt does not force a spread of strengths and next steps; how many power-ups follows the writing, and Years 1 and 2 get shorter ones", async () => {
+test("the prompt does not force a spread of strengths and next steps; the count is the same rule for every year, and Years 1 and 2 get shorter ones", async () => {
   const c1 = {};
   await feedbackFor(GOOD_PAYLOAD, { transcript: TEXT, yearLevel: 1, genre: "recount" }, c1);
   const sys1 = c1.body.messages[0].content;
   assert.doesNotMatch(sys1, /typical piece has/);
-  assert.match(sys1, /Rules for power_ups: 1 or 2, because this draft is short/, "a short piece is not buried under three");
+  assert.match(sys1, /Rules for power_ups: 3 when the writing supports three, otherwise fewer/);
   assert.match(sys1, /under 12 words/);
   const c4 = {};
   await feedbackFor(GOOD_PAYLOAD, { transcript: TEXT, yearLevel: 4, genre: "narrative" }, c4);
   const sys4 = c4.body.messages[0].content;
-  assert.match(sys4, /Rules for power_ups: 1 or 2, because this draft is short/, "year does not decide the count, length does");
+  assert.match(sys4, /Rules for power_ups: 3 when the writing supports three, otherwise fewer/, "neither the year nor the length decides the count");
   assert.doesNotMatch(sys4, /under 12 words/);
   assert.match(sys4, /This writer is in Year 4\. .*under 16 words/, "Years 3 and 4 get their own band");
   const c6 = {};
@@ -485,31 +485,19 @@ test("word power only swaps words the child used, and its sentence must be their
   assert.equal(none.payload.wordBoost, null, "no real swaps means no word power");
 });
 
-test("synonym challenge: three of the child's own words with their sentence, never a swap word or an invented one", async () => {
+test("synonym challenge: one of the child's own overused words with its sentence, never a swap word or an invented one", async () => {
   const r = await feedbackFor({
     ...GOOD_PAYLOAD,
     word_boost: { ...GOOD_PAYLOAD.word_boost, challenge: ["fast", "Sunny", "elephant", "fun", "two words", "fun", "came", "dog"] },
   });
-  assert.deepEqual(r.payload.wordBoost.challenge, [
-    { word: "Sunny", sentence: "It was a sunny day." },
-    { word: "fun", sentence: "My famly came becos it was fun." },
-    { word: "came", sentence: "My famly came becos it was fun." },
-  ]);
+  assert.deepEqual(r.payload.wordBoost.challenge, [{ word: "fun", sentence: "My famly came becos it was fun." }]);
   assert.equal(sentenceWith(TEXT, "dog"), "The dog ran fast.");
   assert.equal(sentenceWith(TEXT, "zebra"), "");
 });
 
-test("the synonym challenge starts in Year 2: Year 1 is not asked for it, gets none, and cannot check one", async () => {
-  const capture = {};
-  const r1 = await feedbackFor(GOOD_PAYLOAD, { transcript: TEXT, yearLevel: 1, genre: "narrative" }, capture);
-  assert.equal(r1.status, 200);
-  assert.deepEqual(r1.payload.wordBoost.challenge, [], "words the model offers anyway are dropped");
-  assert.match(capture.body.messages[0].content, /"challenge" must be \[\] for this Year 1 writer/);
-  assert.doesNotMatch(capture.body.messages[0].content, /lists 3 OTHER plain words/);
-  const c2 = {};
-  const r2 = await feedbackFor(GOOD_PAYLOAD, { transcript: TEXT, yearLevel: 2, genre: "narrative" }, c2);
-  assert.equal(r2.payload.wordBoost.challenge.length, 3, "Year 2 gets the challenge");
-  assert.match(c2.body.messages[0].content, /lists 3 OTHER plain words/);
+test("the synonym check stays open from Year 2, for pages saved before the word job moved to Year 3", async () => {
+  const open = await handleFeedback({ yearLevel: 2, synonymCheck: { word: "fast", attempt: "speedy", sentence: "The dog ran fast." } }, { fetchImpl: mockFetch('{"verdict":"yes","note":"It means fast."}'), env: ENV });
+  assert.equal(open.status, 200);
   const check = await handleFeedback({ yearLevel: 1, synonymCheck: { word: "fast", attempt: "speedy" } }, { fetchImpl: mockFetch("{}"), env: ENV });
   assert.equal(check.status, 400);
   assert.match(check.payload.error, /Year 2/);
@@ -526,9 +514,9 @@ test("a power-up example that is really the child's line rewritten is dropped; a
   };
   const r = await feedbackFor(fixture);
   assert.deepEqual(r.payload.powerUps[0].example, { before: "The cat slept.", after: "When the fire crackled, the cat slept." });
-  assert.equal(r.payload.powerUps[1].example, null, "the 'before' was their own line with new punctuation");
-  assert.equal(r.payload.powerUps[2].example, null, "the 'after' contains their own line");
-  assert.equal(r.payload.powerUps[1].skill, "Show how fast with a strong verb", "the power-up itself survives");
+  assert.equal(r.payload.morePowerUps[0].example, null, "the 'before' was their own line with new punctuation");
+  assert.equal(r.payload.morePowerUps[1].example, null, "the 'after' contains their own line");
+  assert.equal(r.payload.morePowerUps[0].skill, "Show how fast with a strong verb", "the power-up itself survives");
   assert.equal(r.payload.powerUps[0].tryThis, undefined, "the old rewrite is gone");
 });
 
@@ -587,9 +575,9 @@ test("a power-up quoting a line the child never wrote loses the quote, or snaps 
   const r = await feedbackFor(fixture);
   assert.equal(r.status, 200);
   assert.equal(r.payload.powerUps[0].yourLine, "The dog ran fast.");
-  assert.equal(r.payload.powerUps[1].yourLine, "It was a sunny day.", "snaps to the child's own line without the added quote marks");
-  assert.equal(r.payload.powerUps[2].yourLine, "", "an invented quote is never shown");
-  assert.equal(r.payload.powerUps[2].skill, "Add a twist", "the advice itself survives");
+  assert.equal(r.payload.morePowerUps[0].yourLine, "It was a sunny day.", "snaps to the child's own line without the added quote marks");
+  assert.equal(r.payload.morePowerUps[1].yourLine, "", "an invented quote is never shown");
+  assert.equal(r.payload.morePowerUps[1].skill, "Add a twist", "the advice itself survives");
 });
 
 test("power-ups: one per area, and never for spelling", async () => {
@@ -603,8 +591,9 @@ test("power-ups: one per area, and never for spelling", async () => {
     ],
   };
   const r = await feedbackFor(fixture);
-  assert.deepEqual(r.payload.powerUps.map((p) => p.area), ["sentence_structure", "vocabulary"]);
-  assert.ok(!r.payload.powerUps.some((p) => /spelling/i.test(p.skill)));
+  assert.deepEqual(r.payload.powerUps.map((p) => p.area), ["sentence_structure"]);
+  assert.deepEqual(r.payload.morePowerUps.map((p) => p.area), ["vocabulary"]);
+  assert.ok(!r.payload.morePowerUps.some((p) => /spelling/i.test(p.skill)));
 });
 
 test("a malformed feedback reply blames the feedback, not the photo", async () => {
@@ -635,8 +624,9 @@ test("feedback response is normalised: ten areas in marker order, power-ups with
     powerUp: null,
   });
   assert.equal(r.payload.criteria.find((c) => c.key === "sentence_structure").powerUp, 1, "area points at its power-up");
-  assert.equal(r.payload.criteria.find((c) => c.key === "vocabulary").powerUp, 2);
-  assert.equal(r.payload.powerUps.length, 2);
+  assert.equal(r.payload.criteria.find((c) => c.key === "vocabulary").powerUp, null, "an idea in reserve is not linked");
+  assert.equal(r.payload.powerUps.length, 1);
+  assert.equal(r.payload.morePowerUps.length, 1);
   assert.deepEqual(r.payload.powerUps[0], {
     area: "sentence_structure",
     areaLabel: "Sentence structure",
@@ -653,8 +643,8 @@ test("feedback response is normalised: ten areas in marker order, power-ups with
     },
     nowYou: "Start your line with While or When.",
   });
-  assert.equal(r.payload.powerUps[1].move, null);
-  assert.equal(r.payload.powerUps[1].rule, "Swap a plain verb and its helper word for one exact verb.");
+  assert.equal(r.payload.morePowerUps[0].move, null);
+  assert.equal(r.payload.morePowerUps[0].rule, "Swap a plain verb and its helper word for one exact verb.");
   assert.equal(r.payload.stars, undefined, "old shape is gone");
   assert.equal(r.payload.detail, undefined);
 });
@@ -738,8 +728,8 @@ test("a strategy label that contradicts the job is dropped; a missing how-to fal
   const r = await feedbackFor(fixture);
   assert.equal(r.payload.powerUps[0].move, null, "better no label than the opposite one");
   assert.equal(r.payload.powerUps[0].rule, "Begin with When or While, add a comma, then finish the sentence.", "the how-to line stays");
-  assert.equal(r.payload.powerUps[1].move.name, "Vary vocabulary");
-  assert.equal(r.payload.powerUps[1].rule, r.payload.powerUps[1].move.rule, "no how-to given, so the strategy's own rule stands in");
+  assert.equal(r.payload.morePowerUps[0].move.name, "Vary vocabulary");
+  assert.equal(r.payload.morePowerUps[0].rule, r.payload.morePowerUps[0].move.rule, "no how-to given, so the strategy's own rule stands in");
 });
 
 test("moves: unknown or too advanced for the year -> null", async () => {
@@ -753,10 +743,10 @@ test("moves: unknown or too advanced for the year -> null", async () => {
   const r = await feedbackFor(withOdd, { transcript: TEXT, yearLevel: 2, genre: "narrative" });
   assert.equal(r.status, 200);
   assert.equal(r.payload.powerUps[0].move, null);
-  assert.equal(r.payload.powerUps[1].move, null, "appositives are not explained to a Year 2");
+  assert.equal(r.payload.morePowerUps[0].move, null, "appositives are not explained to a Year 2");
 
   const r6 = await feedbackFor(withOdd, { transcript: TEXT, yearLevel: 6, genre: "narrative" });
-  assert.equal(r6.payload.powerUps[1].move.name, "Appositive");
+  assert.equal(r6.payload.morePowerUps[0].move.name, "Appositive");
 });
 
 test("power-ups: unknown area kept unlinked, junk dropped, capped at three, none -> 502", async () => {
@@ -773,12 +763,13 @@ test("power-ups: unknown area kept unlinked, junk dropped, capped at three, none
   };
   const r = await feedbackFor(messy);
   assert.equal(r.status, 200);
-  assert.equal(r.payload.powerUps.length, 3);
+  assert.equal(r.payload.powerUps.length, 1);
+  assert.equal(r.payload.morePowerUps.length, 2);
   assert.equal(r.payload.powerUps[0].area, "");
   assert.equal(r.payload.powerUps[0].areaLabel, "");
-  assert.equal(r.payload.powerUps[2].skill, "Third");
-  assert.equal(r.payload.powerUps[2].nowYou, "");
-  assert.equal(r.payload.criteria.find((c) => c.key === "ideas").powerUp, 3);
+  assert.equal(r.payload.morePowerUps[1].skill, "Third");
+  assert.equal(r.payload.morePowerUps[1].nowYou, "");
+  assert.equal(r.payload.criteria.find((c) => c.key === "ideas").powerUp, null);
   assert.equal(r.payload.criteria.find((c) => c.key === "sentence_structure").powerUp, null);
 
   const none = await feedbackFor({ ...GOOD_PAYLOAD, power_ups: [] });
@@ -935,11 +926,7 @@ test("word boost passes through", async () => {
     swaps: [{ from: "fast", to: ["quick", "speedy", "rapid", "lightning-quick"] }],
     before: "The dog ran fast.",
     after: "The rapid train rushed through the quiet valley.",
-    challenge: [
-      { word: "sunny", sentence: "It was a sunny day." },
-      { word: "fun", sentence: "My famly came becos it was fun." },
-      { word: "came", sentence: "My famly came becos it was fun." },
-    ],
+    challenge: [{ word: "fun", sentence: "My famly came becos it was fun." }],
   });
 });
 
@@ -1200,7 +1187,8 @@ test("run-on repair leads the power-ups even when the model puts it last", async
   assert.equal(r.payload.powerUps[0].area, "sentence_structure", "the run-on fix is promoted to Power-up 1");
   assert.equal(r.payload.powerUps[0].move.name, "Run-on sentences");
   assert.equal(r.payload.criteria.find((c) => c.key === "sentence_structure").powerUp, 1);
-  assert.equal(r.payload.criteria.find((c) => c.key === "vocabulary").powerUp, 2);
+  assert.deepEqual(r.payload.morePowerUps.map((p) => p.area), ["vocabulary"]);
+  assert.equal(r.payload.criteria.find((c) => c.key === "vocabulary").powerUp, null);
 });
 
 // ---- stretch: feedback pitched at pitchYear, wording at the real year -------
@@ -1213,7 +1201,7 @@ test("a strong Year 1 writer is judged and stretched at Year 3, but coached in Y
   assert.ok(!sys.includes(getYearGuide(1).summary), "not Year 1 expectations");
   assert.ok(sys.includes(movesPrompt(3, "narrative")), "Year 3 strategies");
   assert.ok(sys.includes(readingLevel(1)), "Year 1 wording");
-  assert.match(sys, /"challenge" must be \[\] for this Year 1 writer/, "extras stay at the real year");
+  assert.match(sys, /"word_boost" must be null for this Year 1 writer/, "extras stay at the real year");
 });
 
 test("pitchYear is clamped, and without it the prompt is exactly today's", async () => {
@@ -1248,7 +1236,7 @@ test("level up (round 2) judges against the pitch year and talks at the real yea
   assert.ok(sys.includes(readingLevel(1)));
 });
 
-test("Years 1 and 2 now get up to three power-ups, like the older years", async () => {
+test("Years 1 and 2 get as many ideas as the older years: one job and two in reserve", async () => {
   const payload = structuredClone(GOOD_PAYLOAD);
   payload.power_ups = [
     GOOD_PAYLOAD.power_ups[0],
@@ -1258,7 +1246,8 @@ test("Years 1 and 2 now get up to three power-ups, like the older years", async 
   ];
   for (const yearLevel of [1, 2, 3]) {
     const r = await feedbackFor(payload, { transcript: TEXT, yearLevel, genre: "narrative" });
-    assert.equal(r.payload.powerUps.length, 3, `Year ${yearLevel}`);
+    assert.equal(r.payload.powerUps.length, 1, `Year ${yearLevel}`);
+    assert.equal(r.payload.morePowerUps.length, 2, `Year ${yearLevel}`);
   }
 });
 
@@ -1318,7 +1307,7 @@ test("the book term 'fragment' reaches the child with its meaning the first time
   const r = await feedbackFor(payload);
   assert.equal(r.payload.powerUps[0].rule, "Fix the fragment (a half sentence that is only part of an idea) by adding who and what.");
   assert.equal(r.payload.powerUps[0].why, "Sentence fragments (half sentences that are only part of an idea) leave the reader waiting, and one fragment is enough.");
-  assert.equal(r.payload.powerUps[1].why, "A fragment (a half sentence) is easy to spot.", "no second definition when a bracket follows");
+  assert.equal(r.payload.morePowerUps[0].why, "A fragment (a half sentence) is easy to spot.", "no second definition when a bracket follows");
   assert.equal(r.payload.criteria.find((c) => c.key === "sentence_structure").nextStep, "Check each line for fragments (half sentences that are only part of an idea).");
 });
 
@@ -1341,16 +1330,6 @@ test("a skill title keeps the book term short, with no bracket", async () => {
   assert.equal(r.payload.powerUps[0].skill, "Use Sentences and fragments");
 });
 
-test("a substantial draft is asked for three power-ups, whatever the year", async () => {
-  for (const yearLevel of [2, 5]) {
-    const capture = {};
-    await feedbackFor(GOOD_PAYLOAD, { transcript: RUN_ON_TEXT, yearLevel, genre: "narrative" }, capture);
-    const system = capture.body.messages[0].content;
-    assert.match(system, /Rules for power_ups: exactly 3, on three different areas/, `Year ${yearLevel}`);
-    assert.match(system, /find three real targets rather than inventing one/, `Year ${yearLevel}`);
-  }
-});
-
 // ---- teaching rules: Stage 2 ----------------------------------------------------
 
 // A transcript with enough separate sentences to give each power-up its own line.
@@ -1362,7 +1341,7 @@ const pu = (area, line, extra = {}) => ({
 const withPowerUps = (power_ups) => ({ ...GOOD_PAYLOAD, power_ups });
 const FOUR_BODY = { transcript: FOUR, yearLevel: 3, genre: "narrative" };
 
-test("a failing power-up is dropped on its own; the rest stay and the area links shift up", async () => {
+test("a failing power-up is dropped on its own; the rest stay", async () => {
   const bad = pu("cohesion", "It was a sunny day.", { move: "transition", example_before: "Firstly, dogs are noisy.", example_after: "Firstly, dogs are noisy." });
   const reviewed = withPowerUps([pu("sentence_structure", "The dog ran fast."), bad, pu("vocabulary", "My famly came becos it was fun.")]);
   const fetchImpl = async (url, options) => {
@@ -1374,11 +1353,11 @@ test("a failing power-up is dropped on its own; the rest stay and the area links
   };
   const r = await handleFeedback(FOUR_BODY, { fetchImpl, env: ENV });
   assert.equal(r.status, 200, "no 502 for one bad power-up");
-  assert.deepEqual(r.payload.powerUps.map((p) => p.area), ["sentence_structure", "vocabulary"]);
+  assert.deepEqual([...r.payload.powerUps, ...r.payload.morePowerUps].map((p) => p.area), ["sentence_structure", "vocabulary"]);
   const link = (key) => r.payload.criteria.find((c) => c.key === key).powerUp;
   assert.equal(link("sentence_structure"), 1);
   assert.equal(link("cohesion"), null, "the dropped power-up leaves no link behind");
-  assert.equal(link("vocabulary"), 2, "later power-ups move up one place");
+  assert.equal(link("vocabulary"), null, "an idea in reserve is not linked");
 });
 
 test("powerUpProblemsEach reports per power-up, and powerUpProblems stays the flat list", () => {
@@ -1402,7 +1381,7 @@ test("a later power-up on the same words as an earlier one is dropped", async ()
   const sharedRun = pu("cohesion", "We ate cake at the park and then went home to sleep.");
   const r = await feedbackFor(withPowerUps([first, inside, sharedRun, pu("ideas", "The dog ran fast.")]), FOUR_BODY);
   assert.equal(r.status, 200);
-  assert.deepEqual(r.payload.powerUps.map((p) => p.area), ["sentence_structure", "ideas"]);
+  assert.deepEqual([...r.payload.powerUps, ...r.payload.morePowerUps].map((p) => p.area), ["sentence_structure", "ideas"]);
   assert.equal(linesOverlap("one two three four five six seven eight nine", "x one two three four five six seven eight"), true, "an 8-word shared run overlaps");
   assert.equal(linesOverlap("one two three four five six seven nine", "x one two three four five six seven eight"), false, "7 shared words do not");
   assert.equal(linesOverlap("The dog ran fast.", "the dog ran FAST"), true, "one holds the other, whatever the case or punctuation");
@@ -1426,14 +1405,12 @@ test("your line over 25 words shows its first 18 words and an ellipsis; the full
 });
 
 test("synonym challenge sentences are cut to a window of about 12 words around the word", async () => {
-  const transcript = "Yesterday after school my little sister and I walked slowly along the winding creek path, and we saw a tiny frog sitting quietly on a flat grey rock near the water.";
-  const payload = { ...GOOD_PAYLOAD, word_boost: { swaps: [{ from: "little", to: ["small", "tiny", "petite", "diminutive"] }], before: transcript, after: "", challenge: ["walked", "saw", "water"] } };
+  const transcript = "Yesterday after school my little sister and I walked slowly along the winding creek path, and we saw a very tiny frog sitting quietly on a flat grey rock near the water.";
+  const payload = { ...GOOD_PAYLOAD, word_boost: { swaps: [{ from: "little", to: ["small", "tiny", "petite", "diminutive"] }], before: transcript, after: "", challenge: ["very"] } };
   const r = await feedbackFor(payload, { transcript, yearLevel: 3, genre: "narrative" });
-  const byWord = Object.fromEntries(r.payload.wordBoost.challenge.map((c) => [c.word, c.sentence]));
-  assert.equal(byWord.walked, "…my little sister and I walked slowly along the winding creek path,…");
-  assert.equal(byWord.saw, "…winding creek path, and we saw a tiny frog sitting quietly on…");
-  assert.equal(byWord.water, "…tiny frog sitting quietly on a flat grey rock near the water.");
-  for (const s of Object.values(byWord)) assert.ok(s.replace(/…/g, "").trim().split(/\s+/).length <= 12);
+  assert.deepEqual(r.payload.wordBoost.challenge, [{ word: "very", sentence: "…path, and we saw a very tiny frog sitting quietly on a…" }]);
+  assert.equal(windowAround(transcript, "walked"), "…my little sister and I walked slowly along the winding creek path,…");
+  assert.equal(windowAround(transcript, "water"), "…tiny frog sitting quietly on a flat grey rock near the water.");
   assert.equal(windowAround("A short one.", "short"), "A short one.", "short sentences are left whole");
 });
 
@@ -1769,9 +1746,132 @@ test('a quoted line the model closed with its own full stop is still found', () 
 
 test("Years 1 and 2 get a full stop where the model wrote a semicolon; Year 3 keeps it", async () => {
   const run = async (yearLevel) => (await handleFeedback({ transcript: TEXT, yearLevel, genre: "narrative" }, { fetchImpl: stageFetch([]), env: { OPENAI_API_KEY: "sk-test" } })).payload;
-  const whys = (payload) => payload.powerUps.map((p) => p.why).join(" ");
+  const whys = (payload) => [...payload.powerUps, ...payload.morePowerUps].map((p) => p.why).join(" ");
   const young = await run(1);
   assert.match(whys(young), /tells us\. A strong verb shows us\./);
   assert.doesNotMatch(whys(young), /;/);
   assert.match(whys(await run(3)), /tells us; a strong verb/);
+});
+
+// ---- one best next step ----------------------------------------------------------
+
+const areasOf = (list) => list.map((p) => p.area);
+const THREE = [pu("ideas", "The dog ran fast."), pu("cohesion", "It was a sunny day."), pu("vocabulary", "My famly came becos it was fun.")];
+
+test("one writing job, with up to two more in reserve, at every year level", async () => {
+  for (const yearLevel of [2, 4, 6]) {
+    const three = await feedbackFor(withPowerUps(THREE), { ...FOUR_BODY, yearLevel });
+    assert.deepEqual(areasOf(three.payload.powerUps), ["ideas"], `Year ${yearLevel}`);
+    assert.deepEqual(areasOf(three.payload.morePowerUps), ["cohesion", "vocabulary"], `Year ${yearLevel}`);
+    assert.deepEqual(Object.keys(three.payload.morePowerUps[0]), Object.keys(three.payload.powerUps[0]), "the same shape as the writing job");
+    const one = await feedbackFor(withPowerUps(THREE.slice(0, 1)), { ...FOUR_BODY, yearLevel });
+    assert.deepEqual(areasOf(one.payload.powerUps), ["ideas"]);
+    assert.deepEqual(one.payload.morePowerUps, []);
+  }
+});
+
+test("when the first suggestion fails the checks, the next good one becomes the writing job", async () => {
+  const bad = pu("cohesion", "It was a sunny day.", { move: "transition", example_before: "Firstly, dogs are noisy.", example_after: "Firstly, dogs are noisy." });
+  const r = await feedbackFor(withPowerUps([bad, pu("ideas", "The dog ran fast.")]), FOUR_BODY);
+  assert.equal(r.status, 200);
+  assert.deepEqual(areasOf(r.payload.powerUps), ["ideas"]);
+  assert.deepEqual(r.payload.morePowerUps, []);
+});
+
+test("only the writing job is linked to its area", async () => {
+  const r = await feedbackFor(withPowerUps(THREE), FOUR_BODY);
+  assert.deepEqual(r.payload.criteria.filter((c) => c.powerUp !== null).map((c) => [c.key, c.powerUp]), [["ideas", 1]]);
+});
+
+test("after a repair the second idea stretches something the child does well", async () => {
+  const payload = { ...withPowerUps([pu("sentence_structure", "The dog ran fast."), pu("cohesion", "It was a sunny day."), pu("ideas", "My famly came becos it was fun.")]), areas: { ...AREAS, ideas: area("strength", "'becos it was fun' gives a reason.", "") } };
+  const r = await feedbackFor(payload, FOUR_BODY);
+  assert.deepEqual(areasOf([...r.payload.powerUps, ...r.payload.morePowerUps]), ["sentence_structure", "ideas", "cohesion"]);
+});
+
+test("both prompts ask for the best idea first, never a set number to fill", async () => {
+  const systems = [];
+  await handleFeedback({ transcript: CALM_LONG_TEXT, yearLevel: 4, genre: "narrative" }, { fetchImpl: stageFetch(systems), env: NEW_MODEL_ENV });
+  for (const pick of [isDraft, isReview]) {
+    const system = systemText(systems.find(pick));
+    assert.doesNotMatch(system, /exactly 3, on three different areas|return exactly 3 power-ups|Fix two, stretch one/);
+    assert.match(system, /3 when the writing supports three, otherwise fewer, and never an invented one/);
+    assert.match(system, /Put first the one change that would help this piece most/);
+    assert.match(system, /never two repairs/);
+    assert.match(system, /Always write a strength for ideas that responds to what the writer is telling/);
+  }
+});
+
+// Four short sentences, three of them with no full stop before the next one starts.
+const NO_STOPS = "We ran to the shed It was dark inside We heard a bang My torch went out.";
+const stop = (quote) => ({ category: "punctuation", quote, occurrence: 1, correction: `${quote}.` });
+// Answers each stage; `audit` is a function so a test can hold the editing check back.
+const staged = (calls, audit, feedback = GOOD_PAYLOAD) => async (url, options) => {
+  if (String(url).endsWith("/moderations")) return { ok: true, status: 200, json: async () => ({ results: [{ flagged: false, category_scores: {} }] }) };
+  const system = systemText(JSON.parse(options.body));
+  const stage = system.startsWith("QUALITY_REVIEW:") ? "review" : system.startsWith("EDITING_AUDIT:") ? "audit" : "draft";
+  calls.push({ stage, system });
+  const content = stage === "audit" ? { editing: { complete: true, errors: await audit() } } : stage === "review" ? { approved: true, feedback } : feedback;
+  return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(content) } }] }) };
+};
+const reviewText = (calls) => calls.find((c) => c.stage === "review").system;
+
+test("a pattern of missing full stops is passed to the review, and a clean piece is not", async () => {
+  const messy = [];
+  await handleFeedback({ transcript: NO_STOPS, yearLevel: 3, genre: "narrative" }, { fetchImpl: staged(messy, () => [stop("shed"), stop("inside"), stop("bang")]), env: ENV });
+  assert.match(reviewText(messy), /\nSENTENCE NEED: /);
+  const clean = [];
+  await handleFeedback({ transcript: FOUR, yearLevel: 3, genre: "narrative" }, { fetchImpl: staged(clean, () => []), env: ENV });
+  assert.doesNotMatch(reviewText(clean), /\nSENTENCE NEED: /);
+});
+
+test("missing full stops put the sentence job first, even when the review buried it", async () => {
+  const lines = [pu("ideas", "My torch went out."), pu("sentence_structure", "We ran to the shed It was dark inside", { move: "run_on_fix" })];
+  const r = await handleFeedback({ transcript: NO_STOPS, yearLevel: 3, genre: "narrative" }, { fetchImpl: staged([], () => [stop("shed"), stop("inside"), stop("bang")], withPowerUps(lines)), env: ENV });
+  assert.deepEqual(areasOf(r.payload.powerUps), ["sentence_structure"]);
+  assert.deepEqual(areasOf(r.payload.morePowerUps), ["ideas"]);
+});
+
+test("a repair the review put last, on the same words as its first idea, still becomes the writing job", async () => {
+  const joined = "We ran to the shed It was dark inside";
+  const lines = [pu("sentence_structure", joined, { move: "sentence_combining" }), pu("audience", joined), pu("vocabulary", joined), pu("ideas", "My torch went out."), pu("sentence_structure", joined, { move: "run_on_fix" })];
+  const r = await handleFeedback({ transcript: NO_STOPS, yearLevel: 3, genre: "narrative" }, { fetchImpl: staged([], () => [stop("shed"), stop("inside"), stop("bang")], withPowerUps(lines)), env: ENV });
+  assert.equal(r.payload.powerUps[0].move.key, "run_on_fix");
+  assert.deepEqual(areasOf(r.payload.morePowerUps), ["ideas"], "ideas on the same words or area give way, and the next good one moves up");
+});
+
+test("a slow editing check does not hold up the review, and its late count still orders the ideas", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const calls = [];
+  const lines = [pu("ideas", "My torch went out."), pu("sentence_structure", "We ran to the shed It was dark inside", { move: "run_on_fix" })];
+  const answer = staged(calls, () => held, withPowerUps(lines));
+  const fetchImpl = async (url, options) => {
+    const reply = answer(url, options);
+    if (calls.at(-1)?.stage === "review") release([stop("shed"), stop("inside"), stop("bang")]);
+    return reply;
+  };
+  const pending = handleFeedback({ transcript: NO_STOPS, yearLevel: 3, genre: "narrative" }, { fetchImpl, env: ENV });
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(!calls.some((c) => c.stage === "review"), "the review waits a moment for the editing check");
+  t.mock.timers.tick(5000);
+  const r = await pending;
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(reviewText(calls), /\nSENTENCE NEED: /);
+  assert.deepEqual(areasOf(r.payload.powerUps), ["sentence_structure"]);
+});
+
+test("no word job in Years 1 and 2; from Year 3 one challenge word, only when it is overused", async () => {
+  for (const yearLevel of [1, 2]) {
+    const capture = {};
+    const r = await feedbackFor(GOOD_PAYLOAD, { transcript: TEXT, yearLevel, genre: "narrative" }, capture);
+    assert.equal(r.payload.wordBoost, null, "a word job the model offers anyway is dropped");
+    assert.match(systemText(capture.body), new RegExp(`"word_boost" must be null for this Year ${yearLevel} writer`));
+  }
+  const body = { transcript: "The dog ran fast.\nThe sunny park was fun.\nThe park had a sunny hill and a sunny pond.\nWe got wet.", yearLevel: 3, genre: "narrative" };
+  const words = async (challenge) => (await feedbackFor({ ...GOOD_PAYLOAD, word_boost: { ...GOOD_PAYLOAD.word_boost, challenge } }, body)).payload.wordBoost.challenge;
+  assert.deepEqual(await words(["park", "Sunny", "fun"]), [{ word: "Sunny", sentence: "The sunny park was fun." }], "used three times");
+  assert.deepEqual(await words(["park", "got"]), [{ word: "got", sentence: "We got wet." }], "a tired word counts even once");
+  assert.deepEqual(await words(["park", "pond"]), [], "two uses of an ordinary word are fine");
 });
