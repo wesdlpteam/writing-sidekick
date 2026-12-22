@@ -1798,6 +1798,7 @@ test("both prompts ask for the best idea first, never a set number to fill", asy
     assert.match(system, /3 when the writing supports three, otherwise fewer, and never an invented one/);
     assert.match(system, /Put first the one change that would help this piece most/);
     assert.match(system, /judge the whole piece before any single line/);
+    assert.match(system, /In Years 1 and 2 the first adds or joins an idea and never takes one out/);
     assert.match(system, /at least 2 for any piece of five sentences or more/);
     assert.doesNotMatch(system, /acceptable to offer just one/);
     assert.match(system, /never two repairs/);
