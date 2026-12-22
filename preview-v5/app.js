@@ -188,13 +188,12 @@ function feedback(){
   const end=btn('next','Finish and clear writing','link');
   const positives=view==='strengths';
   const artwork=pair()?lineup(pair(),level(books,pair()),true):actor(kid,true)+actor(juniorPet,true);
-  const powers=s.tasks.some(t=>t.kind==='power');
-  const next=finished()?'Review mission':powers&&currentTask()?.kind==='power'?'Go to Power-ups':'Go to activities';
+  const next=finished()?'Review mission':currentTask()?.kind==='power'?'Go to my power-up':'Go to activities';
   return `<div class="lesson ${positives?'positives':'practice-page'}">
     <section class="reading">
       <div class="issue-title">
       <small>${text(s.genre)} · Writing checked&nbsp;✓</small>
-      <h1>${positives?'What went well':finished()?'My mission':currentTask()?.kind==='power'?'Power-ups':'My activities'}</h1>
+      <h1>${positives?'What went well':finished()?'My mission':currentTask()?.kind==='power'?'My power-up':'My activities'}</h1>
       </div>
       <div class="mini">${artwork}${pair()?`<b class="byline">${pair().name}</b>`:''}</div>
       <div class="tools">${btn('listen','▷ Listen','secondary')}${btn('draft','My writing','secondary')}
@@ -218,7 +217,7 @@ function feedback(){
       <div class="summary">${pair()?pairTrail(books):team(state).map(trail).join('')}</div>
       ${btn('next','Finish and clear writing','primary')}${btn('crew','Visit my crew','secondary')}`:
     `<div class="options">${taskTabs(s.tasks,skill,state)}</div>
-    ${challenge({tasks:s.tasks,skill,ownTurn,state,pet,btn})}
+    ${challenge({tasks:s.tasks,skill,ownTurn,state,pet,btn,year:s.year})}
     ${end}`}`}
     </section></div>`;
 }
@@ -555,7 +554,6 @@ function act(action){
     ownTurn=false;
   }
   if(action==='review' && currentTask().kind==='review') key=currentTask().key;
-  if(action==='oral' && currentTask().oral) key=currentTask().key;
   if(action==='continue') skill=resume();
   let reward;
   if(key){

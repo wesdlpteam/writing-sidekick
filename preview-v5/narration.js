@@ -29,7 +29,7 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,r
   if(reply==='edit') return recording('edit-done',['response','You did it! Read your change aloud.']);
   if(reply) return recording(responseClips.get(reply)||null,['response',reply]);
   if(task.kind==='review') return recording(null,['prompt',task.prompt],...task.checks.map(c=>
-    [c.key,c.plain+'. '+(c.count===null?'Count unavailable. Ask your teacher for help.':c.count===0?'No errors found.':c.count+(c.count===1?' place':' places')+' to check. '+c.tip)]));
+    [c.key,c.plain+'. '+(c.count===null?'':c.count+(c.count===1?' place':' places')+' to check. ')+c.tip]));
   if(task.kind==='power'){
     const model=task.before&&task.after;
     const original=['original',task.line?'You wrote '+task.line:''];
@@ -48,7 +48,6 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,r
         ['after','Now, hear the difference. '+task.after]
       ]:[['hint',task.hint||task.prompt]]),['why',task.why]);
   }
-  if(task.oral) return recording(null,['original',task.line],['question','Say another word for '+task.word]);
   if(task.kind==='word') return recording(null,['original',task.line],
     ['question','Can you find another word for "'+task.word+'"?'],['cue','Say the line with your word. Does it still mean the same thing?']);
   if(task.kind==='spelling'){

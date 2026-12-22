@@ -29,9 +29,9 @@ export function wordInLine(line,word,tag='strong') {
 }
 
 const groups=[
-  {id:'power',label:'Power-ups',icon:'✦'},
-  {id:'word',label:'Synonyms',icon:'Aa'},
+  {id:'power',label:'Power-up',icon:'✦'},
   {id:'spelling',label:'Spelling',icon:'✓'},
+  {id:'word',label:'Synonym',icon:'Aa'},
   {id:'review',label:'Punctuation',icon:'…'}
 ];
 const groupOf=t=>t.kind;
@@ -100,30 +100,25 @@ function wordList(tasks,task,state,btn){
 }
 
 function punctuation(task,complete,btn){
-  const rows=task.checks.map(({key,plain,count,tip})=>{
-    const message=count===null?'Not available':count===0?'None found':count===1?'1 to check':count+' to check';
-    const hint=count===null?'Ask your teacher to check this with you.':tip;
-    return `<li data-read="${key}" class="${count===0?'checked':count===null?'uncertain':'find'}">
-      <div><b>${text(plain)}</b><span>${message}</span></div>
-      ${count===0?'':'<p>'+text(hint)+'</p>'}</li>`;
-  }).join('');
+  // Years 1 and 2 have rows without numbers.
+  const rows=task.checks.map(({key,plain,count,tip})=>`<li data-read="${key}">
+      <div><b>${text(plain)}</b>${count===null?'':'<span>'+count+' to check</span>'}</div>
+      <p>${text(tip)}</p></li>`).join('');
   return `<h2>Punctuation and capitals</h2>
     <p data-read="prompt">${text(task.prompt)}</p>
-    <ul class="checklist">${rows}</ul>
-    <p class="estimate">The numbers are a guide. You might find more or fewer.</p>
+    ${rows?`<ul class="checklist">${rows}</ul>`:''}
+    ${task.checks.some(c=>c.count!==null)?'<p class="estimate">The numbers are a guide. You might find more or fewer.</p>':''}
     ${complete?'<b>✓ You checked your writing.</b>':btn('review','I checked my writing &nbsp; +'+task.points*XP+' XP','primary')}`;
 }
 
-export function challenge({tasks,skill,ownTurn,state,pet,btn}){
-  const task=tasks[skill],group=groupOf(task);
-  const members=tasks.filter(item=>groupOf(item)===group);
-  const position=(members.indexOf(task)+1)+' of '+members.length;
+export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
+  const task=tasks[skill],young=year<=2;
   const complete=state[task.key];
   const tried='<b>✓ You tried this change.</b>';
   if(task.kind==='power'){
     const hasModel=task.before&&task.after;
-    const heading=`<small>Power-up ${position} · ${ownTurn?'Your turn':'Where to improve'}</small>
-      <h2>${text(task.name)}</h2>
+    const heading=`<small>Power-up · ${ownTurn?'Your turn':'Where to improve'}</small>
+      <h2>${young&&ownTurn?'Say it, then write it':text(task.name)}</h2>
       ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>`:''}`;
     if(!ownTurn) return heading+(hasModel?
       `<div class="example model"><strong>Another writer’s example</strong><small>Before</small><p data-read="before">${text(task.before)}</p>
@@ -137,13 +132,9 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn}){
       <details class="hint"><summary>Hint from ${pet.name}</summary>
         <p data-read="hint">${nudges[pet.id]??'Try this.'} ${text(task.hint)}</p></details>
       <p class="read-back" data-read="check"><b>Read it back</b> · ${text(task.check)}</p>
-      ${complete?tried:btn('try','I tried it in my book &nbsp; +'+task.points*XP+' XP','primary')}
+      ${complete?tried:btn('try',(young?'I said it and wrote it':'I tried it in my book')+' &nbsp; +'+task.points*XP+' XP','primary')}
       ${btn('model',hasModel?'See the example again':'Show the tip again','link')}`;
   }
   if(task.kind==='review') return punctuation(task,complete,btn);
-  if(task.oral) return `<h2 data-read="question">Say another word for “${text(task.word)}”.</h2>
-    <div class="example"><p data-read="original">${wordInLine(task.line,task.word)}</p></div>
-    <p>Say the sentence again. Does it still mean the same thing?</p>
-    ${complete?tried:btn('oral','I tried my word aloud &nbsp; +'+task.points*XP+' XP','primary')}`;
   return wordList(tasks,task,state,btn);
 }

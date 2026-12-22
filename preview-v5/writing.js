@@ -1,5 +1,5 @@
 import {createIntake} from './intake.js';
-import {genres,checkRequest,judgement,validSpelling,validSynonym} from './mission.js';
+import {genreChoices,checkRequest,judgement,validSpelling,validSynonym} from './mission.js';
 import {MISSION,XP} from './progress.js';
 import {PageError} from './pages.js';
 
@@ -41,9 +41,9 @@ function choice(group,value,label,current){
   return `<label><input type="radio" name="${group}" aria-label="${name}" value="${value}" ${value===current?'checked':''}>
     <span>${label}</span></label>`;
 }
-export function welcome({genre}={}){
+export function welcome({genre,year}={}){
   return `<fieldset class="choices genre"><legend>Text type</legend>
-    <div>${Object.entries(genres).map(([id,label])=>choice('genre',id,label,genre)).join('')}</div></fieldset>
+    <div>${genreChoices(year).map(([id,label])=>choice('genre',id,label,genre)).join('')}</div></fieldset>
   <p class="setup-error" role="alert"></p>
   <div class="photo-actions">
     <button type="button" class="primary" data-do="camera">${cameraIcon}Take a photo</button>
@@ -83,7 +83,7 @@ export function writingSession(main,ready,discard){
     document.addEventListener(type,refresh,{capture:true,passive:true});
   }
   function configured(){
-    if(years.includes(selection.year)&&Object.hasOwn(genres,selection.genre)) return true;
+    if(years.includes(selection.year)&&genreChoices(selection.year).some(([id])=>id===selection.genre)) return true;
     const missing=selection.year?'genre':'year';
     main.querySelector('.setup-error').textContent=selection.year?'Choose a text type first.':
       selection.genre?'Choose your year level first.':'Choose your year level and text type first.';

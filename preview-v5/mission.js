@@ -2,7 +2,12 @@ import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-vis
 import {phraseIndex} from './lesson.js';
 import {sharePoints} from './progress.js';
 
-export const genres={narrative:'Narrative',persuasive:'Persuasive',report:'Informative'};
+export const genres={recount:'Recount',narrative:'Narrative',persuasive:'Persuasive',report:'Informative'};
+const youngGenres={recount:'Something that happened',narrative:'A story',persuasive:'My opinion',report:'Facts'};
+const isYoung=year=>year<=2;
+// Years 1 and 2 choose from four plain names. Older years keep the three school terms.
+export const genreChoices=year=>Object.entries(isYoung(year)?youngGenres:genres).filter(([id])=>isYoung(year)||id!=='recount');
+const genreName=(year,genre)=>(isYoung(year)?youngGenres:genres)[genre];
 const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
 const items=a=>Array.isArray(a)?a.filter(v=>v&&typeof v==='object'):[];
 // Praise and the first practice activity can refer to different sentences.
@@ -17,14 +22,16 @@ const skills={
 };
 
 // Only draw from assessed strengths. A headline can also contain next steps.
+// What the student had to say comes first. Years 1 and 2 hear one good thing.
 function strengthsFor(lesson,year,source){
   const results=[];
-  for(const area of heroPowers(lesson.criteria,lesson.criteria.length)){
+  const areas=heroPowers(lesson.criteria,lesson.criteria.length);
+  for(const area of [...areas.filter(a=>a.key==='ideas'),...areas.filter(a=>a.key!=='ideas')]){
     const message=tidy(area.text);
     if(!message||results.some(r=>r.message.toLowerCase()===message.toLowerCase()||(area.key&&area.key===r.key))) continue;
     const label=skills[area.key]?.[year<=3?0:1]||tidy(area.label);
     results.push({key:area.key,label,message,focus:praiseFocus(source,message)});
-    if(results.length===3) break;
+    if(results.length===(isYoung(year)?1:3)) break;
   }
   return results;
 }
@@ -68,29 +75,45 @@ export function wordContext(source,word){
   return left+word+right;
 }
 
+// The last job. Years 1 and 2 read aloud for capitals and full stops, with no
+// numbers. Older years get the one or two kinds with the most to check.
+export function shortCheck(year,errorTotals){
+  const rows=editingItems(year).map(({key,plain,tip})=>({key,plain,tip,count:editingCount(errorTotals,key)}));
+  if(isYoung(year)) return {prompt:'Read your writing aloud. Check where each sentence starts and stops.',
+    rows:rows.filter(r=>['capital_letters','full_stops'].includes(r.key)).map(r=>({...r,count:null}))};
+  const found=rows.filter(r=>r.count>0).sort((a,b)=>b.count-a.count).slice(0,2);
+  if(found.length) return {rows:found,prompt:'Find and fix any mistakes in your book. Then read each sentence aloud to check it.'};
+  return {rows:[],prompt:rows.every(r=>r.count===0)?'We found nothing to fix. Read your writing aloud once to be sure.':
+    'Read your writing aloud. Check capitals and full stops with a partner.'};
+}
+
+const QUICK_JOBS=3;
 // Only offer tasks the feedback actually supports. No invented example,
 // spelling answer or error count is used to fill an empty category.
 export function buildMission(data,{draft,year,genre}){
   const source=tidy(draft);
   if(!source||!Number.isInteger(year)||!(year>=1&&year<=6)||!Object.hasOwn(genres,genre)) return null;
-  const lesson=forReader({...data,criteria:items(data?.criteria),powerUps:items(data?.powerUps)},year);
+  const lesson=forReader({...data,criteria:items(data?.criteria),powerUps:[...items(data?.powerUps),...items(data?.morePowerUps)]},year);
   const strengths=strengthsFor(lesson,year,source);
-  const tasks=[];
+  // The first idea that holds up is the writing job. The rest wait in reserve.
+  const ideas=[];
   for(const power of lesson.powerUps){
     const name=tidy(power.skill),prompt=tidy(power.nowYou),line=tidy(power.yourLine);
-    if(!name||!prompt||tasks.some(t=>t.prompt===prompt)) continue;
+    if(!name||!prompt||ideas.some(t=>t.prompt===prompt)) continue;
     if(line&&phraseIndex(source,quote(line))<0) continue;
     const before=tidy(power.example?.before),after=tidy(power.example?.after);
     const model=before&&after&&before!==after && phraseIndex(source,before)<0 &&
       phraseIndex(source,after)<0 && (!line||phraseIndex(after,line)<0);
-    tasks.push({
-      kind:'power',key:'power'+(tasks.length+1),name,line,prompt,why:tidy(power.why),
+    ideas.push({
+      kind:'power',name,line,prompt,why:tidy(power.why),
       hint:tidy(power.rule)||tidy(power.move?.rule)||prompt,
       check:year===1?'Say your new words. How do they sound?':'Read both versions. What can your reader picture or understand now?',
       ...(model?{before,after,highlight:changedWords(before,after)}:{})
     });
-    if(tasks.length===3) break;
+    if(ideas.length===3) break;
   }
+  const [first,...more]=ideas;
+  const tasks=first?[{...first,key:'power1'}]:[];
   function original(entry,field,allowMissingLine=false){
     const word=tidy(entry[field]),line=tidy(entry.sentence);
     if(!word||word.length>40||phraseIndex(source,word)<0) return null;
@@ -98,30 +121,6 @@ export function buildMission(data,{draft,year,genre}){
     if(allowMissingLine&&(phraseIndex(quote(line),word)<0||phraseIndex(source,quote(line))<0)) return {word,line:wordContext(source,word)};
     if(!line||phraseIndex(source,quote(line))<0||phraseIndex(quote(line),word)<0) return null;
     return {word,line:line.length<=200?line:wordContext(source,word)};
-  }
-  // Only a word the student actually wrote is a prompt. The service's
-  // suggested replacements are never presented as answers to choose from.
-  const words=new Set();
-  function addWord(entry){
-    const match=original(entry,'word');
-    if(!match||!validSynonym(match.word)||words.has(match.word.toLowerCase())) return;
-    words.add(match.word.toLowerCase());
-    tasks.push({...match,key:'word'+words.size,kind:'word',name:'Find a synonym',oral:year===1});
-  }
-  if(year>=2){
-    for(const entry of items(lesson.wordBoost?.challenge)){
-      addWord(entry);
-      if(words.size===3) break;
-    }
-  }
-  if(!words.size){
-    for(const swap of items(lesson.wordBoost?.swaps)){
-      const word=tidy(swap.from);
-      if(!word) continue;
-      const sentence=wordContext(source,word);
-      if(sentence) addWord({word,sentence});
-      if(words.size) break;
-    }
   }
   const spellings=new Set();
   if(lesson.spellingStatus==='words'){
@@ -135,18 +134,22 @@ export function buildMission(data,{draft,year,genre}){
       if(phraseIndex(match.line,target)>=0) match.line='';
       tasks.push({...match,key:'spell'+spellings.size,kind:'spelling',name:'Check spelling',
         accepted:[target],meaning:entry.kind==='sound_alike',errorType:entry.kind||'sounds'});
-      if(spellings.size===(year<=2?3:5)) break;
+      if(spellings.size===QUICK_JOBS) break;
     }
   }
-  const checks=editingItems(year).map(({key,plain,tip})=>({key,plain,tip,count:editingCount(lesson.errorTotals,key)}));
-  if(tasks.length||checks.some(check=>check.count!==null)){
-    tasks.push({key:'edit2',kind:'review',name:'Punctuation and capitals',checks,
-      prompt:year===1?'Read your writing aloud. Check where each sentence starts and stops.':
-        'Find and fix any mistakes in your book. Then read each sentence aloud to check it.'});
+  // One synonym from Year 3, and only when spelling leaves room for it. It is
+  // always a word the student wrote. Suggested replacements are never shown.
+  if(!isYoung(year)&&spellings.size<QUICK_JOBS){
+    const match=items(lesson.wordBoost?.challenge).map(entry=>original(entry,'word')).find(m=>m&&validSynonym(m.word));
+    if(match) tasks.push({...match,key:'word1',kind:'word',name:'Find a synonym'});
+  }
+  if(tasks.length||editingItems(year).some(({key})=>editingCount(lesson.errorTotals,key)!==null)){
+    const {rows,prompt}=shortCheck(year,lesson.errorTotals);
+    tasks.push({key:'edit2',kind:'review',name:'Punctuation and capitals',checks:rows,prompt});
   }
   if(!tasks.length||(!tidy(lesson.headline)&&!lesson.criteria.some(c=>['strength','steady','next_step','not_assessed'].includes(c.status)))) return null;
-  return {title:'My writing',genre:'Year '+year+' · '+genres[genre],
-    year,strengths,tasks:sharePoints(tasks)};
+  return {title:'My writing',genre:'Year '+year+' · '+genreName(year,genre),
+    year,strengths,more,tasks:sharePoints(tasks)};
 }
 
 export function checkRequest(task,attempt,tries,yearLevel){

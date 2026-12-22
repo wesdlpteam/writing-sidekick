@@ -4,12 +4,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {shortenLine,windowAround} from '../api/feedback.js';
 import {teamOnly,load,save} from '../preview-v5/storage.js';
-import {buildMission,changedWords,checkRequest,judgement,validSpelling,validSynonym} from '../preview-v5/mission.js';
+import {buildMission,changedWords,checkRequest,genreChoices,genres,judgement,shortCheck,validSpelling,validSynonym} from '../preview-v5/mission.js';
 import {pageReading,collectDraft,addPages,readPages} from '../preview-v5/pages.js';
 import {fresh,claimActivity} from '../preview-v5/progress.js';
-import {challenge,wordInLine} from '../preview-v5/lesson.js';
+import {challenge,taskTabs,wordInLine} from '../preview-v5/lesson.js';
 import {feedbackURL,welcome} from '../preview-v5/writing.js';
 import {narration} from '../preview-v5/narration.js';
+import {validInfo} from '../preview-v5/transfer.js';
 
 const draft='The waves were huge and I got dumped! After that we had fish and chips.';
 const details={draft,year:4,genre:'narrative'};
@@ -17,7 +18,7 @@ const data={
   criteria:[{key:'ideas',status:'strength',strength:'You show one big moment.'}],
   powerUps:[{skill:'Name a place',yourLine:'The waves were huge and I got dumped!',nowYou:'Tell us where you were.',
     rule:'Name a place.',why:'The reader can picture the setting.',example:{before:'A kite dipped.',after:'A kite dipped over the dunes.'}}],
-  wordBoost:{challenge:[{word:'had',sentence:'After that we had fish and chips.'},{word:'after',sentence:'Something else after the show.'}]},
+  wordBoost:{challenge:[{word:'had',sentence:'After that we had fish and chips.'}]},
   errorTotals:{full_stops:1},
 };
 test('V5 maps actual evidence to tasks and leaves missing fields alone',()=>{
@@ -31,7 +32,7 @@ test('V5 maps actual evidence to tasks and leaves missing fields alone',()=>{
   assert.equal(buildMission({powerUps:data.powerUps},details),null);
   assert.equal(buildMission({},details),null);
   assert.equal(buildMission(null,details),null);
-  assert.equal(buildMission({...data,powerUps:[],errorTotals:{full_stops:'2'}},details).tasks.at(-1).checks[1].count,null);
+  assert.deepEqual(buildMission({...data,powerUps:[],errorTotals:{full_stops:'2'}},details).tasks.at(-1).checks,[],'a count that is not a number is unknown');
   assert.equal(buildMission({...data,wordBoost:{challenge:[]},errorTotals:{},powerUps:[]},details),null);
   assert.equal(buildMission(data,{...details,draft:''}),null);
 });
@@ -41,7 +42,7 @@ test('display ellipses retain the original checked words including curly punctua
   const line=shortenLine(draft),snippet=windowAround(draft,'quiet');
   assert.ok(line.endsWith('…')&&snippet.startsWith('…')&&snippet.endsWith('…'));
   const m=buildMission({...data,errorTotals:{},powerUps:[{...data.powerUps[0],yourLine:line}],
-    wordBoost:{challenge:[{word:'quiet',sentence:snippet},{word:'qui',sentence:snippet}]}},{...details,draft});
+    wordBoost:{challenge:[{word:'qui',sentence:snippet},{word:'quiet',sentence:snippet}]}},{...details,draft});
   assert.deepEqual(m.tasks.filter(t=>t.line).map(t=>t.line),[line,snippet]);
   assert.match(wordInLine(snippet,'quiet'),/<strong>quiet<\/strong>/);
   assert.equal(buildMission({headline:'Notice this',powerUps:[{...data.powerUps[0],yourLine:'…'}]},details),null);
@@ -61,13 +62,93 @@ test('no goal fabricated, duplicate task added or personal line offered as a mod
   assert.doesNotMatch(html,/A new line/);
 });
 
-test('three distinct valid power-ups survive a long assignment, secondary checks honour age',()=>{
-  const pieces=['We waited.','The moon rose.','I waved.'];
-  const powerUps=pieces.map((line,i)=>({skill:'Setting',nowYou:'Task '+(i+1),yourLine:line}));
-  const response={...data,powerUps,errorTotals:{speech:1},wordBoost:{challenge:[{word:'waved',sentence:pieces[2]}]}};
-  const args={...details,draft:pieces.join(' ')};
-  assert.deepEqual(buildMission(response,args).tasks.map(t=>t.key),['power1','power2','power3','word1','edit2']);
-  assert.deepEqual(buildMission(response,{...args,year:1}).tasks.map(t=>t.key),['power1','power2','power3','edit2']);
+// A long, messy piece: three ideas, five spelling words, three synonyms and every count.
+const pieces=['We waited.','The moon rose.','I waved.'];
+const idea=(line,i)=>({skill:'Idea '+(i+1),nowYou:'Task '+(i+1),yourLine:line});
+const misspelt=['frend','gardin','plae','sok','littel'];
+const full={...data,powerUps:[idea(pieces[0],0)],morePowerUps:[idea(pieces[1],1),idea(pieces[2],2)],
+  spellingStatus:'words',spellingWords:misspelt.map((wrote,i)=>({wrote,correct:['friend','garden','play','sock','little'][i]})),
+  wordBoost:{challenge:['moon','waved','waited'].map(word=>({word,sentence:pieces.find(p=>p.includes(word))}))},
+  errorTotals:{capital_letters:1,full_stops:5,list_commas:0,apostrophes:3,speech:0}};
+const fullDraft=pieces.join(' ')+' '+misspelt.join(' ')+'.';
+const words=n=>({...full,spellingWords:full.spellingWords.slice(0,n)});
+const kinds=m=>m.tasks.map(t=>t.kind);
+
+test('every mission is one writing job, up to three quick word jobs and one short check',()=>{
+  for(const year of [1,2,3,4,5,6]){
+    const m=buildMission(full,{...details,year,draft:fullDraft});
+    assert.deepEqual(kinds(m),['power','spelling','spelling','spelling','review'],'Year '+year);
+    assert.equal(m.tasks[0].key,'power1');
+    assert.deepEqual(m.more.map(t=>[t.kind,t.name]),[['power','Idea 2'],['power','Idea 3']]);
+    assert.equal(m.tasks.reduce((sum,t)=>sum+t.points,0),8,'the rest of the 10 points are the page check');
+  }
+  // An older reply with every idea in one list still gives one job.
+  const {morePowerUps,...old}=full;
+  const m=buildMission({...old,powerUps:[...old.powerUps,...morePowerUps]},{...details,draft:fullDraft});
+  assert.equal(kinds(m).filter(kind=>kind==='power').length,1);
+  assert.equal(m.more.length,2);
+});
+
+test('when the first idea quotes a line that is not in the writing, the next one is the job',()=>{
+  const m=buildMission({...full,powerUps:[idea('I never wrote this.',0)]},{...details,draft:fullDraft});
+  assert.deepEqual([m.tasks[0].key,m.tasks[0].name],['power1','Idea 2']);
+  assert.deepEqual(m.more.map(t=>t.name),['Idea 3']);
+});
+
+test('a synonym joins only from Year 3, and only when there is room',()=>{
+  const quick=(n,year)=>kinds(buildMission(words(n),{...details,year,draft:fullDraft})).slice(1,-1);
+  assert.deepEqual(quick(1,3),['spelling','word']);
+  assert.deepEqual(quick(1,2),['spelling']);
+  assert.deepEqual(quick(2,4),['spelling','spelling','word']);
+  assert.deepEqual(quick(3,4),['spelling','spelling','spelling']);
+  const swaps={...words(0),wordBoost:{challenge:[],swaps:[{from:'moon',to:['crescent']}]}};
+  assert.deepEqual(kinds(buildMission(swaps,{...details,year:1,draft:fullDraft})),['power','review'],'no spoken word job in Year 1');
+});
+
+test('praise answers the ideas first: one for Years 1 and 2, up to three after that',()=>{
+  const criteria=[['cohesion','strength'],['audience','strength'],['vocabulary','strength'],['ideas','steady']]
+    .map(([key,status])=>({key,status,strength:'Good '+key+'.'}));
+  const keys=year=>buildMission({...full,criteria},{...details,year,draft:fullDraft}).strengths.map(s=>s.key);
+  for(const year of [1,2]) assert.deepEqual(keys(year),['ideas']);
+  for(const year of [3,6]) assert.deepEqual(keys(year),['ideas','cohesion','audience']);
+  assert.deepEqual(buildMission({...full,criteria:criteria.slice(0,2)},{...details,year:1,draft:fullDraft}).strengths.map(s=>s.key),['cohesion']);
+});
+
+test('the short check: no numbers in Years 1 and 2, the one or two biggest kinds after that',()=>{
+  const totals={capital_letters:1,full_stops:5,list_commas:0,apostrophes:3,speech:0};
+  for(const year of [1,2]){
+    for(const counts of [totals,{},null]) assert.deepEqual(shortCheck(year,counts).rows.map(r=>[r.key,r.count]),[['capital_letters',null],['full_stops',null]]);
+    const m=buildMission(full,{...details,year,draft:fullDraft});
+    const html=challenge({tasks:m.tasks,skill:m.tasks.length-1,state:fresh(),btn:()=>''});
+    assert.doesNotMatch(html.replace(/<[^>]*>/g,''),/\d|Not available|None found|numbers/);
+    assert.doesNotMatch(narration(m,m.tasks.length-1).lines.join(' '),/\d|unavailable/i);
+  }
+  assert.deepEqual(shortCheck(4,totals).rows.map(r=>[r.key,r.count]),[['full_stops',5],['apostrophes',3]]);
+  const none={capital_letters:0,full_stops:0,list_commas:0,apostrophes:0,speech:0};
+  assert.deepEqual(shortCheck(4,none),{rows:[],prompt:'We found nothing to fix. Read your writing aloud once to be sure.'});
+  for(const unknown of [{},null,{...none,apostrophes:null}]) assert.deepEqual(shortCheck(4,unknown),{rows:[],prompt:'Read your writing aloud. Check capitals and full stops with a partner.'});
+});
+
+test('a recount works from the choice on the first screen to a restored backup',()=>{
+  const m=buildMission(full,{...details,year:1,genre:'recount',draft:fullDraft});
+  assert.equal(m.genre,'Year 1 · Something that happened');
+  assert.equal(buildMission(full,{...details,year:4,genre:'recount',draft:fullDraft}).genre,'Year 4 · Recount');
+  const page={id:'0'.repeat(36),year:1,genre:'recount',date:1,team:[['spark',1],['fox',1]]};
+  assert.ok(validInfo(page));
+  assert.ok(!validInfo({...page,genre:'diary'}));
+});
+
+test('Years 1 and 2 say it, then write it',()=>{
+  const btn=(action,label)=>`<button data-do="${action}">${label}</button>`;
+  const own=year=>{const m=buildMission(full,{...details,year,draft:fullDraft});return challenge({tasks:m.tasks,skill:0,ownTurn:true,state:fresh(),pet:{id:'fox',name:'Ember'},btn,year})};
+  for(const year of [1,2]){
+    assert.match(own(year),/<h2[^>]*>Say it, then write it<\/h2>/);
+    assert.match(own(year),/I said it and wrote it/);
+  }
+  assert.match(own(3),/I tried it in my book/);
+  assert.doesNotMatch(own(3),/Say it, then write it/);
+  const m=buildMission(full,{...details,draft:fullDraft});
+  assert.match(taskTabs(m.tasks,0,fresh()),/Power-up<br>/);
 });
 
 test('spelling words must appear in the writing, pass service limits and keep the target off screen',()=>{
@@ -95,7 +176,7 @@ test('spelling words must appear in the writing, pass service limits and keep th
 });
 
 test('a synonym check gets the one sentence only and no unsupported success',()=>{
-  const task=buildMission(data,details).tasks[1];
+  const task=buildMission(data,details).tasks.find(t=>t.kind==='word');
   const request=checkRequest(task,'enjoyed',1,3);
   assert.deepEqual(request,{yearLevel:3,synonymCheck:{word:'had',attempt:'enjoyed',sentence:task.line}});
   assert.deepEqual(judgement(task,{verdict:'yes'}),{ok:true});
@@ -149,11 +230,20 @@ test('V5 storage allowlists character points and settings, isolated from sample 
   assert.equal(teamOnly(raw),null);
 });
 
-test('the public entry offers Year 1–6, three text types and photos without a sample or automatic submission',()=>{
+test('the public entry offers Year 1–6, text types to suit the year and photos without a sample or automatic submission',()=>{
   const html=welcome();
   assert.equal((yearPage(0,false).match(/name="year"/g)||[]).length,6);
   assert.doesNotMatch(html,/name="year"/);
   assert.equal((html.match(/name="genre"/g)||[]).length,3);
+  assert.deepEqual(genreChoices(4),[['narrative','Narrative'],['persuasive','Persuasive'],['report','Informative']]);
+  for(const year of [1,2]){
+    assert.deepEqual(genreChoices(year),[['recount','Something that happened'],['narrative','A story'],['persuasive','My opinion'],['report','Facts']]);
+    const young=welcome({year});
+    assert.equal((young.match(/name="genre"/g)||[]).length,4);
+    for(const [,label] of genreChoices(year)) assert.ok(young.includes(label));
+  }
+  assert.equal((welcome({year:4}).match(/name="genre"/g)||[]).length,3);
+  assert.equal(genres.recount,'Recount');
   assert.match(html,/Take a photo/);
   assert.match(html,/capture="environment"/);
   assert.match(html,/Choose a photo or PDF/);
@@ -179,16 +269,15 @@ test('spelling and synonyms show a blank Check field for every independent word,
     wordBoost:{challenge:['tiny','crept','slowly'].map(word=>({word,sentence:'A tiny fox crept slowly.'})),swaps:[{from:'tiny',to:['small','miniature']}]}};
   for(const year of [1,2,3,4,5,6]){
     const m=buildMission(response,{...details,year,draft});
-    for(const kind of ['spelling','word']){
-      const section=m.tasks.filter(t=>t.kind===kind);
-      const html=challenge({tasks:m.tasks,skill:m.tasks.indexOf(section[0]),state:fresh(),btn:()=>''});
-      const number=kind==='word'?(year===1?1:3):year<=2?3:5;
+    const short=buildMission({...response,spellingWords:spellingWords.slice(0,2)},{...details,year,draft});
+    for(const [mission,kind,number] of [[m,'spelling',3],...(year>=3?[[short,'word',1]]:[])]){
+      const section=mission.tasks.filter(t=>t.kind===kind);
+      const html=challenge({tasks:mission.tasks,skill:mission.tasks.indexOf(section[0]),state:fresh(),btn:()=>''});
       assert.equal(section.length,number);
-      assert.equal((html.match(/<input /g)||[]).length,year===1&&kind==='word'?0:number);
-      assert.equal((html.match(/>Check<\/button>/g)||[]).length,year===1&&kind==='word'?0:number);
+      assert.equal((html.match(/<input /g)||[]).length,number);
+      assert.equal((html.match(/>Check<\/button>/g)||[]).length,number);
       assert.doesNotMatch(html,/friend|garden|small|miniature|little|type="radio"|<option|<datalist|\bvalue=/i);
-      if(year>1||kind==='spelling')assert.match(html,/autocorrect="off".*spellcheck="false"/);
-      if(year===1&&kind==='word')assert.match(html,/Say another word/);
+      assert.match(html,/autocorrect="off".*spellcheck="false"/);
     }
     const activityKeys=['checked',...m.tasks.map(t=>t.key)];
     const state=fresh();
@@ -200,17 +289,16 @@ test('spelling and synonyms show a blank Check field for every independent word,
   }
 });
 
-test('the punctuation hunt keeps year-specific counts separate, including zero and missing counts',()=>{
-  for(let year=1;year<=6;year++){
+test('the short check shows only the kinds with something to find, and never invents a count',()=>{
+  for(let year=3;year<=6;year++){
     const m=buildMission({...data,errorTotals:{capital_letters:0,full_stops:2,list_commas:1,apostrophes:null,speech:'3'}},{...details,year});
     const task=m.tasks.at(-1);
     assert.equal(task.kind,'review');
-    assert.deepEqual(task.checks.map(c=>c.count),[0,2,1,null,null].slice(0,Math.min(year+1,5)));
+    assert.deepEqual(task.checks.map(c=>[c.key,c.count]),[['full_stops',2],['list_commas',1]]);
     const html=challenge({tasks:m.tasks,skill:m.tasks.length-1,state:fresh(),btn:()=>''});
-    assert.match(html,/None found/);
     assert.match(html,/2 to check/);
     assert.doesNotMatch(html,/<input|<option|type="radio"/);
-    if(year>=3)assert.match(html,/Not available/);
+    assert.doesNotMatch(html,/Not available|None found/);
     assert.equal(narration(m,m.tasks.length-1).lines.length,task.checks.length+1);
   }
 });
@@ -225,9 +313,9 @@ test('the classroom API need not name a strength to supply a valid activity',()=
 test('long clipped sentences keep spelling and synonym words in short windows',()=>{
   const draft='We went '+('up and over '.repeat(33))+'the hill with our dogg by the sunny wooden gate.';
   const m=buildMission({...data,spellingStatus:'words',spellingWords:[{wrote:'dogg',correct:'dog',sentence:draft.slice(0,200)}],
-    wordBoost:{swaps:[{from:'sunny',to:['bright']}]},powerUps:[]},{...details,draft});
-  assert.equal(m.tasks[0].word,'sunny');
-  assert.equal(m.tasks[1].word,'dogg');
+    wordBoost:{challenge:[{word:'sunny',sentence:draft}]},powerUps:[]},{...details,draft});
+  assert.equal(m.tasks[0].word,'dogg');
+  assert.equal(m.tasks[1].word,'sunny');
   for(const task of m.tasks.slice(0,2)){
     assert.ok(task.line.includes(task.word));
     assert.ok(task.line.length<200);
@@ -265,13 +353,12 @@ test('praise shows its own evidence, independent of the first practice sentence'
   assert.equal(mission('Your story is clear.').strengths[0].focus,'');
   assert.equal(mission('You wrote “Next morning”.').strengths[0].focus,'');
 });
-test('both books show up to three distinct strengths without mixed headlines or next steps',()=>{
+test('both books show distinct strengths, ideas first, without mixed headlines or next steps',()=>{
   for(const year of [1,3,4,6]){
     const criteria=['cohesion','text_structure','audience','ideas'].map((key,i)=>({key,status:'strength',strength:'You did '+i+'.',nextStep:'Change this.'}));
     const m=buildMission({...data,criteria:[criteria[0],...criteria],headline:'Try another ending.'},{...details,year});
-    assert.equal(m.strengths.length,3);
-    assert.deepEqual(m.strengths.map(v=>v.message),['You did 0.','You did 1.','You did 2.']);
-    assert.equal(m.strengths[0].label,year<4?'Joining ideas':'Linking ideas');
+    assert.deepEqual(m.strengths.map(v=>v.message),['You did 3.','You did 0.','You did 1.'].slice(0,year<=2?1:3));
+    if(year>2) assert.equal(m.strengths[1].label,year<4?'Joining ideas':'Linking ideas');
     assert.deepEqual(buildMission({...data,criteria:[],headline:'Try another ending.'},{...details,year}).strengths,[]);
     for(const ownTurn of [true,false]){
       const html=challenge({tasks:m.tasks,skill:0,ownTurn,state:fresh(),pet:{name:'Echo'},btn:()=>''});

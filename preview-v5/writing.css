@@ -55,6 +55,7 @@
 .choices legend{font-weight:750;line-height:1.3;margin:0 0 8px;padding:0}
 .choices>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .genre>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+.genre>div:has(label:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .choices label{position:relative;cursor:pointer;touch-action:manipulation}
 .choices input{position:absolute;z-index:1;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 .choices span{
@@ -62,7 +63,7 @@
   min-height:50px;color:#4a2d68;font-size:1.14rem;font-weight:750;
   background:#fff;transition:color .16s,background .16s,border-color .16s;
 }
-.genre span{font-size:.955rem}
+.genre span{font-size:.955rem;line-height:1.25;padding:4px 8px;text-align:center}
 .choices label:hover span{border-color:#8152b6;background:#f8f4ff}
 .choices input:checked+span{background:#57337c;color:white;border-color:#3f205d;box-shadow:inset 0 -3px #381d536b}
 .choices input:focus-visible+span{outline:3px solid #1461ca;outline-offset:3px}
@@ -185,10 +186,6 @@
 .checklist li{background:#fff6e0;border:1px solid #f2dba5;border-radius:14px;padding:12px 14px}
 .checklist li>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .checklist li>div span{font-size:.9rem;font-weight:700;color:#694215;background:#ffe5a0;border-radius:16px;padding:3px 10px;white-space:nowrap}
-.checklist .checked{background:#f1faf6;border-color:#c2e7d8}
-.checklist .checked span{background:#dbf2e8;color:#105b49}
-.checklist .uncertain{background:#f7f4fc;border-color:#e5dff1}
-.checklist .uncertain span{color:#5c3c79;background:#ede3fc}
 .checklist p{margin-top:6px;font-size:.96rem}
 .estimate{color:#675875;font-size:.91rem}
 @media(min-width:891px){

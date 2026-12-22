@@ -27,7 +27,7 @@ const MIME = {
 };
 
 const MOCK_TRANSCRIPT =
-  "On the weekend I went to the beach with my famly.\nThe waves were huge and I got dumped!\nAfter that we had fish and chips.";
+  "On the weekend I went to the beach with my famly. We packed there bags and walked to the sand.\nThe waves were huge and I got dumped!\nAfter that we had fish and chips.";
 
 const crit = (key, label, sub, status, strength, nextStep, powerUp = null) => ({ key, label, sub, status, strength, nextStep, powerUp });
 
@@ -64,6 +64,9 @@ const MOCK_PAYLOAD = {
       },
       nowYou: "Add when and where to your line.",
     },
+  ],
+  // Kept in reserve for a second power-up or a misread line.
+  morePowerUps: [
     {
       area: "sentence_structure",
       areaLabel: "Sentence structure",
@@ -79,6 +82,16 @@ const MOCK_PAYLOAD = {
         example: "When the bell rang, we sprinted to the oval.",
       },
       nowYou: "Start your line with While or When.",
+    },
+    {
+      area: "ideas",
+      areaLabel: "Ideas",
+      skill: "Show the feeling",
+      why: "Your reader wants to know how the wave felt.",
+      yourLine: "The waves were huge and I got dumped!",
+      rule: "Say what your body did, so the reader can work out the feeling.",
+      example: { before: "I was scared.", after: "My knees shook and I held on to the rail." },
+      nowYou: "Add what your body did when the wave hit.",
     },
   ],
   errorTotals: { spelling: 1, punctuation: 0, capital_letters: 0, full_stops: 1, list_commas: 0, apostrophes: 0, speech: 0 },
