@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handleFeedback, dropCrossedOut, sentenceWith, moveFitsTask, clippedFromSentence, quoteFromTranscript, isFragmentTask, findRunOns, defineBookTerms, shortenLine, linesOverlap, windowAround, madeUpAfter, powerUpProblemsEach, clampPitchYear } from "../api/feedback.js";
+import { copiesLine, handleFeedback, dropCrossedOut, sentenceWith, moveFitsTask, clippedFromSentence, quoteFromTranscript, isFragmentTask, findRunOns, defineBookTerms, shortenLine, linesOverlap, windowAround, madeUpAfter, powerUpProblemsEach, clampPitchYear } from "../api/feedback.js";
 import { getYearGuide, readingLevel } from "../api/_curriculum.js";
 import { movesPrompt } from "../api/_criteria.js";
 import { levelUpRequest, usedComparison } from "../js/feedback-visuals.js";
@@ -1878,4 +1878,19 @@ test("no word job in Years 1 and 2; from Year 3 one challenge word, only when it
   assert.deepEqual(await words(["park", "Sunny", "fun"]), [{ word: "Sunny", sentence: "The sunny park was fun." }], "used three times");
   assert.deepEqual(await words(["park", "got"]), [{ word: "got", sentence: "We got wet." }], "a tired word counts even once");
   assert.deepEqual(await words(["park", "pond"]), [], "two uses of an ordinary word are fine");
+});
+
+test("an example with the same shape but its own topic is kept; a reworked copy of the child's line is not", () => {
+  // Real drops from the test runs: only the small joining words matched.
+  for (const [line, example] of [
+    ["A pet will be good for our class.", "A garden will be good for our school."],
+    ["We can play with it and it is fun.", "We can sing together and it is fun."],
+  ]) assert.equal(copiesLine(example, line), false, example);
+  for (const [line, example] of [
+    ["The dog ran.", "the dog, ran!"],
+    ["The dog ran.", "The dog ran across the park."],
+    ["I saw a big dog.", "I saw a huge dog."],
+    ["We went to the beach and swam.", "We went to the beach and we swam."],
+    ["It was the best day.", "It was the best day of all."],
+  ]) assert.equal(copiesLine(example, line), true, example);
 });

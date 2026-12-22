@@ -132,11 +132,12 @@ function punctuation(task,complete,btn){
 // What a finished mission can still offer: one extra idea, never two.
 export const nextExtra=(mission,state)=>state.finished&&!state.power2&&
   (mission.tasks.find(t=>t.optional)||mission.more[0])||null;
-export const extraLine='Want another power-up? Your mission is done, so this one is up to you.';
+const extraWords=['Want another power-up?','Your mission is done, so this one is up to you.'];
+export const extraLine=extraWords.join(' ');
 export function extraOffer(mission,state,btn){
   const idea=nextExtra(mission,state);
   if(!idea) return '';
-  const [question,rest]=extraLine.split(/(?<=\?) /);
+  const [question,rest]=extraWords;
   return `<section class="extra" data-read="offer"><h3>${question}</h3><p>${rest}</p>
     <p><b>Next idea</b> · ${text(idea.name)}</p>${btn('extra','Show me · +'+BONUS*XP+' XP','secondary')}</section>`;
 }

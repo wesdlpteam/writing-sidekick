@@ -358,14 +358,17 @@ export function isFragmentTask(moveKey, ...texts) {
 
 const wordRun = (value) => ` ${wordsOf(value).join(" ")} `;
 const containsRun = (haystack, needle) => needle.trim() !== "" && wordRun(haystack).includes(wordRun(needle));
-function copiesLine(example, yourLine) {
+export function copiesLine(example, yourLine) {
   const lineWords = wordsOf(yourLine);
   const words = wordsOf(example);
   if (!lineWords.length || !words.length) return false;
   if (containsRun(example, yourLine) || containsRun(yourLine, example)) return true;
-  const lineSet = new Set(lineWords);
-  const overlap = words.filter((w) => lineSet.has(w)).length;
-  return overlap / Math.max(lineSet.size, words.length) >= 0.75;
+  const share = (theirs, ours) => ours.filter((w) => theirs.includes(w)).length / Math.max(new Set(theirs).size, ours.length);
+  if (share(lineWords, words) < 0.75) return false;
+  // "A garden will be good for our school" has the shape of "A pet will be good for our class"
+  // but its own topic. Only the words that carry the topic can make it a copy.
+  const [theirs, ours] = [lineWords, words].map((list) => list.filter((w) => !TOPIC_STOP.has(w)));
+  return !theirs.length || !ours.length || share(theirs, ours) >= 0.5;
 }
 
 // A long quoted line is shown short: past 25 words, its first 18 and an ellipsis. The checks that
@@ -409,7 +412,7 @@ export function windowAround(sentence, word) {
 // The word-power "after" is a made-up sentence on another topic that shows a ladder word in use.
 // It is dropped when it is the child's sentence (or sits inside their writing), shares their
 // topic words, or uses none of the ladder words.
-const TOPIC_STOP = new Set("the and was were for you but are not had has his her she him its our out all any can one two who how why too got get put let met set say said that this with have from they them then than there their what when which would could should about into over very just your like also been some more most much only other such after before while still even a an in on at of to is it as be by he we me my up so do if or no".split(" "));
+const TOPIC_STOP = new Set("the and was were for you but are not had has his her she him its our out all any can one two who how why too got get put let met set say said that this with have from they them then than there their what when which will would could should about into over very just your like also been some more most much only other such after before while still even a an in on at of to is it as be by he we me my up so do if or no".split(" "));
 const topicWords = (value) => wordsOf(value).filter((w) => w.length >= 3 && !TOPIC_STOP.has(w));
 export function madeUpAfter(after, { before, ladder, transcript }) {
   const sentence = text(after);

@@ -65,7 +65,7 @@ export function changedWords(before,after){
 // Keep a whole-word window around the actual target. Very long run-ons
 // must not send the whole draft to check just one word.
 export function wordContext(source,word){
-  const sentence=source.split(/(?<=[.!?])\s+/).find(line=>phraseIndex(line,word)>=0);
+  const sentence=source.replace(/([.!?])\s+/g,'$1\0').split('\0').find(line=>phraseIndex(line,word)>=0);
   if(!sentence) return '';
   if(sentence.length<=180) return sentence;
   const index=phraseIndex(sentence,word);
