@@ -62,15 +62,18 @@ test('the budget holds money for jobs in flight and remembers earlier runs',t=>{
   assert.ok(!later.claim());
 });
 test('the comparison page never says which version is which, and hides the spare',()=>{
-  const idea=skill=>({skill,nowYou:'Do '+skill,yourLine:'A <b>line</b>'});
-  const old={payload:{criteria:[{key:'ideas',status:'strength',strength:'Lively'}],powerUps:[idea('One'),idea('Two')],spellingWords:[{wrote:'wen'}]}};
-  const now={payload:{criteria:[],powerUps:[idea('Three')],morePowerUps:[idea('Four'),idea('Five')],spellingWords:[]}};
-  const samples=[{name:'year1-x',transcript:'My writing',yearLevel:1,genre:'recount'},{name:'year2-y',transcript:'More',yearLevel:2,genre:'report'}];
+  const idea=skill=>({skill,nowYou:'Do '+skill,yourLine:'I <b>ran</b>'});
+  const praise=[{key:'ideas',status:'steady',strength:'Lively start'},{key:'vocabulary',status:'strength',strength:'Strong words'}];
+  const old={payload:{criteria:praise,powerUps:[idea('One'),idea('Two')],spellingWords:[{wrote:'wen'}]}};
+  const now={payload:{criteria:praise,powerUps:[idea('Three')],morePowerUps:[idea('Four'),idea('Five')],spellingWords:[]}};
+  const samples=[{name:'year1-x',transcript:'I <b>ran</b> wen we hid.',yearLevel:1,genre:'recount'},{name:'year2-y',transcript:'I <b>ran</b> wen we hid.',yearLevel:2,genre:'report'}];
   const {html,key}=comparePage(samples.map(sample=>({sample,old,now})));
   assert.match(html,/If the student wants more/);
   assert.match(html,/Four/);
-  assert.doesNotMatch(html,/Five|<b>line/);
+  assert.doesNotMatch(html,/Five|<b>ran/);
   assert.doesNotMatch(html.replace(/<style>[\s\S]*?<\/style>/,''),/\b(old|new|before|after)\b/i);
+  assert.match(html,/Lively start/,'praise for a steady area is praise the student sees');
+  assert.doesNotMatch(html,/Strong words|Nothing shown/,'Years 1 and 2 hear one good thing');
   assert.deepEqual(Object.keys(key),['year1-x','year2-y']);
   assert.deepEqual(comparePage(samples.map(sample=>({sample,old,now}))).key,key,'the order is stable');
 });

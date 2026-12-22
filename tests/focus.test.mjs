@@ -28,10 +28,10 @@ test('ideas that clash with one before them give way, and the next good ones mov
 });
 test('missing full stops need a pattern, not one slip',()=>{
   const text='We ran. It rained. We hid. It stopped.';
-  assert.equal(sentenceNeed(text,{full_stops:1}),null);
-  assert.deepEqual(sentenceNeed(text,{full_stops:2}),{kind:'endings',count:2});
-  assert.equal(sentenceNeed(text.repeat(5),{full_stops:2}),null);
-  assert.equal(sentenceNeed(text,{full_stops:null}),null);
+  assert.equal(sentenceNeed(text,1),null);
+  assert.deepEqual(sentenceNeed(text,2),{kind:'endings',count:2});
+  assert.equal(sentenceNeed(text.repeat(5),2),null);
+  assert.equal(sentenceNeed(text,null),null);
 });
 test('a long chained sentence is a need even before the editing check is back',()=>{
   const chained='We went to the beach and we swam in the big waves and then we had fish and chips but a seagull took mine so I cried and Dad got me some more and then we went home.';
@@ -41,4 +41,11 @@ test('a long chained sentence is a need even before the editing check is back',(
 test('a fourth idea that stretches a strength is not lost to the limit of three',()=>{
   const list=[p('sentence_structure'),p('cohesion'),p('vocabulary'),p('ideas')];
   assert.deepEqual(order(list,{strengths:new Set(['ideas'])}),['sentence_structure','ideas','cohesion']);
+});
+test('a child missing full stops is never asked to join sentences first',()=>{
+  const need={kind:'endings',count:2};
+  assert.deepEqual(order([p('sentence_structure','sentence_combining'),p('ideas')],{need}),['ideas','sentence_structure']);
+  const joining={area:'sentence_structure',move:null,skill:'Join your ideas',nowYou:'Combine these sentences using and.'};
+  assert.deepEqual(order([joining,p('ideas')],{need}),['ideas','sentence_structure'],'even when the move has no name');
+  assert.deepEqual(order([joining,p('ideas')]),['sentence_structure','ideas'],'joining is fine for everyone else');
 });

@@ -110,3 +110,18 @@ test('curly apostrophes in the right spelling are folded to straight', () => {
   const r = pickSpellingWords([{ quote: 'dosn’t', correction: 'doesn’t', start: 2 }], 'It dosn’t work.', { yearLevel: 3, totalSpelling: 1 });
   assert.equal(r.words[0].correct, "doesn't");
 });
+
+test('the card shows the sentence the mistake is in, not the first one with that word', () => {
+  const page = 'I went past the park. We past a bus.';
+  const [word] = pick([ev(page, 'past', 'passed', 2)], page).words;
+  assert.equal(word.sentence, 'We past a bus.');
+  const same = 'We went past as the bus past us.';
+  assert.equal(pick([ev(same, 'past', 'passed', 2)], same).words[0].sentence, '…as the bus past us.', 'the right use earlier in the sentence is left out');
+});
+
+test('a very long sentence is cut around the mistake', () => {
+  const page = 'We ran and ran '.repeat(20) + 'past the shop and we past a bus ' + 'and then we ran '.repeat(20).trim() + '.';
+  const { sentence } = pick([ev(page, 'past', 'passed', 2)], page).words[0];
+  assert.ok(sentence.length <= 200, `${sentence.length}`);
+  assert.match(sentence, /^…the shop and we past a bus .*…$/);
+});

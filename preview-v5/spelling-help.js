@@ -42,14 +42,17 @@ export function mistake(attempt,target){
 }
 
 const wordsIn=line=>line.toLowerCase().split(/[^a-z']+/);
-// No two of these share a word, so one is always safe to show.
-const plainHints=['Have a closer look and try again.','Say it slowly, then change one letter.'];
-export function spellingHint(attempt,target){
-  const t=fold(target);
+// No two of these share a word. A mission has three spelling words at most, so
+// one of the four is always safe to show.
+const plainHints=['Have a closer look and try again.','Say it slowly, then change one letter.',
+  'Not quite. Check each sound.','Nearly there.'];
+// `others` are the answers to the other cards, which a hint must not give away.
+export function spellingHint(attempt,target,others=[]){
+  const t=fold(target),secret=new Set([t,...others.map(fold)]);
   const hints={
     ending(){
-      const [a,b]=endings[endingOf(t)].filter(word=>word!==t);
-      return `The start is right. The ending is spelt like the ending in ${a} and ${b}.`;
+      const like=endings[endingOf(t)].filter(word=>!secret.has(word)).slice(0,2);
+      return like.length?`The start is right. The ending is spelt like the ending in ${like.join(' and ')}.`:'';
     },
     doubled:()=>t.length>fold(attempt).length?'Nearly. One letter needs to be there twice.':
       'Nearly. One letter is there twice, but it only needs to be there once.',
@@ -60,7 +63,7 @@ export function spellingHint(attempt,target){
       'Say the word slowly. Which sound comes first?'
   };
   // A hint can use the very word the student is spelling, such as "right".
-  return [hints[mistake(attempt,target)](),...plainHints].find(line=>!wordsIn(line).includes(t));
+  return [hints[mistake(attempt,target)](),...plainHints].find(line=>line&&!wordsIn(line).some(word=>secret.has(word)));
 }
 
 const meanings={
@@ -90,7 +93,7 @@ export function trickyPart(wrote,target){
 
 // One card's steps: try it, see it, hide it, write it from memory. Pure, so the
 // whole path can be tested without a browser.
-export function nextSpellingStep(row,{type,attempt='',target='',meaningText}){
+export function nextSpellingStep(row,{type,attempt='',target='',others=[],meaningText}){
   const answering=row.step==='try'||row.step==='write';
   if(type==='stuck'&&answering) return {...row,step:'show',value:'',note:''};
   if(type==='hide'&&row.step==='show') return {...row,step:'write',value:'',note:''};
@@ -101,6 +104,6 @@ export function nextSpellingStep(row,{type,attempt='',target='',meaningText}){
   if(sameWord(attempt,target)) return {...next,step:'done'};
   if(row.step==='write') return {...next,step:'show',note:'Not quite. Look once more, then hide it and try again.'};
   if(next.tries>1) return {...next,step:'show'};
-  return {...next,note:meaningText===undefined?spellingHint(attempt,target):
+  return {...next,note:meaningText===undefined?spellingHint(attempt,target,others):
     meaningText?`Read your sentence again. You need the word that means: ${meaningText}.`:'Another word sounds like this one. Which one fits your sentence?'};
 }

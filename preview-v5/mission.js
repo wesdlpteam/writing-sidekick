@@ -134,11 +134,15 @@ export function buildMission(data,{draft,year,genre}){
         sameWord(target,match.word)||
         spellings.has(match.word.toLowerCase())||![undefined,'sounds','sound_alike'].includes(entry.kind)) continue;
       spellings.add(match.word.toLowerCase());
-      // The classroom service may withhold a sentence that gives away the spelling.
-      if(phraseIndex(match.line,target)>=0) match.line='';
       tasks.push({...match,key:'spell'+spellings.size,kind:'spelling',name:'Check spelling',
         accepted:[target],...(entry.kind==='sound_alike'?{soundAlike:true,meaning:meaningOf(target)}:{})});
       if(spellings.size===QUICK_JOBS) break;
+    }
+    // No card shows its own answer, or the answer to another card.
+    const spelling=tasks.filter(t=>t.kind==='spelling'),shows=line=>spelling.some(t=>phraseIndex(line,t.accepted[0])>=0);
+    for(const t of spelling){
+      if(shows(t.line)) t.line='';
+      if(t.meaning&&shows(t.meaning)) t.meaning='';
     }
   }
   // One synonym from Year 3, and only when spelling leaves room for it. It is

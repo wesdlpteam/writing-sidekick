@@ -50,11 +50,24 @@ function atSentenceStart(transcript, at) {
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function sentenceFor(transcript, wrote) {
-  const re = new RegExp(`(^|[^\\p{L}\\p{N}'])${escapeRe(wrote)}(?![\\p{L}\\p{N}'])`, "iu");
-  const parts = transcript.split(/\n+|(?<=[.!?])\s+/);
-  const hit = parts.find((s) => re.test(s));
-  return hit ? hit.trim().slice(0, 200) : "";
+// The sentence around this very mistake. The same word can be right earlier in the writing, and
+// the card marks the first copy it finds, so the line starts after any earlier one.
+const SENTENCE_MOST = 200, EACH_SIDE = 68;
+function sentenceFor(transcript, wrote, start) {
+  const re = new RegExp(`(?<![\\p{L}\\p{N}'])${escapeRe(wrote)}(?![\\p{L}\\p{N}'])`, "giu");
+  const places = [...transcript.matchAll(re)].map((m) => m.index);
+  if (!places.length) return "";
+  const at = places.includes(start) ? start : places[0];
+  const sentences = (s) => s.split(/\n+|(?<=[.!?])\s+/);
+  let before = sentences(transcript.slice(0, at)).pop().trimStart();
+  let after = sentences(transcript.slice(at + wrote.length))[0].trimEnd();
+  const earlier = [...before.matchAll(re)].pop();
+  if (earlier) before = `…${before.slice(earlier.index + earlier[0].length).trimStart()}`;
+  if (before.length + wrote.length + after.length > SENTENCE_MOST) {
+    if (before.length > EACH_SIDE) before = `…${before.slice(-EACH_SIDE).replace(/^\S*\s*/, "")}`;
+    if (after.length > EACH_SIDE) after = `${after.slice(0, EACH_SIDE).replace(/\s*\S*$/, "")}…`;
+  }
+  return before + transcript.slice(at, at + wrote.length) + after;
 }
 
 export function pickSpellingWords(evidence, transcript, { yearLevel, totalSpelling } = {}) {
@@ -85,10 +98,10 @@ export function pickSpellingWords(evidence, transcript, { yearLevel, totalSpelli
   const words = [...found.values()]
     .sort((a, b) => b.count - a.count || later(a) - later(b) || a.correct.length - b.correct.length || a.start - b.start)
     .slice(0, MOST_WORDS)
-    .map(({ wrote, correct }) => ({
+    .map(({ wrote, correct, start }) => ({
       wrote,
       correct,
-      sentence: sentenceFor(transcript, wrote),
+      sentence: sentenceFor(transcript, wrote, start),
       kind: isSoundAlike(wrote, correct) ? "sound_alike" : "sounds",
       tricky: differingPart(apostrophes(wrote), correct).target,
     }));

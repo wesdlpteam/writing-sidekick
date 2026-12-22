@@ -64,6 +64,17 @@ test('a stray capital in the middle of a sentence is not copied into the fixed o
   assert.equal(fixedWord('Famly','family','Mum said, “'),'Family');
 });
 
+test('a hint never shows a word another card is asking for',()=>{
+  assert.equal(spellingHint('jumpt','jumped',['played']),'The start is right. The ending is spelt like the ending in wanted.');
+  assert.ok(!wordsIn(spellingHint('jumpt','jumped',['played','wanted'])).some(w=>['played','wanted','jumped'].includes(w)));
+  for(const others of [['look','slowly'],['closer','then'],['nearly','not']]){
+    const hint=spellingHint('zz','sound',others);
+    assert.ok(hint&&!wordsIn(hint).some(w=>['sound',...others].includes(w)),hint);
+  }
+  const next=nextSpellingStep(start,{type:'check',attempt:'jumpt',target:'jumped',others:['played']});
+  assert.doesNotMatch(next.note,/played/);
+});
+
 const start={step:'try',tries:0,value:'',note:''};
 const check=(attempt,target='family',more={})=>({type:'check',attempt,target,...more});
 const run=(...events)=>events.reduce(nextSpellingStep,start);

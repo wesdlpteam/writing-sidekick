@@ -30,9 +30,8 @@ export function findRunOns(transcript) {
 // sentences. One slip is an editing job, not a writing job.
 const ENDINGS_MIN = 2;
 const ENDINGS_SHARE = 0.2;
-export function sentenceNeed(transcript, totals) {
+export function sentenceNeed(transcript, missing) {
   if (findRunOns(transcript).length) return { kind: "run_on" };
-  const missing = totals?.full_stops;
   if (!Number.isInteger(missing) || missing < ENDINGS_MIN) return null;
   const ended = (String(transcript || "").match(/[.!?]+/g) || []).length;
   return missing / (ended + missing) >= ENDINGS_SHARE ? { kind: "endings", count: missing } : null;
@@ -40,6 +39,7 @@ export function sentenceNeed(transcript, totals) {
 
 // A job that makes sentences longer is no help to a child who is not ending them yet.
 const LONGER = new Set(["sentence_combining", "sentence_expansion"]);
+const makesLonger = (p) => LONGER.has(p.move?.key) || /\b(?:combin|join|expand)/i.test(`${p.skill || ""} ${p.nowYou || ""}`);
 const MOST_IDEAS = 3;
 // `clash(a, b)` says two ideas cannot both be offered (the same area, or the same words). The one
 // that comes later gives way, after the ordering, so a needed repair is never the one lost.
@@ -51,7 +51,8 @@ export function orderNextSteps(powerUps, { need = null, strengths = new Set(), c
     return at < 0 ? null : rest.splice(at, 1)[0];
   };
   const repair = need && (take((p) => p.move?.key === "run_on_fix")
-    || take((p) => p.area === "sentence_structure" && !LONGER.has(p.move?.key)));
+    || take((p) => p.area === "sentence_structure" && !makesLonger(p))
+    || take((p) => !makesLonger(p)));
   const first = repair || rest.shift();
   // After a job on a weaker area, the next idea builds on something the child already does well.
   const stretch = strengths.has(first.area) ? null : take((p) => strengths.has(p.area) && !clash(first, p));

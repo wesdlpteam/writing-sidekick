@@ -71,7 +71,7 @@ export function changesIn(quote, correction) {
   const pairs = lcsPairs(qPos.map((i) => q[i].toLowerCase()), cPos.map((i) => c[i].toLowerCase()));
   const qMatched = new Map(pairs);
   const cToQ = new Map(pairs.map(([a, b]) => [b, a]));
-  const spelling = new Set(), capital = new Set(), punctuation = new Set(), endMarks = new Set(), types = new Map(), speechCapital = new Set();
+  const spelling = new Set(), capital = new Set(), punctuation = new Set(), endMarks = new Set(), newEnds = new Set(), types = new Map(), speechCapital = new Set();
   qPos.forEach((pos, k) => { if (!qMatched.has(k)) spelling.add(pos); });
   // An added letter belongs to the word it lands in: anchor it on a kept letter of that same word.
   const cWord = (k) => c.slice(0, cPos[k]).split(" ").length;
@@ -114,6 +114,8 @@ export function changesIn(quote, correction) {
       punctuation.add(key);
       // An end-mark place: the full stops, question marks and exclamation marks there differ.
       if (was.replace(/[^.!?]/g, "") !== now.replace(/[^.!?]/g, "")) endMarks.add(key);
+      // A doubled or wrong end mark still ends the sentence. Only a place with none is missing one.
+      if (!/[.!?]/.test(was) && /[.!?]/.test(now)) newEnds.add(key);
       // One type per place, first match wins.
       const differs = (re) => was.replace(re, "") !== now.replace(re, "");
       const speechy = /["“”]/.test(q + c);
@@ -123,15 +125,16 @@ export function changesIn(quote, correction) {
       else if (differs(/[^,]/g)) types.set(key, speechy ? "speech" : "list_commas");
     }
   }
-  return { spelling, capital, punctuation, endMarks, types, speechCapital };
+  return { spelling, capital, punctuation, endMarks, newEnds, types, speechCapital };
 }
 
 export function inspectEditing(audit, transcript, { yearLevel } = {}) {
   // A word nobody could read makes every count a guess. The words that were read can still be practised.
   const unread = /\[unclear\]/i.test(transcript);
-  if (audit?.complete !== true || !Array.isArray(audit.errors)) return { totals: unavailableTotals(), misspelt: null, issues: ["incomplete audit"], retryable: !unread, spelling: [] };
+  if (audit?.complete !== true || !Array.isArray(audit.errors)) return { totals: unavailableTotals(), misspelt: null, missingStops: null, issues: ["incomplete audit"], retryable: !unread, spelling: [] };
   const found = { spelling: new Set(), punctuation: new Set(), capital_letters: new Set() };
   const typed = { full_stops: new Set(), list_commas: new Set(), apostrophes: new Set(), speech: new Set() };
+  const missing = new Set();
   const spellingEvidence = [];
   const unverified = { spelling: 0, punctuation: 0, capital_letters: 0 };
   const invalid = new Set();
@@ -195,6 +198,7 @@ export function inspectEditing(audit, transcript, { yearLevel } = {}) {
       const [gap, side] = place.split("|");
       const spot = `${Number(gap) < 0 ? letterBefore(start - 1) : start + Number(gap)}|${side}`;
       found.punctuation.add(spot);
+      if (change.newEnds.has(place)) missing.add(spot);
       if (change.types.has(place)) typed[change.types.get(place)].add(spot);
     }
   }
@@ -204,8 +208,8 @@ export function inspectEditing(audit, transcript, { yearLevel } = {}) {
   }
   // Full stops are a part of punctuation, so they are unknown whenever punctuation is.
   for (const key of Object.keys(typed)) totals[key] = totals.punctuation === null ? null : typed[key].size;
-  if (unread) return { totals: unavailableTotals(), misspelt: totals.spelling || null, issues: [...issues, "unresolved reading"], retryable: false, spelling: spellingEvidence };
-  return { totals, misspelt: totals.spelling, issues, retryable: false, spelling: spellingEvidence };
+  if (unread) return { totals: unavailableTotals(), misspelt: totals.spelling || null, missingStops: null, issues: [...issues, "unresolved reading"], retryable: false, spelling: spellingEvidence };
+  return { totals, misspelt: totals.spelling, missingStops: totals.punctuation === null ? null : missing.size, issues, retryable: false, spelling: spellingEvidence };
 }
 
 export const editingTotals = (audit, transcript, opts) => inspectEditing(audit, transcript, opts).totals;

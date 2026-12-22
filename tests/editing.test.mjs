@@ -341,3 +341,11 @@ test('a speech mark in the transcript alone is enough to skip the capital below 
 test('spelling evidence is returned with offsets', () => {
   assert.deepEqual(inspectEditing({complete:true, errors:[entry('famly','family')]}, 'My famly is big').spelling, [{ quote: 'famly', correction: 'family', start: 3 }]);
 });
+
+test('only an ending that is not there counts as a missing full stop', () => {
+  const missing=(page,...errors)=>inspectEditing({complete:true,errors},page).missingStops;
+  assert.equal(missing('I ran.. We hid.. The dog ran fast.',entry('ran..','ran.','punctuation'),entry('hid..','hid.','punctuation')),0,'a doubled full stop is still an ending');
+  assert.equal(missing('Did we win. We ran',entry('win.','win?','punctuation'),entry('ran','ran.','punctuation')),1);
+  assert.equal(missing('We ran, we hid.',entry('ran, we','ran. We','punctuation')),1);
+  assert.equal(missing('We ran',entry('gone','gone.','punctuation')),null,'unknown when punctuation is unknown');
+});

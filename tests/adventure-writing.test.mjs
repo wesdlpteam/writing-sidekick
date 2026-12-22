@@ -380,3 +380,11 @@ test('both books show distinct strengths, ideas first, without mixed headlines o
     }
   }
 });
+
+test('a spelling card never shows the answer to another card',()=>{
+  const draft='My frend is at school. I like my skool. There dog is big.';
+  const m=buildMission({...data,powerUps:[],spellingStatus:'words',spellingWords:[
+    {wrote:'frend',correct:'friend',sentence:'My frend is at school.',kind:'sounds'},
+    {wrote:'skool',correct:'school',sentence:'I like my skool.',kind:'sounds'}]},{draft,year:3,genre:'narrative'});
+  assert.deepEqual(m.tasks.filter(t=>t.kind==='spelling').map(t=>[t.word,t.line]),[['frend',''],['skool','I like my skool.']]);
+});

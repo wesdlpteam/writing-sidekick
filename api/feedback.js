@@ -516,9 +516,10 @@ function validateFeedback(data, { areas, yearLevel, pitchYear = yearLevel, genre
 
   const knownKeys = new Set(criteria.map((c) => c.key));
   const ideas = [];
+  const lineless = []; // the model quoted something the child never wrote
   const fullLines = new Map(); // the full quote behind each idea, for the overlap check
   for (const p of Array.isArray(data.power_ups) ? data.power_ups : []) {
-    if (!p || typeof p !== "object" || !studentText(p.skill) || !studentText(p.why)) continue;
+    if (!p || typeof p !== "object" || !studentText(p.skill) || !studentText(p.why) || !studentText(p.now_you)) continue;
     // Spelling is editing, never a power-up.
     if (p.area === "spelling") continue;
     const area = knownKeys.has(p.area) ? p.area : "";
@@ -549,8 +550,10 @@ function validateFeedback(data, { areas, yearLevel, pitchYear = yearLevel, genre
       nowYou,
     };
     fullLines.set(idea, fullLine);
-    ideas.push(idea);
+    (text(p.your_line) && !fullLine ? lineless : ideas).push(idea);
   }
+  // Good advice without a real line to work on waits behind the ideas that have one.
+  ideas.push(...lineless);
   // The first is the child's writing job; the others wait in case they want one more. Each works on
   // its own area and its own words.
   const strengths = new Set(criteria.filter((c) => c.status === "strength").map((c) => c.key));
@@ -896,7 +899,7 @@ async function feedbackForTranscript({ transcript, yearLevel, pitchYear = yearLe
   // The audit started beside the draft, so it is usually back by now. If it is late the review goes
   // ahead without the count, and the count still puts the ideas in order at the end.
   const early = extractJson(await within(auditPending, AUDIT_GRACE_MS))?.editing;
-  const sentenceFocus = sentenceNeed(transcript, inspectEditing(early, transcript, { yearLevel }).totals)?.kind === "endings" ? ENDINGS_FOCUS : "";
+  const sentenceFocus = sentenceNeed(transcript, inspectEditing(early, transcript, { yearLevel }).missingStops)?.kind === "endings" ? ENDINGS_FOCUS : "";
   // As with the draft, everything up to the closing instruction is shared by the class; the notes
   // about this child's sentences move from the top to just before that closing instruction.
   const reviewModel = env.OPENAI_REVIEW_MODEL || DEFAULT_FEEDBACK_MODEL;
@@ -967,7 +970,7 @@ Ensure every repaired model still follows the SOURCE-BASED STRATEGY RULES: prese
   }
   const audit = extractJson(await auditPending)?.editing;
   const editing = inspectEditing(audit, transcript, { yearLevel });
-  const need = sentenceNeed(transcript, editing.totals);
+  const need = sentenceNeed(transcript, editing.missingStops);
   const payload = validateFeedback(reviewed, { areas, yearLevel, pitchYear, genre: kind, transcript, need });
   if (!payload) {
     console.warn(`[feedback] reviewed feedback failed validation after ${Date.now() - started}ms`);

@@ -509,7 +509,7 @@ test("a power-up example that is really the child's line rewritten is dropped; a
     power_ups: [
       { ...GOOD_PAYLOAD.power_ups[0], your_line: "My famly came becos it was fun." },
       { ...GOOD_PAYLOAD.power_ups[1], your_line: "The dog ran fast.", example_before: "The dog ran fast!", example_after: "The dog zoomed across the grass." },
-      { area: "ideas", skill: "Add a twist", why: "Because.", your_line: "It was a sunny day.", example_before: "The sky was blue.", example_after: "It was a sunny day, until the storm rolled in." },
+      { area: "ideas", skill: "Add a twist", why: "Because.", your_line: "It was a sunny day.", example_before: "The sky was blue.", example_after: "It was a sunny day, until the storm rolled in.", now_you: "Add a twist." },
     ],
   };
   const r = await feedbackFor(fixture);
@@ -767,8 +767,7 @@ test("power-ups: unknown area kept unlinked, junk dropped, capped at three, none
   assert.equal(r.payload.morePowerUps.length, 2);
   assert.equal(r.payload.powerUps[0].area, "");
   assert.equal(r.payload.powerUps[0].areaLabel, "");
-  assert.equal(r.payload.morePowerUps[1].skill, "Third");
-  assert.equal(r.payload.morePowerUps[1].nowYou, "");
+  assert.equal(r.payload.morePowerUps[1].skill, "Fourth", "an idea with no instruction gives the child nothing to do");
   assert.equal(r.payload.criteria.find((c) => c.key === "ideas").powerUp, null);
   assert.equal(r.payload.criteria.find((c) => c.key === "sentence_structure").powerUp, null);
 
@@ -1893,4 +1892,14 @@ test("an example with the same shape but its own topic is kept; a reworked copy 
     ["We went to the beach and swam.", "We went to the beach and we swam."],
     ["It was the best day.", "It was the best day of all."],
   ]) assert.equal(copiesLine(example, line), true, example);
+});
+
+test("an idea with no instruction, or an invented quote, never pushes out one the child can do", async () => {
+  const good = { ...GOOD_PAYLOAD.power_ups[0], your_line: "The dog ran fast.", now_you: "Say where the dog ran." };
+  const empty = { ...good, skill: "Same line again", now_you: "" };
+  const first = await feedbackFor({ ...GOOD_PAYLOAD, power_ups: [empty, good] });
+  assert.equal(first.payload.powerUps[0].nowYou, "Say where the dog ran.");
+  const invented = { ...good, skill: "Add a twist", your_line: "The elephant danced all night.", now_you: "Add a twist." };
+  const second = await feedbackFor({ ...GOOD_PAYLOAD, power_ups: [invented, good] });
+  assert.equal(second.payload.powerUps[0].yourLine, "The dog ran fast.");
 });

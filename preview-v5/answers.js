@@ -144,6 +144,7 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     stopReading();
     row.value=input.value.trim();
     if(task.kind==='spelling') return spell(card,task,{type:'check',attempt:row.value,target:task.accepted[0],
+      others:mission().tasks.filter(t=>t.kind==='spelling'&&t!==task).map(t=>t.accepted[0]),
       ...(task.soundAlike?{meaningText:task.meaning}:{})});
     if(!row.value){
       row.note='Type a different word first.';
