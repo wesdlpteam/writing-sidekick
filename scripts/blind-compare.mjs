@@ -12,13 +12,16 @@ const text=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;
 const swapped=name=>createHash('sha256').update(name).digest()[0]%2===1;
 
 const job=t=>`<li><b>${text(t.name)}</b>${t.line?`<br><q>${text(t.line)}</q>`:''}<br>${text(t.prompt)}</li>`;
-function version(label,{payload},build,{transcript,yearLevel,genre}){
-  const mission=build(payload,{draft:transcript,year:yearLevel,genre});
-  const tasks=kind=>(mission?.tasks||[]).filter(t=>t.kind===kind);
+function version(label,{payload},build,{name,transcript,yearLevel,genre}){
+  const show=kind=>build(payload,{draft:transcript,year:yearLevel,genre:kind});
+  // The old app has no recount button. A student there picks story, and sees the same cards.
+  const mission=show(genre)||show('narrative');
+  if(!mission) throw Error(`The app shows no feedback for ${name}, so the comparison would not be fair.`);
+  const tasks=kind=>mission.tasks.filter(t=>t.kind===kind);
   const words=kind=>`<p>${tasks(kind).map(t=>text(t.word)).join(', ')||'None'}</p>`;
-  const extra=mission?.more?.[0];
+  const extra=mission.more?.[0];
   return `<section><h3>Version ${label}</h3>
-    <h4>What went well</h4><ul>${(mission?.strengths||[]).map(s=>`<li>${text(s.message)}</li>`).join('')||'<li>Nothing shown</li>'}</ul>
+    <h4>What went well</h4><ul>${mission.strengths.map(s=>`<li>${text(s.message)}</li>`).join('')||'<li>Nothing shown</li>'}</ul>
     <h4>Writing jobs</h4><ol>${tasks('power').map(job).join('')||'<li>None</li>'}</ol>
     ${extra?`<h4>If the student wants more</h4><ul>${job(extra)}</ul>`:''}
     <h4>Spelling words to fix</h4>${words('spelling')}

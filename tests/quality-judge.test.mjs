@@ -77,3 +77,12 @@ test('the comparison page never says which version is which, and hides the spare
   assert.deepEqual(Object.keys(key),['year1-x','year2-y']);
   assert.deepEqual(comparePage(samples.map(sample=>({sample,old,now}))).key,key,'the order is stable');
 });
+
+test('a piece the old app had no button for is still compared fairly, and a blank piece stops the page',()=>{
+  const mission={strengths:[{message:'Clear order'}],tasks:[{kind:'power',name:'Stop each thought',line:'',prompt:'Add a stop.'}]};
+  const noRecount=(payload,{genre})=>genre==='recount'?null:mission;
+  const rows=[{old:{payload:{}},now:{payload:{}},sample:{name:'year1-r',transcript:'We ran.',yearLevel:1,genre:'recount'}}];
+  const {html}=comparePage(rows,{oldBuild:noRecount,newBuild:()=>mission});
+  assert.equal(html.match(/Clear order/g).length,2,'both versions show their feedback');
+  assert.throws(()=>comparePage(rows,{oldBuild:()=>null,newBuild:()=>mission}),/year1-r/);
+});
