@@ -43,7 +43,7 @@ export function createIntake(feedback){
       </section>`).join('');
     return `<p class="guidance">${editCopy}</p>${entries}
       <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
-      <p class="guidance">Leave out names and contact details. OpenAI will check your writing and your answers to word and spelling activities.</p>
+      <p class="guidance">Leave out names and contact details. OpenAI will check your writing and any synonym you type.</p>
       ${button('feedback','Send for feedback','primary')}
       ${button('back','Back to photos','link')}`;
   }

@@ -1,5 +1,5 @@
 import {createIntake} from './intake.js';
-import {genreChoices,checkRequest,judgement,validSpelling,validSynonym} from './mission.js';
+import {genreChoices,checkRequest,judgement,validSynonym} from './mission.js';
 import {MISSION,XP} from './progress.js';
 import {PageError} from './pages.js';
 
@@ -117,11 +117,10 @@ export function writingSession(main,ready,discard){
       if(!session&&!intake.active()&&configured()) main.querySelector('#'+id).click();
     },
     review(){if(session) intake.review(session.draft,session.mission.genre)},
-    async check(task,attempt,tries,signal){
-      if(task.kind==='spelling'&&!validSpelling(attempt)) return {invalid:true,message:'Type just one word using letters.'};
-      if(task.kind==='word'&&!validSynonym(attempt)) return {invalid:true,message:'Try one or two words using letters.'};
-      if(task.kind==='word'&&attempt.toLowerCase()===task.word.toLowerCase()) return {message:'That’s the same word. Think of a different word with the same meaning.'};
-      const result=await feedback(checkRequest(task,attempt,tries,session.mission.year),signal);
+    async check(task,attempt,signal){
+      if(!validSynonym(attempt)) return {invalid:true,message:'Try one or two words using letters.'};
+      if(attempt.toLowerCase()===task.word.toLowerCase()) return {message:'That’s the same word. Think of a different word with the same meaning.'};
+      const result=await feedback(checkRequest(task,attempt,session.mission.year),signal);
       return judgement(task,result);
     }
   };

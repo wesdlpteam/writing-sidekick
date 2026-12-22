@@ -72,6 +72,10 @@ export function progressText(tasks){
   return 'You '+(items.length?items.join(', ')+' and ':'')+last+'.';
 }
 
+// The word sounds right, so the student needs its meaning and not its sounds.
+export const meaningLine=task=>task.meaning?`You need the word that means: ${task.meaning}.`:
+  'Another word sounds like this one. Which one fits your sentence?';
+
 function wordCard(task,index,state){
   const spelling=task.kind==='spelling';
   const label=spelling?'You wrote':'A synonym for';
@@ -79,6 +83,7 @@ function wordCard(task,index,state){
   return `<article class="word-card" data-index="${index}">
     <h3><label for="${id}" data-read="question">${label} <strong>${text(task.word)}</strong></label></h3>
     ${task.line?`<p class="word-line" data-read="original">${wordInLine(task.line,task.word)}</p>`:''}
+    ${task.soundAlike?`<p class="meaning" data-read="meaning">${text(meaningLine(task))}</p>`:''}
     <form class="answers" autocomplete="off"${state[task.key]?' hidden':''}>
       <input id="${id}" type="text" maxlength="${spelling?30:40}" placeholder="${spelling?'Type a new spelling':'Type your word'}"
         aria-describedby="word-guide result-${task.key}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">

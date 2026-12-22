@@ -21,14 +21,14 @@
       <li>A photo of the handwritten page or pages, cleaned up on the iPad so the page reads white and the ink dark.</li>
       <li>The typed copy of the writing, after the student has checked and fixed it.</li>
       <li>The year level and the kind of writing the student chose.</li>
-      <li>The words a student types in the spelling and synonym activities.</li>
+      <li>Any synonym a student types. Spelling tries are checked on the iPad and are not sent.</li>
     </ul>
     <p>There are no accounts, no names are asked for, and students are reminded to cover their name before taking the photo. The app has no database apart from the anonymous trial survey (see "How long it is kept"), and no analytics. The two-book version uses local browser storage for year, preferences, characters, progress and any pages students choose to keep.</p>
 
     <h2>Where it goes</h2>
     <ul>
       <li>The photo is sent to OpenAI's API to be turned into typed text.</li>
-      <li>The checked writing is sent to OpenAI's API for feedback. Obvious phone numbers, email addresses and street addresses are blanked out first. The words typed in the spelling and synonym activities are sent for checking too.</li>
+      <li>The checked writing is sent to OpenAI's API for feedback. Obvious phone numbers, email addresses and street addresses are blanked out first. Synonyms a student types are sent for checking. Spelling tries are checked on the iPad.</li>
       <li>The Listen buttons read feedback aloud using the iPad's own built-in voice. The words stay on the iPad and are not sent anywhere.</li>
       <li>These requests pass through a small server function hosted on Vercel. It holds the OpenAI key, forwards the request and returns the answer. It keeps no copy of the writing or photos.</li>
     </ul>

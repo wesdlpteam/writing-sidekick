@@ -1,12 +1,7 @@
+import {meaningLine} from './lesson.js';
+
 // Only fixed instructions have a recording. Personal text never becomes a URL.
-const responseClips=new Map([
-  'Check it with a friend.',
-  'Ask a partner to check the part without a tick.',
-  'Say the word slowly. Which sound comes first?',
-  'Keep the ticked letters. What belongs in the gap?',
-  'Keep the ticked letters. Check the rest.',
-  'Say the word slowly. Which spelling could you change?'
-].map((line,index)=>[line,'letters-'+(index+1)]));
+const responseClips=new Map([['Say the word slowly. Which sound comes first?','letters-3']]);
 const sentence=value=>{
   const s=(value||'').trim().replace(/[“”]/g,'"').replace(/[’]/g,"'");
   return s && !/[.!?]["']?$/.test(s)?s+'.':s;
@@ -52,8 +47,9 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,r
   if(task.kind==='word') return recording(null,['original',task.line],
     ['question','Can you find another word for "'+task.word+'"?'],['cue','Say the line with your word. Does it still mean the same thing?']);
   if(task.kind==='spelling'){
-    const letters=Array.from(task.word.toUpperCase()).join(', ');
-    return recording(null,['original','Look at this spelling. '+letters+'.'],['cue','Say each sound as you type the word.']);
+    // Hearing the word lets a student spell it. The page still keeps it back.
+    return recording(null,['original','The word is '+task.accepted[0]],...(task.soundAlike?[['meaning',meaningLine(task)]]:[]),
+      ['cue','Say it slowly, then type it.']);
   }
   return recording(null,['prompt',task.prompt]);
 }

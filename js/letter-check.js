@@ -29,7 +29,7 @@ export function letterCheck(attempt, target) {
   return cells;
 }
 
-export function showLetterCheck(container, attempt, target, year=3, meaning=false, tries=1) {
+export function showLetterCheck(container, attempt, target) {
   const cells=letterCheck(attempt,target);
   const row=document.createElement("span");
   row.className="letter-check";
@@ -42,10 +42,4 @@ export function showLetterCheck(container, attempt, target, year=3, meaning=fals
     row.append(unit);
   }
   container.prepend(row);
-  if(cells.every(c=>c.ok)) return "";
-  if(meaning) return "Which word fits what you mean?";
-  if(tries>=3) return year===1?"Check it with a friend.":"Ask a partner to check the part without a tick.";
-  if(!cells.some(c=>c.ok)) return year===1?"Say the first sound.":"Say the word slowly. Which sound comes first?";
-  if(cells.some(c=>c.gap)) return year===1?"What goes in the gap?":"Keep the ticked letters. What belongs in the gap?";
-  return year===1?"Check the letters without ticks.":tries===1?"Keep the ticked letters. Check the rest.":"Say the word slowly. Which spelling could you change?";
 }

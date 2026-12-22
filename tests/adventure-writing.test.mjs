@@ -4,7 +4,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {shortenLine,windowAround} from '../api/feedback.js';
 import {teamOnly,load,save} from '../preview-v5/storage.js';
-import {buildMission,changedWords,checkRequest,genreChoices,genres,judgement,shortCheck,validSpelling,validSynonym} from '../preview-v5/mission.js';
+import {buildMission,changedWords,checkRequest,genreChoices,genres,judgement,shortCheck,validSynonym} from '../preview-v5/mission.js';
+import {validSpelling} from '../preview-v5/spelling-help.js';
 import {pageReading,collectDraft,addPages,readPages} from '../preview-v5/pages.js';
 import {fresh,claimActivity} from '../preview-v5/progress.js';
 import {challenge,taskTabs,wordInLine} from '../preview-v5/lesson.js';
@@ -163,14 +164,13 @@ test('spelling words must appear in the writing, pass service limits and keep th
   ]},{...details,draft:'At the beech.'});
   const task=m.tasks[0];
   assert.equal(task.kind,'spelling');
-  assert.deepEqual(checkRequest(task,'bech',8,3),{yearLevel:3,spellingCheck:{
-    wrote:'beech',correct:'beach',sentence:'At the beech.',kind:'sounds',attempt:'bech',tryNumber:3}});
+  assert.throws(()=>checkRequest(task,'bech',3),'a spelling try never leaves the device');
   const html=challenge({tasks:m.tasks,skill:0,ownTurn:false,state:fresh(),pet:{},btn:()=>''});
   assert.doesNotMatch(html,/beach/i);
-  assert.doesNotMatch(narration(m,0).lines.join(' '),/beach/i);
-  assert.deepEqual(judgement(task,{verdict:'right'}),{ok:true});
-  assert.ok(!judgement(task,{verdict:'try_again'}).ok);
-  assert.throws(()=>judgement(task,{verdict:'yes'}));
+  // The word is spoken so the student can spell it. Only the page keeps it back.
+  assert.equal(narration(m,0).id,null);
+  assert.equal(narration(m,0).lines.join(' '),'The word is beach. Say it slowly, then type it.');
+  assert.throws(()=>judgement(task,{verdict:'right'}));
   assert.equal(validSpelling('isn’t'),true);
   assert.equal(validSpelling('a b'),false);
   assert.equal(validSpelling('a'.repeat(31)),false);
@@ -178,14 +178,23 @@ test('spelling words must appear in the writing, pass service limits and keep th
   assert.equal(validSynonym('big 22'),false);
 });
 
+test('a sound-alike opens with its meaning, on the page and aloud',()=>{
+  const draft='We packed there bags.';
+  const m=buildMission({...data,spellingStatus:'words',spellingWords:[{wrote:'there',correct:'their',sentence:draft,kind:'sound_alike'}]},{...details,draft});
+  const html=challenge({tasks:m.tasks,skill:0,state:fresh(),btn:()=>''});
+  assert.match(html,/You need the word that means: belonging to them\./);
+  assert.doesNotMatch(html,/their/i);
+  assert.equal(narration(m,0).lines.join(' '),'The word is their. You need the word that means: belonging to them. Say it slowly, then type it.');
+});
+
 test('a synonym check gets the one sentence only and no unsupported success',()=>{
   const task=buildMission(data,details).tasks.find(t=>t.kind==='word');
-  const request=checkRequest(task,'enjoyed',1,3);
+  const request=checkRequest(task,'enjoyed',3);
   assert.deepEqual(request,{yearLevel:3,synonymCheck:{word:'had',attempt:'enjoyed',sentence:task.line}});
   assert.deepEqual(judgement(task,{verdict:'yes'}),{ok:true});
   assert.doesNotMatch(judgement(task,{verdict:'close',note:'Type enjoyed.'}).message,/enjoyed/);
   assert.throws(()=>judgement(task,null));
-  assert.throws(()=>checkRequest({kind:'review'},'ok',1,1));
+  assert.throws(()=>checkRequest({kind:'review'},'ok',1));
 });
 
 test('transcript review retains exact edits and rejects unclear words',()=>{

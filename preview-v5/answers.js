@@ -1,39 +1,64 @@
 import {showLetterCheck} from '../js/letter-check.js';
 import {phraseIndex} from './lesson.js';
 import {XP} from './progress.js';
+import {fixedWord,nextSpellingStep,trickyPart,validSpelling} from './spelling-help.js';
 
-// Keep answers only for this open piece. Each card has its own request,
-// attempt count and feedback so changing sections never gives away a word.
+const solved=row=>!!row.correct||row.step==='done';
+
+// Keep answers only for this open piece. Each card has its own steps and
+// feedback so changing sections never gives away a word.
 export function createAnswers(main,{mission,select,check,passed,stopReading}){
   const entries=new Map(),pending=new Map();
   function entry(task){
-    if(!entries.has(task.key)) entries.set(task.key,{value:'',tries:0});
+    if(!entries.has(task.key)) entries.set(task.key,task.kind==='spelling'?{step:'try',tries:0,value:'',note:''}:{value:''});
     return entries.get(task.key);
+  }
+  function line(tag,content,className=''){
+    const element=document.createElement(tag);
+    element.className=className;
+    element.append(content);
+    return element;
+  }
+  // The word is on the page only while the student studies it.
+  function showWord(response,row,task){
+    const target=task.accepted[0],[start,end]=trickyPart(task.word,target);
+    const word=line('p',target.slice(0,start),'show-word');
+    word.append(line('mark',target.slice(start,end)),target.slice(end));
+    const hide=line('button','Hide it and write it','primary');
+    hide.type='button';
+    hide.dataset.spell='hide';
+    response.append(line('p',row.note||'Here it is. Look at the marked part and say the word.'),word,hide);
   }
   function renderCard(card,task){
     const row=entry(task);
     const form=card.querySelector('form'),input=form.querySelector('input');
     const response=card.querySelector('.word-result');
     response.replaceChildren();
-    response.classList.remove('success');
+    response.classList.toggle('success',solved(row));
+    card.dataset.step=row.step||'';
+    card.toggleAttribute('data-done',solved(row));
     input.value=row.value;
-    form.hidden=!!row.correct;
-    if(row.correct){
-      response.classList.add('success');
+    form.hidden=solved(row)||row.step==='show';
+    // The hint repeats the meaning, so show it once.
+    const hinted=row.step==='try'&&!!row.tries&&!!row.note&&validSpelling(row.value);
+    card.querySelector('.meaning')?.toggleAttribute('hidden',hinted&&!!task.meaning);
+    if(solved(row)){
       const changed=document.createElement('p');
-      // Only the student's own successful suggestion is inserted.
+      // Only a word the student has already written is inserted.
       const word=document.createElement('mark');
-      word.textContent=row.value;
+      word.textContent=task.kind==='spelling'?fixedWord(task.word,task.accepted[0]):row.value;
       const at=phraseIndex(task.line,task.word);
       if(at<0) changed.append(word);
       else changed.append(task.line.slice(0,at),word,task.line.slice(at+task.word.length));
       response.append(changed);
-      if(task.kind==='spelling') showLetterCheck(response,row.value,task.accepted[0]);
-      response.append('✓ +'+task.points*XP+' XP · '+(task.kind==='word'?'Read both sentences. Which do you prefer?':'Read your spelling aloud.'));
-    }else if(row.showLetters){
-      row.note=showLetterCheck(response,row.value,task.accepted[0],mission().year,task.meaning,row.tries);
+      response.append('✓ +'+task.points*XP+' XP · '+(task.kind==='word'?'Read both sentences. Which do you prefer?':'You wrote it. Now fix it in your book.'));
+    }else if(row.step==='show') showWord(response,row,task);
+    else if(row.step==='write') response.textContent=row.note||'Now write it from memory, then tap Check.';
+    else if(row.note){
+      // Ticks are about letters. A sound-alike needs its meaning instead.
+      if(hinted&&!task.soundAlike) showLetterCheck(response,row.value,task.accepted[0]);
       response.append(row.note);
-    }else if(row.note) response.textContent=row.note;
+    }
   }
   function cancel(){
     for(const [request,form] of pending){
@@ -54,16 +79,44 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     select(index);
     return {card,task:mission().tasks[index]};
   }
+  const working=card=>document.activeElement===document.body||card.contains(document.activeElement);
+  function finish(card,task){
+    const next=main.querySelector('.next-answer'),waiting=main.querySelector('.word-card:not([data-done])');
+    next.hidden=!!waiting;
+    if(working(card)){
+      (waiting?.querySelector('form:not([hidden]) input:not([readonly]),[data-spell]')||next.querySelector('button')).focus({preventScroll:true});
+    }
+    passed(task.key);
+  }
+  // A tap on iPad does not move the focus, so a tapped button says so itself.
+  function spell(card,task,event,here=working(card)){
+    const before=entry(task),row=nextSpellingStep(before,event);
+    if(row===before) return;
+    entries.set(task.key,row);
+    renderCard(card,task);
+    if(row.step==='done') return finish(card,task);
+    if(!here) return;
+    if(row.step==='show') return card.querySelector('[data-spell="hide"]').focus({preventScroll:true});
+    const input=card.querySelector('input');
+    input.focus();
+    input.select();
+  }
   main.addEventListener('focusin',activate);
+  main.addEventListener('click',event=>{
+    const button=event.target.closest('[data-spell]');
+    if(!button) return;
+    const {card,task}=activate(event);
+    stopReading();
+    spell(card,task,{type:button.dataset.spell},true);
+  });
   main.addEventListener('input',event=>{
     const focus=activate(event);
     if(!focus) return;
     stopReading();
     const row=entry(focus.task);
     row.value=event.target.value;
-    row.showLetters=false;
     row.note='';
-    focus.card.querySelector('.word-result').replaceChildren();
+    if(row.step!=='write') focus.card.querySelector('.word-result').replaceChildren();
   });
   main.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -72,12 +125,13 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     const {task,card}=focus,form=event.target;
     const input=form.querySelector('input'),button=form.querySelector('button');
     const row=entry(task);
-    if(row.correct||button.disabled) return;
+    if(solved(row)||button.disabled) return;
     stopReading();
     row.value=input.value.trim();
-    row.showLetters=false;
+    if(task.kind==='spelling') return spell(card,task,{type:'check',attempt:row.value,target:task.accepted[0],
+      ...(task.soundAlike?{meaningText:task.meaning}:{})});
     if(!row.value){
-      row.note=task.kind==='word'?'Type a different word first.':'Type your spelling first.';
+      row.note='Type a different word first.';
       renderCard(card,task);
       input.focus();
       return;
@@ -90,33 +144,23 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     card.querySelector('.word-result').textContent='Checking…';
     let result;
     try{
-      result=await check(task,row.value,row.tries+1,request.signal);
+      result=await check(task,row.value,request.signal);
     }catch{
-      result={invalid:true,message:'Couldn’t check that yet. Try again.'};
+      result={message:'Couldn’t check that yet. Try again.'};
     }finally{
       pending.delete(request);
       input.readOnly=false;
       button.disabled=false;
     }
     if(request.signal.aborted||!card.isConnected) return;
-    if(!result.invalid) row.tries++;
     row.correct=!!result.ok;
     row.note=result.message;
-    row.showLetters=task.kind==='spelling'&&!result.invalid&&!task.meaning;
     renderCard(card,task);
-    if(!row.correct){
-      if(document.activeElement===document.body||card.contains(document.activeElement)){
-        input.focus();
-        input.select();
-      }
-      return;
+    if(row.correct) return finish(card,task);
+    if(working(card)){
+      input.focus();
+      input.select();
     }
-    const next=main.querySelector('.next-answer');
-    next.hidden=!!main.querySelector('.word-card form:not([hidden])');
-    if(document.activeElement===document.body||card.contains(document.activeElement)){
-      (main.querySelector('.word-card form:not([hidden]) input:not([readonly])')||next.querySelector('button')).focus({preventScroll:true});
-    }
-    passed(task.key);
   });
   return {
     cancel,
@@ -126,9 +170,12 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
         renderCard(card,mission().tasks[Number(card.dataset.index)]);
       }
     },
+    // While the word is showing or being written, Listen says the word again.
     reply(task){
       const row=entries.get(task?.key);
-      return row?.correct?(task.kind==='word'?'word':'edit'):row?.note||'';
+      if(!row) return '';
+      if(solved(row)) return task.kind==='word'?'word':'edit';
+      return ['show','write'].includes(row.step)?'':row.note||'';
     }
   };
 }

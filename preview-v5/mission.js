@@ -1,6 +1,7 @@
 import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-visuals.js';
 import {phraseIndex} from './lesson.js';
 import {sharePoints} from './progress.js';
+import {meaningOf,sameWord,validSpelling} from './spelling-help.js';
 
 export const genres={recount:'Recount',narrative:'Narrative',persuasive:'Persuasive',report:'Informative'};
 const youngGenres={recount:'Something that happened',narrative:'A story',persuasive:'My opinion',report:'Facts'};
@@ -49,7 +50,6 @@ function praiseFocus(source,praise){
 }
 const quote=s=>s.replace(/^…|…$/g,'').trim();
 const canonical=s=>s.replace(/[‘’\x60]/g,"'");
-export const validSpelling=s=>s.length<=30&&/^\p{L}[\p{L}'-]*$/u.test(canonical(s));
 export const validSynonym=s=>s.length<=40&&/^\p{L}[\p{L}'-]*(?: \p{L}[\p{L}'-]*){0,2}$/u.test(canonical(s));
 
 export function changedWords(before,after){
@@ -127,13 +127,13 @@ export function buildMission(data,{draft,year,genre}){
     for(const entry of items(lesson.spellingWords)){
       const match=original(entry,'wrote',true), target=tidy(entry.correct);
       if(!match||!validSpelling(target)||!validSpelling(match.word)||
-        canonical(target.toLowerCase())===canonical(match.word.toLowerCase())||
+        sameWord(target,match.word)||
         spellings.has(match.word.toLowerCase())||![undefined,'sounds','sound_alike'].includes(entry.kind)) continue;
       spellings.add(match.word.toLowerCase());
       // The classroom service may withhold a sentence that gives away the spelling.
       if(phraseIndex(match.line,target)>=0) match.line='';
       tasks.push({...match,key:'spell'+spellings.size,kind:'spelling',name:'Check spelling',
-        accepted:[target],meaning:entry.kind==='sound_alike',errorType:entry.kind||'sounds'});
+        accepted:[target],...(entry.kind==='sound_alike'?{soundAlike:true,meaning:meaningOf(target)}:{})});
       if(spellings.size===QUICK_JOBS) break;
     }
   }
@@ -152,19 +152,15 @@ export function buildMission(data,{draft,year,genre}){
     year,strengths,more,tasks:sharePoints(tasks)};
 }
 
-export function checkRequest(task,attempt,tries,yearLevel){
-  const sentence=task.line;
-  attempt=canonical(attempt);
-  if(task.kind==='word') return {yearLevel,synonymCheck:{word:canonical(task.word),sentence,attempt}};
-  if(task.kind==='spelling') return {yearLevel,spellingCheck:{wrote:task.word,correct:task.accepted[0],
-    kind:task.errorType,sentence,attempt,tryNumber:Math.min(3,Math.max(1,tries))}};
+// Only a synonym needs the service. Spelling is checked on the device.
+export function checkRequest(task,attempt,yearLevel){
+  if(task.kind==='word') return {yearLevel,synonymCheck:{word:canonical(task.word),sentence:task.line,attempt:canonical(attempt)}};
   throw Error('This task is not checked online');
 }
 
 export function judgement(task,result){
-  if(task.kind==='word'&&result?.verdict==='yes'||task.kind==='spelling'&&result?.verdict==='right') return {ok:true};
+  if(task.kind==='word'&&result?.verdict==='yes') return {ok:true};
   if(task.kind==='word'&&result?.verdict==='close') return {message:'That’s close. Read your sentence aloud. Does the new word fit?'};
   if(task.kind==='word'&&result?.verdict==='no') return {message:'That changes the meaning. Say your sentence another way and try again.'};
-  if(task.kind==='spelling'&&['same','try_again'].includes(result?.verdict)) return {message:task.meaning?'Read your sentence again. Which meaning fits?':'Say the word slowly. Listen for each sound.'};
   throw Error('Could not check the answer');
 }
