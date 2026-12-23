@@ -4,9 +4,10 @@ import {qualitySamples} from '../tests/fixtures/quality-samples.mjs';
 import {holdouts} from '../tests/fixtures/quality-holdouts.mjs';
 import {section3Samples} from '../tests/fixtures/quality-section3.mjs';
 import {messySamples} from '../tests/fixtures/quality-messy.mjs';
+import {wholeSamples} from '../tests/fixtures/quality-whole.mjs';
 import {HOLD,budget,costOf,firstStepAgrees,secondStretches} from './quality-judge.mjs';
 for (const file of ['.env.local','.env']) { try { process.loadEnvFile(file); } catch {} }
-const suite = {section3:section3Samples,holdouts,messy:messySamples}[process.argv[3]] || null;
+const suite = {section3:section3Samples,holdouts,messy:messySamples,whole:wholeSamples}[process.argv[3]] || null;
 const jobs = suite ? suite.filter(s=>!process.argv[4] || `${s.yearLevel}-${s.level}`.includes(process.argv[4])) : [1,2,3,4,5,6].flatMap(yearLevel=>qualitySamples.map(s=>({...s,yearLevel}))).filter(s=>!process.argv[3] || `${s.yearLevel}-${s.level}`.includes(process.argv[3]));
 const dir = process.argv[2] || `output/quality-eval-${new Date().toISOString().replace(/[:.]/g,'-')}`;
 // Compare review settings without changing production defaults. Timings include
