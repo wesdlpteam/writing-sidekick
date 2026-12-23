@@ -61,7 +61,9 @@ export function taskTabs(tasks,skill,state) {
     const members=tasks.filter(item=>groupOf(item)===id);
     if(!members.length) return '';
     const done=jobsDone(members,state).length;
-    const next=members.find(t=>!state[t.key])||members[0];
+    // With both writing jobs done, the tab moves between them. Word cards share a page.
+    const again=id==='power'?members[(members.indexOf(tasks[skill])+1)%members.length]:members[0];
+    const next=members.find(t=>!state[t.key])||again;
     return `<button data-do="task-${tasks.indexOf(next)}" aria-pressed="${groupOf(tasks[skill])===id}">
       <span class="glyph" aria-hidden="true">${icon}</span>${label}<br><span class="fraction">${done}/${members.length}</span></button>`;
   }).join('');

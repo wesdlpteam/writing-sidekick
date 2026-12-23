@@ -222,3 +222,13 @@ test('Listen names the next idea on the finish screen, in the device voice',()=>
   assert.equal(said.lines[1],'Want another power-up? Your mission is done, so this one is up to you. The next idea is Add a sound.');
   assert.equal(narration(m,0,{completed:true}).id,'complete');
 });
+
+test('the Power-up tab can open either writing job once both are done',()=>{
+  const tasks=[{key:'power1',kind:'power'},{key:'power2',kind:'power'},{key:'edit2',kind:'review'}];
+  const opens=(skill,done)=>taskTabs(tasks,skill,{...fresh(),...done}).match(/data-do="task-(\d)"/)[1];
+  const both={power1:true,power2:true};
+  assert.equal(opens(0,{power1:true}),'1','an unfinished job comes first');
+  assert.equal(opens(2,both),'0');
+  assert.equal(opens(0,both),'1');
+  assert.equal(opens(1,both),'0');
+});

@@ -260,7 +260,7 @@ function render(mode){
   if(view==='shelf') portfolio.counts();
   answers.restore();
   // A new card takes the focus itself, so a keyboard goes on from there.
-  if(!modal.open) focusOn(mode==='task'&&main.querySelector('.lesson .brief h2')||main);
+  if(!modal.open) focusOn(main.querySelector('.lesson .brief h2')||main);
   if(mode==='task' && matchMedia('(max-width:890px)').matches) main.querySelector('.lesson .brief')?.scrollIntoView({block:'start'});
   else window.scrollTo(0,0);
   setStage(mode);
@@ -488,6 +488,7 @@ function dropCard(key){
   note.insertAdjacentHTML('beforeend',btn('putback','Put it back','link'));
   // Tab goes to Put it back, then on to the card.
   focusOn(note);
+  note.scrollIntoView({block:'nearest'});
 }
 
 function act(action){
