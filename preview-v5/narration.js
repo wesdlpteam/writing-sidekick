@@ -9,6 +9,8 @@ const sentence=value=>{
 };
 
 export const readWhole='Read your writing aloud. Which part do you like best?';
+// Nobody can hear a gap, so a new paragraph is said aloud.
+const aloud=example=>example.replaceAll('\n\n',' New paragraph. ');
 const sayIt=['how','Say it, then write it.'];
 // Each phrase points to an existing section of the card. A change of pace
 // never changes which line is active or how far through a sentence we are.
@@ -36,7 +38,7 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
     const original=['original',task.line?'You wrote '+task.line:''];
     if(item.year===1){
       if(ownTurn) return hint?recording(null,['hint',task.hint]):recording(null,['prompt',task.prompt],sayIt);
-      return model?recording(null,original,['before','Another writer wrote '+task.before],['after','Now listen. '+task.after],['why',task.why]):
+      return model?recording(null,original,['before','Another writer wrote '+aloud(task.before)],['after','Now listen. '+aloud(task.after)],['why',task.why]):
         recording(null,original,['hint',task.hint||task.prompt]);
     }
     if(ownTurn) return hint?
@@ -45,8 +47,8 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
         ['prompt',task.prompt],...(item.year===2?[sayIt]:[]),['check',task.check]);
     return recording(null,original,
       ...(model?[
-        ['before','Another writer wrote '+task.before],
-        ['after','Now, hear the difference. '+task.after]
+        ['before','Another writer wrote '+aloud(task.before)],
+        ['after','Now, hear the difference. '+aloud(task.after)]
       ]:[['hint',task.hint||task.prompt]]),['why',task.why]);
   }
   if(task.kind==='word') return recording(null,['original',task.line],

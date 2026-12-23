@@ -10,6 +10,8 @@ const isYoung=year=>year<=2;
 export const genreChoices=year=>Object.entries(isYoung(year)?youngGenres:genres).filter(([id])=>isYoung(year)||id!=='recount');
 const genreName=(year,genre)=>(isYoung(year)?youngGenres:genres)[genre];
 const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
+// A blank line can be the whole point of an example, so new paragraphs are kept.
+const paragraphs=s=>typeof s==='string'?s.split(/\n\s*\n/).map(tidy).filter(Boolean).join('\n\n'):'';
 const items=a=>Array.isArray(a)?a.filter(v=>v&&typeof v==='object'):[];
 // Praise and the first practice activity can refer to different sentences.
 // Only show evidence quoted by the feedback and present in the reviewed draft.
@@ -53,7 +55,7 @@ const canonical=s=>s.replace(/[‘’\x60]/g,"'");
 export const validSynonym=s=>s.length<=40&&/^\p{L}[\p{L}'-]*(?: \p{L}[\p{L}'-]*){0,2}$/u.test(canonical(s));
 
 export function changedWords(before,after){
-  const a=before.split(' '),b=after.split(' ');
+  const a=before.split(/\s+/),b=after.split(/\s+/);
   const clean=v=>v.replace(/[.!,?;:'"“”]+$/g,'').toLowerCase();
   let start=0,end=0;
   while(start<Math.min(a.length,b.length)&&clean(a[start])===clean(b[start])) start++;
@@ -105,9 +107,9 @@ export function buildMission(data,{draft,year,genre}){
     const name=tidy(power.skill),prompt=tidy(power.nowYou),line=tidy(power.yourLine);
     if(!name||!prompt||ideas.some(t=>t.prompt===prompt)) continue;
     if(line&&phraseIndex(source,quote(line))<0) continue;
-    const before=tidy(power.example?.before),after=tidy(power.example?.after);
-    const model=before&&after&&before!==after && phraseIndex(source,before)<0 &&
-      phraseIndex(source,after)<0 && (!line||phraseIndex(after,line)<0);
+    const before=paragraphs(power.example?.before),after=paragraphs(power.example?.after);
+    const model=before&&after&&before!==after && phraseIndex(source,tidy(before))<0 &&
+      phraseIndex(source,tidy(after))<0 && (!line||phraseIndex(tidy(after),line)<0);
     ideas.push({
       kind:'power',name,line,prompt,why:tidy(power.why),
       hint:tidy(power.rule)||tidy(power.move?.rule)||prompt,
