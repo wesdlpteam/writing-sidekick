@@ -51,7 +51,7 @@ export function welcome({genre,year}={}){
     <input hidden type="file" id="camera" capture="environment" accept="image/*">
     <input hidden type="file" id="files" multiple accept="image/*,application/pdf,.pdf">
   </div>
-  <p class="photo-note">Cover your name. Add up to two pages.<br><a href="../privacy.html" target="_blank" rel="noopener">How AI reads your writing</a></p>
+  <p class="photo-note">Cover your name. Add up to four pages.<br><a href="../privacy.html" target="_blank" rel="noopener">How AI reads your writing</a></p>
   <p class="earn"><span aria-hidden="true">★</span><span>Finish your mission to earn up to <strong>${MISSION*XP} XP</strong>.</span></p>`;
 }
 

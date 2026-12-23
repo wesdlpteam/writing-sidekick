@@ -23,6 +23,10 @@
 .page-actions button,.source-row button,.check-parts button{padding-inline:8px}
 .ack{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}
 .ack input{flex:0 0 24px;accent-color:#12665a;height:24px;margin:0}
+/* The question sits apart from the pages above it. */
+.whole{border-top:1px solid var(--edge);padding-top:14px}
+.whole>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.more-writing{display:flex;flex-direction:column;gap:9px}
 .intake-status{padding:13px;border-radius:12px;background:#e6f2ee;color:#125d50;font-weight:700}
 .intake-status.problem{background:#ffece1;color:#8e330f}
 .intake-status:empty{display:none}

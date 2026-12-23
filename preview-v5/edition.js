@@ -20,7 +20,7 @@ export function paginate(pieces){
     }
     chapter.item=item;
     add({kind:'scan',item,sheet:0});
-    if(item.pages.length===2) body.push({kind:'scan',item,sheet:1,index:pages.length-1});
+    for(let sheet=1;sheet<item.pages.length;sheet++) body.push({kind:'scan',item,sheet,index:pages.length-1});
   }
   for(const page of pages.slice(1)) for(const row of page.rows) row.leaf+=pages.length;
   return pages.concat(body);

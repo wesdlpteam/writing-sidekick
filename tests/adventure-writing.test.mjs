@@ -242,7 +242,7 @@ test('transcript review retains exact edits and rejects unclear words',()=>{
 
 test('page limits are atomic and only unread pages are sent on a subsequent pass',async()=>{
   const abort=new AbortController();
-  await assert.rejects(addPages([{},{}],1,abort.signal),/two pages/);
+  await assert.rejects(addPages([{},{}],1,abort.signal),/four pages/);
   const first={image:'image1',copy:'A corrected line.',manual:true};
   const second={image:'image2',manual:true};
   const calls=[];

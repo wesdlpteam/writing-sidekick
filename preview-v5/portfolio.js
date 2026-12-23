@@ -1,4 +1,5 @@
 import {thumbnail} from '../js/scan.js';
+import {limit} from './pages.js';
 import {active,level} from './books.js';
 import {stage,team} from './progress.js';
 
@@ -15,8 +16,9 @@ export function jpeg(url){
   return new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:'image/jpeg'});
 }
 
+export const validPages=count=>Number.isInteger(count)&&count>=1&&count<=limit;
 export async function prepareEntry(info,images){
-  if(images.length<1||images.length>2) throw Error('Missing page');
+  if(!validPages(images.length)) throw Error('Missing page');
   const thumb=jpeg(await thumbnail(images[0],240));
   return {info:{...info,count:images.length,thumb},pages:images.map(jpeg)};
 }

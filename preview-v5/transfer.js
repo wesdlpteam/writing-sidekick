@@ -3,7 +3,7 @@ import {character,fresh,paths} from './progress.js';
 import {roster} from './roster.js';
 import {teamOnly} from './storage.js';
 import {genres} from './mission.js';
-import {jpeg,readPages} from './portfolio.js';
+import {jpeg,readPages,validPages} from './portfolio.js';
 import {thumbnail,MAX_PAGE_CHARS} from '../js/scan.js';
 
 export function fileData(blob){
@@ -45,7 +45,7 @@ export async function inspectBackup(file,existing){
   check(Array.isArray(records)&&records.length<=20000&&books&&junior&&teamOnly(junior));
   const ids=new Set(existing.map(r=>r.id)),items=[];
   for(const record of records){
-    check(validInfo(record)&&Array.isArray(record.lengths)&&[1,2].includes(record.lengths.length));
+    check(validInfo(record)&&Array.isArray(record.lengths)&&validPages(record.lengths.length));
     const {id,date,year,genre,team,lengths}=record;
     const pages=[];
     for(const length of lengths){

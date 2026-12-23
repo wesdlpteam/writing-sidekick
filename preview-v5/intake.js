@@ -2,13 +2,30 @@ import {hearIt,text} from './lesson.js';
 import {hearPage} from './narration.js';
 import {genres,buildMission} from './mission.js';
 import {pitchYearFor} from '../js/feedback-visuals.js';
-import {addPages,readPages,rotatePage,limit,PageError,collectDraft,isUnread,unreadNote} from './pages.js';
+import {addPages,readPages,rotatePage,moveEarlier,limit,PageError,collectDraft,isUnread,unreadNote} from './pages.js';
 
 const button=(key,label,css='secondary',name='')=>
   `<button type="button" class="${css}" data-action="${key}"${name?' aria-label="'+text(name)+'"':''}>${label}</button>`;
 
 const editCopy='Compare these words with your page. Fix any reading mistakes, but keep your original spelling and punctuation.';
-export function editor(pages,skipUnread=false){
+// The feedback can only talk about an ending if it knows it has seen the whole piece.
+const asksWhole=year=>year>=3;
+const wholeQuestion='Is that all of your writing?';
+const wholeAnswers=[['yes','Yes'],['more','There’s more']];
+function wholeChoice(whole,room){
+  return `<fieldset class="choices whole"><legend>${wholeQuestion}</legend>
+      <div>${wholeAnswers.map(([id,label])=>`<label><input type="radio" name="whole" value="${id}"${id===whole?' checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>
+    <div class="more-writing"${whole==='more'?'':' hidden'}><p>${room?'Add your next page, or send this part. ':''}We won’t judge how your writing ends.</p>
+      ${room?button('back','Add another page'):''}</div>`;
+}
+export function beforeSending({year,checked,whole}){
+  if(!checked) return 'Check the words against your page, then tick the box.';
+  return asksWhole(year)&&!whole?wholeQuestion+' Tap Yes or There’s more.':'';
+}
+export const feedbackRequest=({draft,year,pitchYear,genre,whole})=>
+  ({transcript:draft,yearLevel:year,pitchYear,genre,...(asksWhole(year)?{complete:whole==='yes'}:{})});
+
+export function editor(pages,{skipUnread=false,year=1,whole=''}={}){
   const entries=pages.map((page,i)=>`<section class="page-edit">
       <details><summary>View photo ${i+1}</summary><img alt="Page ${i+1}" src="${page.image}"></details>
       <label for="copy-${i}">Words on page ${i+1}</label>
@@ -18,39 +35,42 @@ export function editor(pages,skipUnread=false){
       <div class="unread" tabindex="-1"${isUnread(page.copy)&&!skipUnread?'':' hidden'}><p>${unreadNote}</p>${button('skip','Leave it')}</div>
     </section>`).join('');
   return `<p class="guidance">${editCopy}</p>${entries}
+    ${asksWhole(year)?wholeChoice(whole,pages.length<limit):''}
     <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
     <p class="guidance">Leave out names and contact details. OpenAI will check your writing and any synonym you type.</p>
     ${button('feedback','Send for feedback','primary')}
     ${button('back','Back to photos','link')}`;
 }
 
-export function createIntake(feedback,reader){
-  const dialog=document.querySelector('[data-intake]');
-  const find=selector=>dialog.querySelector(selector);
-  let pages=[],year,genre,step='',ready,cancel,request,checked=false,skipUnread=false,previous;
-  const active=()=>!!step;
-  const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing'};
-
-  function sources(){
-    const cards=pages.map((page,i)=>`<figure class="page-preview">
+export function photos(pages){
+  const cards=pages.map((page,i)=>`<figure class="page-preview">
       <img alt="Page ${i+1}" src="${page.image}">
       <figcaption>Page ${i+1}</figcaption>
       <div class="page-actions">
         ${button('rotate-'+i,'Rotate','secondary','Rotate page '+(i+1))}
+        ${i?button('earlier-'+i,'Move earlier','secondary','Move page '+(i+1)+' earlier'):''}
         ${button('remove-'+i,'Remove','link','Remove page '+(i+1))}
       </div></figure>`).join('');
-    const read=pages.every(page=>page.copy!==undefined);
-    return `${cards?'<div class="page-grid">'+cards+'</div>':''}
-      ${pages.length===limit?button('swap','Swap page order','link'):
-        `<p>${pages.length?'Need a second page?':'Add up to two pages. Cover your name and keep faces out of the photo.'}</p>
+  const unread=pages.filter(page=>page.copy===undefined).length,room=limit-pages.length;
+  return `${cards?'<div class="page-grid">'+cards+'</div>':''}
+      ${!room?'':
+        `<p>${pages.length?'You can add '+room+' more '+(room===1?'page':'pages')+' if you need to.':'Add up to four pages. Cover your name and keep faces out of the photo.'}</p>
         <div class="source-row">${button('camera',pages.length?'Take another photo':'Take a photo')}${button('files','Choose a photo or PDF')}</div>
         <input hidden id="more-camera" type="file" accept="image/*" capture="environment">
         <input hidden id="more-files" type="file" accept="image/*,application/pdf,.pdf" multiple>`}
-      ${!pages.length?'':read?button('resume','Return to my words','primary'):
-        `<p class="guidance">Check that names and faces are covered. With your teacher’s permission, send ${pages.length===1?'this page':'these pages'} to OpenAI to read the words.</p>
-        ${button('read',pages.length===1?'Send and read my page':'Send and read my pages','primary')}`}
+      ${!pages.length?'':!unread?button('resume','Return to my words','primary'):
+        `<p class="guidance">Check that names and faces are covered. With your teacher’s permission, send ${unread===1?'this page':'these pages'} to OpenAI to read the words.</p>
+        ${button('read',unread===1?'Send and read my page':'Send and read my pages','primary')}`}
       ${button('close','Back to my book','link')}`;
-  }
+}
+
+export function createIntake(feedback,reader){
+  const dialog=document.querySelector('[data-intake]');
+  const find=selector=>dialog.querySelector(selector);
+  let pages=[],year,genre,step='',ready,cancel,request,checked=false,whole='',skipUnread=false,previous;
+  const active=()=>!!step;
+  const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing'};
+
   function display(body,focus,subtitle='Year '+year+' · '+genres[genre]){
     reader.stop(dialog);
     dialog.innerHTML=`<div class="heading"><h2 id="intake-title">${titles[step]}</h2>${button('close',request?'Stop':'Close')}</div>
@@ -65,7 +85,7 @@ export function createIntake(feedback,reader){
     (focus&&find(focus)||find('[data-action=close]')).focus({preventScroll:true});
   }
   function draw(focus){
-    display(step==='check'?editor(pages,skipUnread):sources(),focus);
+    display(step==='check'?editor(pages,{skipUnread,year,whole}):photos(pages),focus);
   }
   function status(message,alert=false){
     const el=find('.intake-status');
@@ -85,6 +105,7 @@ export function createIntake(feedback,reader){
     pages=[];
     year=genre=ready=cancel=previous=null;
     checked=skipUnread=false;
+    whole='';
     for(const field of dialog.querySelectorAll('textarea,input[type=file]')) field.value='';
     if(dialog.open) dialog.close();
     dialog.replaceChildren();
@@ -94,10 +115,11 @@ export function createIntake(feedback,reader){
     close();
     onCancel?.();
   }
-  function changeStep(next){
+  function changeStep(next,focus){
     step=next;
     checked=skipUnread=false;
-    draw();
+    whole='';
+    draw(focus);
   }
   function open(files,selection,onReady,onCancel){
     close();
@@ -146,6 +168,10 @@ export function createIntake(feedback,reader){
       return add(files);
     }
     if(el.id==='reviewed') checked=el.checked;
+    if(el.name==='whole'){
+      whole=el.value;
+      find('.more-writing').hidden=whole!=='more';
+    }
     status('');
   });
   dialog.addEventListener('input',event=>{
@@ -178,7 +204,6 @@ export function createIntake(feedback,reader){
     if(cmd==='camera'||cmd==='files') return find('#more-'+cmd).click();
     if(cmd==='back') return changeStep('pages');
     if(cmd==='resume') return changeStep('check');
-    if(cmd==='swap'){pages.reverse();return changeStep('pages')}
     const [op,num]=cmd.split('-'),i=Number(num);
     if(op==='hear'){
       const script=hearPage(pages[i]);
@@ -188,12 +213,18 @@ export function createIntake(feedback,reader){
       pages.splice(i,1);
       return pages.length?changeStep('pages'):cancelIntake();
     }
+    if(op==='earlier'){
+      const to=moveEarlier(pages,i),spot='[data-action='+(to?'earlier-':'rotate-')+to+']';
+      changeStep('pages',spot);
+      return find(spot).closest('figure').scrollIntoView({block:'nearest'});
+    }
     if(op==='rotate') return run('Turning the page…',()=>rotatePage(pages[i]),result=>{
       pages[i]=result;
       changeStep('pages');
     });
     if(cmd==='read'){
-      return run('Reading the pages…',signal=>readPages(pages,year,feedback,signal,status),result=>{
+      const mine=pages;
+      return run('Reading the pages…',signal=>readPages(mine,year,feedback,signal,status,(i,page)=>{mine[i]=page}),result=>{
         pages=result;
         changeStep('check');
       });
@@ -207,10 +238,11 @@ export function createIntake(feedback,reader){
       }
       let draft;
       try{draft=collectDraft(pages,{allowUnclear:skipUnread})}catch(error){return status(error.message,true)}
-      if(!checked) return status('Check the words against your page, then tick the box.',true);
+      const missing=beforeSending({year,checked,whole});
+      if(missing) return status(missing,true);
       const pitchYear=pitchYearFor(pages.map(p=>p.pitch),year);
       return run('Your sidekick is reading your writing. This can take a minute or two.',async signal=>{
-        const data=await feedback({transcript:draft,yearLevel:year,pitchYear,genre},signal);
+        const data=await feedback(feedbackRequest({draft,year,pitchYear,genre,whole}),signal);
         const mission=buildMission(data,{draft,year,genre});
         if(!mission) throw new PageError('We couldn’t find an activity for this piece. Check the words or ask your teacher for help.');
         return {mission,draft,genre,images:pages.map(p=>p.image)};

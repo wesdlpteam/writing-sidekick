@@ -3,6 +3,7 @@ import {backup,inspectBackup,mergeProgress} from './transfer.js';
 import {compile,standalone,reopen,when,caption} from './keepsake.js';
 import {bookPDF} from './book-pdf.js';
 import {genres} from './mission.js';
+import {pagesSaved} from './pages.js';
 import {illustration,getPair} from './books.js';
 import {character} from './progress.js';
 
@@ -68,7 +69,7 @@ export function pageTools({modal,show,main,studio,art,profile,update,reset}){
         <p>${label(piece.info)} · ${caption(piece.info)}</p>
         <p class="notice">${caution}</p>
         <div class="paper-preview">${piece.images.map((src,i)=>`<figure><button data-page-action="inspect" aria-label="Enlarge page ${i+1}"><img alt="Writing page ${i+1}" src="${src}"></button><figcaption>Page ${i+1}</figcaption></figure>`).join('')}</div>
-        <div class="page-buttons">${button('store',piece.images.length===1?'Save this page':'Save both pages','primary')}${button('back','Go back')}</div>`,'wide');
+        <div class="page-buttons">${button('store',piece.images.length===1?'Save this page':'Save these pages','primary')}${button('back','Go back')}</div>`,'wide');
     }
     if(kind==='transfer') return menu();
     display('My writing pages','<p>Opening your book…</p>');
@@ -81,7 +82,7 @@ export function pageTools({modal,show,main,studio,art,profile,update,reset}){
         '<div class="page-index">'+entries.map((r,i)=>{
           const heading=year===r.year?'':'<h3>Year '+r.year+'</h3>';
           year=r.year;
-          return heading+button('view:'+i+':0',`<img src="${url(r.thumb)}" alt=""><strong>${genres[r.genre]}</strong>${when(r.date)}<small>${caption(r)} · ${r.count===1?'1 page':'2 pages'}</small>`,'entry');
+          return heading+button('view:'+i+':0',`<img src="${url(r.thumb)}" alt=""><strong>${genres[r.genre]}</strong>${when(r.date)}<small>${caption(r)} · ${pagesSaved(r.count)}</small>`,'entry');
         }).join('')+'</div>':'<p>After you check your writing, choose “Add to my book” to keep a page here.</p>','wide');
     }catch{if(live(token)) display('My writing pages','<p>'+trouble+'</p>')}
   }
@@ -94,8 +95,8 @@ export function pageTools({modal,show,main,studio,art,profile,update,reset}){
     const smallTeam=r.team.map(([id,n])=>getPair(id)?illustration(getPair(id),n):art(character(id),n)).join('');
     display(label(r),`<div class="page-owner">${smallTeam}<b>${caption(r)}</b></div>
       <div class="page-buttons">${button('index:'+volume(r),'All pages')}
-      ${j?button('view:'+i+':0','← Previous'):''} Page ${j+1} of ${r.count}
-      ${j+1<r.count?button('view:'+i+':1','Next →'):''}</div>
+      ${j?button('view:'+i+':'+(j-1),'← Previous'):''} Page ${j+1} of ${r.count}
+      ${j+1<r.count?button('view:'+i+':'+(j+1),'Next →'):''}</div>
       <button class="zoom-page" aria-label="Enlarge handwriting" data-page-action="zoom"><img src="${url(scans[j])}" alt="My handwriting"></button>
       ${button('remove:'+i,'Delete this piece','link')}`,'wide');
   }

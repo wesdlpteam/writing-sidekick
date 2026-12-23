@@ -3,7 +3,7 @@ import {paginate,illustrate} from './edition.js';
 import {character} from './progress.js';
 import {getPair,panelArt} from './books.js';
 import {genres} from './mission.js';
-import {readPages} from './portfolio.js';
+import {readPages,validPages} from './portfolio.js';
 import {fileData,validInfo} from './transfer.js';
 
 export const when=n=>new Date(n).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});
@@ -182,7 +182,7 @@ export async function reopen(file){
   if(!data.pieces?.length) throw Error('Empty book');
   const images=[...Object.values(data.art)];
   for(const item of data.pieces){
-    if(!validInfo(item)||!Array.isArray(item.pages)||![1,2].includes(item.pages.length)) throw Error('Invalid chapter');
+    if(!validInfo(item)||!Array.isArray(item.pages)||!validPages(item.pages.length)) throw Error('Invalid chapter');
     images.push(...item.pages);
   }
   for(const src of images){
