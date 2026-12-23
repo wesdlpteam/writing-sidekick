@@ -30,7 +30,12 @@ export function findRunOns(transcript) {
 // sentences. One slip is an editing job, not a writing job.
 const ENDINGS_MIN = 2;
 const ENDINGS_SHARE = 0.2;
-export function sentenceNeed(transcript, missing) {
+// Eight words joined into one better sentence are still eight words. A piece this short needs
+// another idea before any work on its sentences, unless the child says there is more of it.
+const SHORT_WORDS = (yearLevel) => (yearLevel >= 3 ? 15 : 8);
+export const isShortPiece = (transcript, yearLevel) => wordsOf(transcript).length < SHORT_WORDS(yearLevel);
+export function sentenceNeed(transcript, missing, { yearLevel = 0, part = false } = {}) {
+  if (yearLevel && !part && isShortPiece(transcript, yearLevel)) return { kind: "short" };
   if (findRunOns(transcript).length) return { kind: "run_on" };
   if (!Number.isInteger(missing) || missing < ENDINGS_MIN) return null;
   const ended = (String(transcript || "").match(/[.!?]+/g) || []).length;
@@ -50,7 +55,9 @@ export function orderNextSteps(powerUps, { need = null, strengths = new Set(), c
     const at = rest.findIndex(test);
     return at < 0 ? null : rest.splice(at, 1)[0];
   };
-  const repair = need && (take((p) => p.move?.key === "run_on_fix")
+  const repair = need?.kind === "short"
+    ? take((p) => p.area === "ideas") || take((p) => p.move?.key === "elaborate")
+    : need && (take((p) => p.move?.key === "run_on_fix")
     || take((p) => p.area === "sentence_structure" && !makesLonger(p))
     || take((p) => !makesLonger(p)));
   const first = repair || rest.shift();

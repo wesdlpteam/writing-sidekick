@@ -209,6 +209,24 @@ export const MOVES = {
     rule: "Read the paragraph's main idea. Remove a sentence that does not support it, or that only says the same thing as another sentence. Keep the useful sentences in their original order and wording. Check that the paragraph still makes sense.",
     example: "The pond supports wildlife. Frogs shelter among its reeds.",
   },
+  // Two for stories and recounts, added 2026-12-23 after comparing the app with ACARA's NAPLAN
+  // writing marking guides (CC BY 4.0). The words and examples are our own.
+  story_ending: {
+    name: "Story ending",
+    minYear: 3,
+    genres: ["narrative", "recount"],
+    rule: "Finish what you started. Show how the problem was sorted out, then what changed or how someone feels now. 'The end' or 'then we went home' only tells the reader you stopped.",
+    offer: "Only when the notes below say WHOLE PIECE. Quote the last line in your_line and ask for the next sentence or two, never a new ending to replace one that works.",
+    example: "At last the gate clicked shut. Priya hugged her muddy dog and promised to check it every night.",
+  },
+  who_is_talking: {
+    name: "Who is talking?",
+    minYear: 3,
+    genres: ["narrative", "recount"],
+    rule: "When people talk, your reader needs to know who. Start a new line each time the speaker changes. Name the speaker, or show what they do as they talk.",
+    offer: "Only when the piece has talking in it and a reader could lose track of who is speaking. Put a blank line between speakers in the example. Speech marks are editing, so do not teach them here.",
+    example: "\"Did you hear that?\" whispered Leo.\n\nTess gripped the torch. \"It came from the shed.\"",
+  },
   // The four strategies below are for paragraph-style writing: stories and poems do not get them.
   topic_sentence: {
     name: "Topic sentence",
@@ -252,7 +270,8 @@ export const MOVES = {
 
 // Stories and poems are not offered the paragraph-structure strategies.
 const NO_PARAGRAPH_STRATEGIES = new Set(["narrative", "poetry"]);
-const allowedFor = (m, genre) => !(m.paragraphOnly && NO_PARAGRAPH_STRATEGIES.has(genre));
+const allowedFor = (m, genre) => !(m.paragraphOnly && NO_PARAGRAPH_STRATEGIES.has(genre))
+  && !(m.genres && genre && !m.genres.includes(genre));
 const ruleForYear = (m, yearLevel) => m.ruleFor?.(yearLevel) ?? m.rule;
 const offerForYear = (m, yearLevel) => (typeof m.offer === "function" ? m.offer(yearLevel) : m.offer);
 
@@ -269,7 +288,7 @@ export function movesPrompt(yearLevel, genre = "") {
     : "";
   return `Writing strategies the school teaches (the child practises these in class, so build power-ups on them wherever they fit, and phrase "now_you" as a task that uses the strategy on their own writing, for example "Find your sentence about the waves and expand it: add when and where"). When a power-up's "example_after" clearly shows one of these strategies, name it with the exact key in "move"; otherwise use null:
 ${lines.join("\n")}${gated}
-Name a strategy only when "example_after" really does it: sentence_expansion adds when, where, why or how inside ONE sentence; sentence_combining joins two or more of the child's sentences into fewer sentences; run_on_fix is its opposite, splitting ONE over-long chained sentence into two or more complete sentences (never call that combining); elaborate adds a NEW sentence of detail after one of theirs; because_but_so extends a sentence with because, but or so. If none fits exactly, use null.
+Name a strategy only when "example_after" really does it: sentence_expansion adds when, where, why or how inside ONE sentence; sentence_combining joins two or more of the child's sentences into fewer sentences; run_on_fix is its opposite, splitting ONE over-long chained sentence into two or more complete sentences (never call that combining); elaborate adds a NEW sentence of detail after one of theirs; story_ending finishes the last event of a story or recount; who_is_talking makes the speaker clear in a conversation; because_but_so extends a sentence with because, but or so. If none fits exactly, use null.
 Revising comes before editing: power-ups are revising strategies. Spelling and punctuation are editing and belong in error_totals and the spelling and punctuation areas.
 The year limits above apply only to what you TEACH. Never mark down a child's own correct use of a later conjunction or transition (Since, Although, On the other hand); name it as a strength.
 Call them "writing strategies" (never moves, tricks or techniques) and use the strategy names above whenever you talk about one, so the child hears the same words as in class: say "transition word" (never signpost word, connective, linking word or time connective), "subordinating conjunction" (never joining word, opener or sentence starter), "topic sentence" and "concluding sentence" (never T.S., C.S. or SPO), "revise" for improving the writing and "edit" for fixing spelling and punctuation. The book terms "fragment" and "kernel sentence" are allowed, but the first time you write one in anything the child reads, put its meaning in brackets straight after it: fragment (a half sentence that is only part of an idea), kernel sentence (a short sentence that makes sense on its own). Never write "kernel" on its own. Say "keep the words you started with" when asking them to preserve a kernel sentence.

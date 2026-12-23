@@ -7,7 +7,7 @@ import { handlePreamble } from "./_cors.js";
 import { apiUrl, fetchWithTimeout } from "./_provider.js";
 import { minimiseContactDetails } from "./_privacy.js";
 import { normalise, text, wordsOf } from "./_words.js";
-import { findRunOns, orderNextSteps, sentenceNeed } from "./_focus.js";
+import { findRunOns, isShortPiece, orderNextSteps, sentenceNeed } from "./_focus.js";
 
 export { findRunOns };
 
@@ -159,7 +159,7 @@ Other craft that still matters:
 - Show, don't tell: replace "I was scared" with what your body did or what you saw.
 - Sensory details: what you saw, heard, smelt, felt or tasted at the exact moment.
 - Dialogue with speech marks, and how it was said (Year 3 and up).
-- Openings that hook (a question, a sound, action, dialogue) and endings that resolve or reflect.
+- Openings that hook (a question, a sound, action, dialogue), and, only for a WHOLE PIECE, endings that resolve or reflect.
 - Figurative language: simile, metaphor, personification (Year 3 and up); onomatopoeia and alliteration (Years 1 and 2).
 - Persuasive: a clear position up front and real reasons (a fact, an example or an explanation, not the opinion said again; personal experience counts), then emotive and modal words and talking to the reader. In Years 1 to 4 evidence and answering the other side are stretches, never a next_step; from Year 5 the other side fits in one "Although ..." sentence or its own paragraph. A call to action at the end is a strength.
 - Information: heading, facts, technical words, present tense, general nouns.
@@ -175,7 +175,7 @@ const WORD_JOB_MIN_YEAR = 3;
 
 // How many ideas to ask for, and which goes first. Shared by the draft and the review.
 const POWER_UP_COUNT = "3 when the writing supports three, otherwise fewer, and never an invented one. Give at least 2 for any piece of five sentences or more: a specific stretch of a real strength is always a genuine second idea. Put the best first and use different areas. The student sees the first. The second is offered as an extra if they want one, and the third is a spare. The second must not repeat the first.";
-const POWER_UP_ORDER = "Put first the one change that would help this piece most. If a SENTENCE NEED or a RUN-ON OVERRIDE is given, it comes first. Otherwise judge the whole piece before any single line. Look for an ending that is missing or only says it is the end, then for a run of short sentences all built the same way, then for separate reasons or topics squeezed into one block. When one of these is clearly true, fixing it comes before polishing or extending a single line. If none is, the first may lift a weak area or stretch a strong one. In Years 1 and 2 the first adds or joins an idea and never takes one out: short writing needs more, not less. Choose elaborate only when a thin moment really is the best next step, never as a default. When the first repairs something and a craft area (any area except spelling and punctuation) is a strength, the second stretches the strongest strength: an ambitious, specific next step on something the child already does well (for a story, for example, build tension before the big moment, show a feeling through what a character does, or vary how sentences begin), on a line where it fits. A strong writer with messy sentences or punctuation must always be offered a stretch second, never two repairs.";
+const POWER_UP_ORDER = "Put first the one change that would help this piece most. If a SHORT PIECE, SENTENCE NEED or RUN-ON OVERRIDE note is given, it comes first. Otherwise judge the whole piece before any single line. If the notes say WHOLE PIECE, look first for an ending that is missing or only says it is the end. Then look for talking where the reader cannot tell who is speaking, then for a run of short sentences all built the same way, then for separate reasons or topics squeezed into one block. When one of these is clearly true, fixing it comes before polishing or extending a single line. If none is, the first may lift a weak area or stretch a strong one. In Years 1 and 2 the first adds or joins an idea and never takes one out: short writing needs more, not less. Choose elaborate only when a thin moment really is the best next step, never as a default. When the first repairs something and a craft area (any area except spelling and punctuation) is a strength, the second stretches the strongest strength: an ambitious, specific next step on something the child already does well (for a story, for example, build tension before the big moment, show a feeling through what a character does, or vary how sentences begin), on a line where it fits. A strong writer with messy sentences or punctuation must always be offered a stretch second, never two repairs.";
 
 // Years 5 and 6 can open the skill detail panel, which shows each area's next_step. Years 1 to 4
 // never see it (the next-step line only appears for an area rated next_step), so they are not
@@ -803,6 +803,16 @@ export function hasIndependentPassages(transcript, genre) {
 // feedback must not either.
 const ENDINGS_FOCUS = `SENTENCE NEED: Several sentences in this writing run into the next one with no full stop, question mark or exclamation mark between them. Hearing where one whole idea stops is what this writer needs most. The FIRST power-up goes to the sentence_structure area. Copy into "your_line" a stretch where two whole ideas run together. Ask the writer to read it aloud, stop where the first whole idea ends, and start the next one with a capital letter. Name run_on_fix as the move when that is the change shown, otherwise use null. Never ask this writer to combine or expand sentences in the first power-up. Do not say how many marks are missing.`;
 
+// The app scans up to four pages, so only the child can say whether this is everything they wrote.
+// Without a yes, an ending is never called missing: it may be on a page nobody photographed.
+const WHOLE_PIECE = `WHOLE PIECE: The writer says this is all of their writing, so judge it as a finished piece, including how it ends. A story or recount needs its main problem or event settled. A persuasive piece needs to come back to its position. If the writing simply stops, or only says it is over, the ending is usually the first power-up. An ending that already does its job stays as it is, however short. Never ask for a longer ending just to add length.`;
+const PART_OF_A_PIECE = `PART OF A PIECE: There may be more of this writing that you cannot see. Never say that an ending, a conclusion or a solution to the problem is missing, weak or unfinished, never ask for one, and never make one a power-up. Judge text_structure only on what these pages show, and use not_assessed when they do not show enough.`;
+const SHORT_PIECE = `SHORT PIECE: This is only a few words long. The FIRST power-up goes to the ideas area and helps the writer add the next idea: what happened next, or one thing the reader would want to know. Name elaborate as the move when that is the change shown. Joining, reordering or swapping words can only come second.`;
+// Words that ask for an ending, for a power-up with no strategy name. "Sentence endings" are full stops.
+const ENDING_TASK = /(?<!\b(?:sentence|word)s?['’]?\s)\bendings?\b|\bconclusions?\b|\bresolutions?\b|\b(?:finish|end|wrap up|conclude) (?:off )?(?:your|the|this) (?:story|recount|piece|writing|report|text)\b|\b(?:story|recount|everything) (?:ends|finishes|turns out)\b/i;
+const WHOLE_ONLY_MOVES = new Set(["story_ending", "specific_to_general_conclusion"]);
+const needsWholePiece = (p) => WHOLE_ONLY_MOVES.has(p?.move) || ENDING_TASK.test(`${p?.skill || ""}. ${p?.now_you || ""}`);
+
 // The promise's answer, or null if it takes longer than `ms`.
 async function within(promise, ms) {
   let timer;
@@ -814,7 +824,7 @@ async function within(promise, ms) {
   }
 }
 
-async function feedbackForTranscript({ transcript, yearLevel, pitchYear = yearLevel, genre, env, fetchImpl, isGone }) {
+async function feedbackForTranscript({ transcript, yearLevel, pitchYear = yearLevel, genre, complete, env, fetchImpl, isGone }) {
   const started = Date.now();
   const kind = typeof genre === "string" ? genre : "";
   const areas = criteriaFor(kind);
@@ -822,9 +832,13 @@ async function feedbackForTranscript({ transcript, yearLevel, pitchYear = yearLe
   const runOnFocus = runOns.length
     ? `RUN-ON OVERRIDE: This writing runs whole stretches together as single sentences chained with and, so, but then and then, so the reader never gets a rest. The worst of them is: "${runOns[0].sentence.slice(0, 400)}". This is the pattern holding the writing back, whatever else the piece does well. Rate sentence_structure honestly (next_step, or steady at best: never strength). The FIRST power-up must be run_on_fix on the sentence_structure area, with one of these chained sentences copied into "your_line". Do not lead with a stretch on an area you rated a strength. The other power-ups follow the normal rules.`
     : "";
-  const scope = hasIndependentPassages(transcript, kind)
+  const separate = hasIndependentPassages(transcript, kind);
+  const whole = complete === true && !separate;
+  const part = complete === false;
+  const short = !part && isShortPiece(transcript, yearLevel);
+  const scope = separate
     ? "INPUT SCOPE OVERRIDE: This page has separate classroom practice passages with distinct opinion openings. Assess and develop each passage independently. Do not penalise multiple topics, tell the child to choose one topic, demand a single position across the page, or require an essay introduction/conclusion. Select useful local sentence and reason development. This overrides generic exposition structure advice."
-    : "Assess only the writing supplied; do not assume an extract is a complete essay.";
+    : "Assess only the writing supplied. A WHOLE PIECE or PART OF A PIECE note says how much of it you can see.";
   const systemPrompt = [
     FEEDBACK_RULES,
     `Year level expectations to judge against:\n${getYearGuide(pitchYear).summary}`,
@@ -844,11 +858,13 @@ async function feedbackForTranscript({ transcript, yearLevel, pitchYear = yearLe
   // A class (same year and genre) shares everything up to and including the answer format. Only the
   // run-on note quotes the child, so it comes after the markers.
   const answerFormat = outputSpec({ yearLevel, wordJob: yearLevel >= WORD_JOB_MIN_YEAR, allNextSteps: yearLevel >= SEES_ALL_NEXT_STEPS_FROM });
+  // These notes differ from child to child, so they follow the shared, cached instructions.
+  const pieceNotes = [separate ? "" : whole ? WHOLE_PIECE : PART_OF_A_PIECE, short ? SHORT_PIECE : "", runOnFocus].filter(Boolean);
   const draftModel = env.OPENAI_MODEL || DEFAULT_FEEDBACK_MODEL;
   const draftPrompt = cachedPrompt(
     draftModel,
     [`${systemPrompt}\n\n`, answerFormat],
-    runOnFocus ? `\n\n${runOnFocus}` : "",
+    pieceNotes.map((note) => `\n\n${note}`).join(""),
   );
 
   // The editing audit is its own call: inside the review it made the reviewer reason for so
@@ -899,7 +915,7 @@ async function feedbackForTranscript({ transcript, yearLevel, pitchYear = yearLe
   // The audit started beside the draft, so it is usually back by now. If it is late the review goes
   // ahead without the count, and the count still puts the ideas in order at the end.
   const early = extractJson(await within(auditPending, AUDIT_GRACE_MS))?.editing;
-  const sentenceFocus = sentenceNeed(transcript, inspectEditing(early, transcript, { yearLevel }).missingStops)?.kind === "endings" ? ENDINGS_FOCUS : "";
+  const sentenceFocus = sentenceNeed(transcript, inspectEditing(early, transcript, { yearLevel }).missingStops, { yearLevel, part })?.kind === "endings" ? ENDINGS_FOCUS : "";
   // As with the draft, everything up to the closing instruction is shared by the class; the notes
   // about this child's sentences move from the top to just before that closing instruction.
   const reviewModel = env.OPENAI_REVIEW_MODEL || DEFAULT_FEEDBACK_MODEL;
@@ -922,7 +938,7 @@ Use child-facing strategy NAMES, never underscore keys such as sentence_expansio
 Student-visible editing comments MUST NOT identify error words, corrections or their locations, even in area next_step. Give only a general checking method there. Spelling, punctuation and capital errors are audited by a separate private call: do not list or count them here.
 ${scope}
 Ensure every repaired model still follows the SOURCE-BASED STRATEGY RULES: preserve the kernel in expansion and all supplied facts in combining.
-`], `${runOnFocus ? `${runOnFocus}\n` : ""}${sentenceFocus ? `${sentenceFocus}\n` : ""}Return ONLY {learning_check:<brief evidence-based assessment>, approved:true, feedback:<complete improved draft>}. Return approved:false if you cannot produce valid teaching.`);
+`], `${pieceNotes.map((note) => `${note}\n`).join("")}${sentenceFocus ? `${sentenceFocus}\n` : ""}Return ONLY {learning_check:<brief evidence-based assessment>, approved:true, feedback:<complete improved draft>}. Return approved:false if you cannot produce valid teaching.`);
   // A head start the app has already set aside (the child changed their typing) skips the costly review.
   if (isGone?.()) {
     console.warn(`[feedback] request abandoned before review after ${Date.now() - started}ms`);
@@ -963,6 +979,11 @@ Ensure every repaired model still follows the SOURCE-BASED STRATEGY RULES: prese
   // A power-up that fails the guard is dropped on its own; the rest are kept. Validation below
   // links each area to the power-ups that are left, and returns nothing (502) only if none remain
   // while a craft area can be assessed.
+  // An ending job for a piece that may not be all here goes, as long as another job is left.
+  if (!whole && Array.isArray(reviewed.power_ups)) {
+    const kept = reviewed.power_ups.filter((p) => !needsWholePiece(p));
+    if (kept.length) reviewed = { ...reviewed, power_ups: kept };
+  }
   const flagged = powerUpProblemsEach(reviewed);
   if (flagged.some((issues) => issues.length)) {
     console.warn(`[feedback] power-up guard dropped ${flagged.filter((i) => i.length).length}: ${flagged.flat().join("; ")} after ${Date.now() - started}ms`);
@@ -970,7 +991,7 @@ Ensure every repaired model still follows the SOURCE-BASED STRATEGY RULES: prese
   }
   const audit = extractJson(await auditPending)?.editing;
   const editing = inspectEditing(audit, transcript, { yearLevel });
-  const need = sentenceNeed(transcript, editing.missingStops);
+  const need = sentenceNeed(transcript, editing.missingStops, { yearLevel, part });
   const payload = validateFeedback(reviewed, { areas, yearLevel, pitchYear, genre: kind, transcript, need });
   if (!payload) {
     console.warn(`[feedback] reviewed feedback failed validation after ${Date.now() - started}ms`);
@@ -1025,7 +1046,7 @@ function readLevelUp(raw) {
   const after = text(raw.after);
   if (!after) return { error: "The typing box is empty. Take the photo again, or type your writing in." };
   if (before.length > MAX_LEVELUP_CHARS || after.length > MAX_LEVELUP_CHARS) {
-    return { error: "That is a lot of writing for one go. Please send up to two pages at a time." };
+    return { error: "That is a lot of writing for one go. Please send a shorter part." };
   }
   const powerUps = (Array.isArray(raw.powerUps) ? raw.powerUps : [])
     .filter((p) => p && typeof p === "object" && text(p.skill))
@@ -1318,7 +1339,7 @@ export async function handleFeedback(body, { fetchImpl, env, isGone }) {
     return { status: 400, payload: { error: "Please take a photo of your writing first." } };
   }
   if (images.length > MAX_PAGES) {
-    return { status: 400, payload: { error: "You can send up to two pages at a time." } };
+    return { status: 400, payload: { error: "Please send up to two photos at a time." } };
   }
   let totalChars = 0;
   for (const image of images) {
@@ -1333,7 +1354,7 @@ export async function handleFeedback(body, { fetchImpl, env, isGone }) {
   }
   if (!images.every(looksLikeImage)) return BAD_PHOTO;
   if (transcript.length > MAX_TRANSCRIPT_CHARS) {
-    return { status: 400, payload: { error: "That is a lot of writing for one go. Please send up to two pages at a time." } };
+    return { status: 400, payload: { error: "That is a lot of writing for one go. Please send a shorter part." } };
   }
 
   if (!env?.OPENAI_API_KEY) {
@@ -1341,7 +1362,7 @@ export async function handleFeedback(body, { fetchImpl, env, isGone }) {
   }
 
   if (images.length) return transcribePages({ images, yearLevel, env, fetchImpl });
-  return feedbackForTranscript({ transcript: minimiseContactDetails(transcript), yearLevel, pitchYear, genre: body?.genre, env, fetchImpl, isGone });
+  return feedbackForTranscript({ transcript: minimiseContactDetails(transcript), yearLevel, pitchYear, genre: body?.genre, complete: body?.complete, env, fetchImpl, isGone });
 }
 
 export default async function handler(req, res) {

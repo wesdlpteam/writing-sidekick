@@ -41,7 +41,7 @@ test("no kind chosen (or an unknown kind) offers both genre areas as a choice", 
 });
 
 test("the writing moves are named in full, explained, and staged by year", () => {
-  assert.equal(Object.keys(MOVES).length, 16);
+  assert.equal(Object.keys(MOVES).length, 18);
   for (const [key, m] of Object.entries(MOVES)) {
     assert.ok(m.name && m.rule.length > 30 && m.example.length > 8, key);
     assert.ok(m.minYear >= 1 && m.minYear <= 6, key);
@@ -54,7 +54,7 @@ test("the writing moves are named in full, explained, and staged by year", () =>
   assert.ok(movesFor(2).some((m) => m.key === "sentence_combining"));
   assert.ok(!movesFor(3).some((m) => m.key === "appositive"), "appositives wait until Year 4");
   assert.ok(!movesFor(4).some((m) => m.key === "general_to_specific_intro"), "introductions wait until Year 5");
-  assert.equal(movesFor(6).length, 16);
+  assert.equal(movesFor(6).length, 18);
   assert.ok(movesFor(2).some((m) => m.key === "elaborate"));
 });
 
@@ -168,7 +168,7 @@ test("genre gate: stories and poems are not offered the paragraph-structure stra
     for (const key of gated) assert.ok(keys.includes(key), `${genre || "unchosen"}: ${key} offered`);
     assert.ok(describeMove("topic_sentence", 6, genre));
   }
-  assert.equal(movesFor(6).length, 16, "no genre given offers everything");
+  assert.equal(movesFor(6).length, 18, "no genre given offers everything");
   assert.match(movesPrompt(5, "persuasive"), /General to specific introduction\. .*Offer this only when the piece is already several paragraphs/);
 });
 

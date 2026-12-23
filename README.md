@@ -30,6 +30,10 @@ the reasons for it are in `docs/superpowers/specs/2026-12-22-one-best-next-step-
 - **A second power-up, only if they want one.** It is offered after the mission is finished, and
   "Not now" costs nothing.
 
+A child can add up to four pages. They are read two at a time, and a page that was read is kept if another
+one fails. Years 3 to 6 are asked "Is that all of your writing?" before it is sent. The app only talks
+about an ending when they tap Yes, because it cannot know what is on a page it has not seen.
+
 Every card has a way out. "That's not what I wrote" removes a card the app misread, or swaps in the
 next idea, and can be undone. "I'm stuck" gives a smaller step and then lets the student leave the
 job. "Hear it" reads the card, or just the spelling word, in the device's own English voice. If the
@@ -189,6 +193,8 @@ looks and launches like a normal app.
 - `privacy.html`: the adult-facing explanation of where writing goes (draft)
 - `api/_curriculum.js`: per-year writing expectations, distilled from
   `curriculum/english-curriculum-f-6-v9.md` (ACARA v9, © ACARA 2022)
+- `api/_criteria.js`: what to look for in each area of writing, informed by ACARA's NAPLAN narrative and
+  persuasive marking guides (© ACARA 2027, CC BY 4.0, modified; credited in full in `privacy.html`)
 - `tests/`: run with `npm test`
 - `docs/superpowers/`: design and build plan documents
 

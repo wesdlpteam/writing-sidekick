@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handleFeedback} from '../api/feedback.js';
+import {orderNextSteps,sentenceNeed} from '../api/_focus.js';
+import {describeMove,movesFor} from '../api/_criteria.js';
+
+const STORY='The gate was open. Biscuit ran out into the lane. I called and called. A truck was coming around the bend.';
+const area={status:'steady',strength:'You wrote clear words.',next_step:'Keep going.'};
+const areas=Object.fromEntries(['audience','text_structure','ideas','character_setting','vocabulary','cohesion','paragraphing','sentence_structure','punctuation','spelling'].map(k=>[k,area]));
+const job=(area,move,skill,line,now_you)=>({area,move,skill,why:'Your line is clear.',your_line:line,rule:'One small change.',
+  example_before:'The kettle hissed.',example_after:'The kettle hissed, so Nan jumped up.',now_you});
+const ending=job('text_structure','story_ending','Finish what the story started','A truck was coming around the bend.','Tell us what happened to Biscuit.');
+const expand=job('sentence_structure','sentence_expansion','Say when','I called and called.','Add when to your line.');
+const model=(powerUps,seen=[])=>async(url,options)=>{
+  const body=JSON.parse(options.body),system=[].concat(body.messages[0].content).map(p=>p.text??p).join('');
+  const kind=system.startsWith('QUALITY_REVIEW')?'review':system.startsWith('EDITING_AUDIT')?'audit':'draft';
+  seen.push({kind,system});
+  const reply={review:{approved:true,feedback:null},audit:{editing:{complete:false,errors:[]}},draft:{areas,power_ups:powerUps,word_boost:null}}[kind];
+  return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify(reply)}}]})};
+};
+async function ask(powerUps,extra={}){
+  const seen=[];
+  const {status,payload}=await handleFeedback({transcript:STORY,yearLevel:4,genre:'narrative',...extra},{fetchImpl:model(powerUps,seen),env:{OPENAI_API_KEY:'sk-test'}});
+  assert.equal(status,200,JSON.stringify(payload));
+  return {jobs:[...payload.powerUps,...payload.morePowerUps].map(p=>p.skill),first:payload.powerUps[0],
+    prompt:kind=>seen.find(s=>s.kind===kind).system};
+}
+
+test('an ending job reaches the child only when all the writing is there',async()=>{
+  const whole=await ask([ending,expand],{complete:true});
+  assert.equal(whole.jobs[0],ending.skill);
+  assert.equal(whole.first.move.name,'Story ending');
+  for(const complete of [false,undefined,'yes']){
+    assert.deepEqual((await ask([ending,expand],{complete})).jobs,[expand.skill],String(complete));
+  }
+});
+
+test('an ending job with no strategy name is caught by its words',async()=>{
+  const loose=[
+    {...ending,move:null,skill:'Give your story an ending'},
+    {...ending,move:null,skill:'Solve the problem',now_you:'Add a sentence to finish your story.'},
+    {...ending,move:null,skill:'Write a conclusion'},
+  ];
+  for(const idea of loose) assert.deepEqual((await ask([idea,expand],{complete:false})).jobs,[expand.skill],idea.skill);
+  const fine={...expand,skill:'Vary your sentence endings',move:null};
+  assert.deepEqual((await ask([fine,ending],{complete:false})).jobs,[fine.skill]);
+});
+
+test('if an ending job is all there is, the child still gets feedback',async()=>{
+  assert.deepEqual((await ask([ending],{complete:false})).jobs,[ending.skill]);
+});
+
+test('both writing steps are told whether the piece is whole',async()=>{
+  const whole=await ask([expand],{complete:true}),part=await ask([expand],{complete:false}),unsaid=await ask([expand]);
+  for(const kind of ['draft','review']){
+    assert.match(whole.prompt(kind),/\nWHOLE PIECE: /);
+    assert.doesNotMatch(whole.prompt(kind),/\nPART OF A PIECE: /);
+    for(const other of [part,unsaid]){
+      assert.match(other.prompt(kind),/\nPART OF A PIECE: /);
+      assert.doesNotMatch(other.prompt(kind),/\nWHOLE PIECE: /);
+    }
+  }
+});
+
+test('separate practice paragraphs are never treated as one whole piece',async()=>{
+  const {prompt}=await ask([expand],{complete:true,genre:'persuasive',transcript:'Dogs are great pets. I called and called.\n\nHomework should be banned. It is boring and takes hours of time.'});
+  assert.doesNotMatch(prompt('draft'),/\nWHOLE PIECE: /);
+});
+
+test('a very short piece gets an idea to add before any sentence work',async()=>{
+  const tiny='The dog ran. It was fast. I called.';
+  assert.deepEqual(sentenceNeed(tiny,2,{yearLevel:4}),{kind:'short'},'even with full stops missing');
+  assert.deepEqual(sentenceNeed(tiny,2,{yearLevel:4,part:true}),{kind:'endings',count:2},'more is still to come');
+  assert.equal(sentenceNeed('We ran up the big hill and then we saw the sea.',null,{yearLevel:1}),null,'a fair length for Year 1');
+  const p=(area,key=null)=>({area,move:key?{key}:null});
+  const order=list=>orderNextSteps(list,{need:{kind:'short'}}).map(x=>x.area);
+  assert.deepEqual(order([p('sentence_structure','sentence_combining'),p('vocabulary'),p('ideas')]),['ideas','sentence_structure','vocabulary']);
+  assert.deepEqual(order([p('sentence_structure'),p('character_setting','elaborate')]),['character_setting','sentence_structure']);
+  assert.deepEqual(order([p('sentence_structure'),p('vocabulary')]),['sentence_structure','vocabulary'],'nothing better to offer');
+  const {prompt}=await ask([expand],{complete:true,transcript:'I called and called. It ran.'});
+  for(const kind of ['draft','review']) assert.match(prompt(kind),/\nSHORT PIECE: /);
+  assert.doesNotMatch((await ask([expand],{complete:true})).prompt('draft').split('WHOLE PIECE:')[1],/SHORT PIECE:/);
+});
+
+test('the two story strategies start in Year 3, for stories and recounts',()=>{
+  for(const key of ['story_ending','who_is_talking']){
+    assert.equal(describeMove(key,2,'narrative'),null);
+    assert.equal(describeMove(key,3,'persuasive'),null);
+    assert.ok(describeMove(key,3,'recount').name);
+    assert.ok(movesFor(3,'narrative').some(m=>m.key===key));
+  }
+  assert.equal(describeMove('who_is_talking',4,'narrative').name,'Who is talking?');
+});

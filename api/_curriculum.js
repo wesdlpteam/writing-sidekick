@@ -52,7 +52,8 @@ export function getGenreGuide(genre) {
   return GENRE_GUIDES[genre] || "";
 }
 
-// Distilled from Nathan's supplied NAPLAN narrative/persuasive guides, pp. 10, 12, 13, 15.
+// Our own words for ideas in ACARA's NAPLAN narrative and persuasive marking guides, checked against
+// the 2027 editions (CC BY 4.0, credited in privacy.html). No scripts or guide text are copied.
 // These describe quality; they are not year-level score thresholds.
 export const MODEL_QUALITY = `NAPLAN-informed craft: develop ideas rather than list them; use precise nouns and verbs, purposeful cohesive links and controlled sentence variety. For persuasive writing, a topic sentence states a reason and detail explains or illustrates that same reason. For narrative, detail develops character, setting, mood or the central event; avoid decorative filler.
 DIFFERENTIATE FROM EVIDENCE: Before selecting a power-up, privately identify what this draft already demonstrates in sentence control, idea development and organisation. Read the sentences BEFORE AND AFTER every target. Age determines curriculum expectations and coaching language; demonstrated writing determines the scaffold and attainable next step. Do not infer ability from age, length, handwriting or spelling alone, and never label the child as weak or advanced.

@@ -115,3 +115,12 @@ test('a backup and a shared book both accept a four-page piece',async()=>{
   await assert.rejects(reopen(book(4)),/Invalid image/,'gets past the page count');
   await assert.rejects(reopen(book(5)),/Invalid chapter/);
 });
+
+test('the ACARA credit is on the page about AI, and says ACARA does not endorse the app',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const page=readFileSync(new URL('../privacy.html',import.meta.url),'utf8');
+  assert.match(page,/© Australian Curriculum, Assessment and Reporting Authority \(ACARA\) 2027/);
+  assert.match(page,/creativecommons\.org\/licenses\/by\/4\.0/);
+  assert.match(page,/does not endorse/);
+  assert.match(page,/whether they say it is all there/);
+});
