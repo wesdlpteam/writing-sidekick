@@ -60,8 +60,9 @@ export function changedWords(before,after){
   let start=0,end=0;
   while(start<Math.min(a.length,b.length)&&clean(a[start])===clean(b[start])) start++;
   while(end<Math.min(a.length,b.length)-start&&clean(a.at(-1-end))===clean(b.at(-1-end))) end++;
-  const changed=b.slice(start,b.length-end);
-  return changed.length<=8?changed.join(' '):'';
+  // Cut from the text itself, so a new paragraph inside the change is kept and can be marked.
+  const words=[...after.matchAll(/\S+/g)].slice(start,b.length-end);
+  return words.length&&words.length<=8?after.slice(words[0].index,words.at(-1).index+words.at(-1)[0].length):'';
 }
 
 // Keep a whole-word window around the actual target. Very long run-ons
@@ -109,7 +110,7 @@ export function buildMission(data,{draft,year,genre}){
     if(line&&phraseIndex(source,quote(line))<0) continue;
     const before=paragraphs(power.example?.before),after=paragraphs(power.example?.after);
     const model=before&&after&&before!==after && phraseIndex(source,tidy(before))<0 &&
-      phraseIndex(source,tidy(after))<0 && (!line||phraseIndex(tidy(after),line)<0);
+      phraseIndex(source,tidy(after))<0 && (!line||/^the end\W*$/i.test(line)||phraseIndex(tidy(after),line)<0);
     ideas.push({
       kind:'power',name,line,prompt,why:tidy(power.why),
       hint:tidy(power.rule)||tidy(power.move?.rule)||prompt,

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildMission} from '../preview-v5/mission.js';
+import {buildMission,changedWords} from '../preview-v5/mission.js';
 import {challenge} from '../preview-v5/lesson.js';
 import {narration} from '../preview-v5/narration.js';
 import {fresh} from '../preview-v5/progress.js';
@@ -36,4 +36,17 @@ test('Hear it says where the new paragraph starts',()=>{
     const heard=narration(mission({before,after},year),0).lines.join(' ');
     assert.match(heard,/Dad laughed\. New paragraph\. The next morning/);
   }
+});
+
+test('changed words are still marked when they run over a new paragraph',()=>{
+  const after='We ran all the way home.\n\nThen Dad said hi.';
+  const words=changedWords('We ran home and Dad said hi.',after);
+  assert.equal(words,'all the way home.\n\nThen');
+  assert.ok(after.includes(words));
+});
+
+test('an example that also closes with "The end." is shown',()=>{
+  const made=buildMission({criteria:reply().criteria,powerUps:[{skill:'Story ending',why:'It stops here.',yourLine:'The end.',nowYou:'Show what changed.',
+    example:{before:'A cat hid. The end.',after:'A cat hid. Mia cheered. The end.'}}]},{draft:'The dog ran off. The end.',year:3,genre:'narrative'});
+  assert.equal(made.tasks[0].after,'A cat hid. Mia cheered. The end.');
 });

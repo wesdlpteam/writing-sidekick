@@ -86,6 +86,27 @@ test('other ways of asking for an ending are dropped too, but not mid-story idea
   assert.ok((await ask([fine,expand],{complete:false})).jobs.includes(fine.skill));
 });
 
+test('ending advice in other words is caught, and praise that mentions an ending is not',async()=>{
+  const loose=(skill,now_you,why='Your line is clear.')=>({...ending,move:null,skill,now_you,why});
+  for(const idea of [
+    {...ending,move:'concluding_sentence',skill:'Finish with a concluding sentence',now_you:'Add a last sentence that sums up.'},
+    loose('Close your paragraph','Write a concluding sentence.'),
+    loose('Keep going','Tell us how it all ends.'),
+    loose('Keep us reading','Write whether Biscuit got away safely.','Your story stops before we know if he is safe.'),
+    loose('Complete your adventure','Say what happened to Biscuit.'),
+    loose('Keep going','Write the end of your story.'),
+  ]) assert.deepEqual((await ask([idea,expand],{complete:false,genre:idea.move?'persuasive':'narrative'})).jobs,[expand.skill],idea.now_you);
+  for(const why of ['Your cliffhanger ending is exciting.','You show the never-ending chase.','You kept the past tense ending on called.','Your story ends on a gripping moment.']){
+    assert.deepEqual((await ask([{...expand,why}],{complete:false})).jobs,[expand.skill],why);
+  }
+});
+
+test('the first draft steps in when the only other reviewed idea is not usable',async()=>{
+  const flat=job('cohesion','transition','Link your ideas','Biscuit ran out into the lane.','Add a linking word.');
+  const reviewed={areas,power_ups:[ending,{...flat,example_before:'The bell rang.',example_after:'The loud bell rang.'}],word_boost:null};
+  assert.deepEqual((await ask([expand],{complete:false},{approved:true,feedback:reviewed})).jobs,[expand.skill]);
+});
+
 test('a very short piece gets an idea to add before any sentence work',async()=>{
   const tiny='The dog ran. It was fast. I called.';
   assert.deepEqual(sentenceNeed(tiny,2,{yearLevel:4}),{kind:'short'},'even with full stops missing');

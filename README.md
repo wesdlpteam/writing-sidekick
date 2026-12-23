@@ -1,7 +1,7 @@
 # Writing Sidekick (Years 1 to 6)
 
 An iPad web app for primary students. A student picks their year level, photographs
-their handwritten writing or picks photos of it from the iPad's photo album (up to two
+their handwritten writing or picks photos of it from the iPad's photo album (up to four
 pages; a page snapped sideways or upside down is turned upright automatically before it
 is read), checks the typed-out words page by page, and gets one clear next step matched to
 the Australian Curriculum (ACARA v9) expectations for their year.
