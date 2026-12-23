@@ -96,6 +96,17 @@ test('when the first idea quotes a line that is not in the writing, the next one
   assert.deepEqual(m.more.map(t=>t.name),['Idea 3']);
 });
 
+test('from Year 3 a plain word the student wrote fills in when no tired word was found',()=>{
+  const swaps=words=>({...full,spellingWords:[],wordBoost:{challenge:[],swaps:words.map(from=>({from,to:['another']}))}});
+  const word=(data,year)=>buildMission(data,{...details,year,draft:fullDraft}).tasks.find(t=>t.kind==='word');
+  for(const year of [3,4,5,6]) assert.equal(word(swaps(['moon']),year)?.word,'moon');
+  assert.equal(word(swaps(['moon']),2),undefined,'never in Years 1 and 2');
+  assert.equal(word(swaps(['volcano']),5),undefined,'only a word the student wrote');
+  assert.equal(word({...full,spellingWords:[],wordBoost:{challenge:[{word:'waved',sentence:pieces.find(p=>p.includes('waved'))}],swaps:[{from:'moon',to:['another']}]}},5).word,'waved','the first choice still wins');
+  const misspelt=full.spellingWords[0].wrote;
+  assert.equal(word({...swaps([misspelt]),spellingWords:[full.spellingWords[0]]},5),undefined,'not a word that also has a spelling card');
+});
+
 test('a synonym joins only from Year 3, and only when there is room',()=>{
   const quick=(n,year)=>kinds(buildMission(words(n),{...details,year,draft:fullDraft})).slice(1,-1);
   assert.deepEqual(quick(1,3),['spelling','word']);

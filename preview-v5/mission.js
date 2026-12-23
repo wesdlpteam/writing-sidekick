@@ -148,7 +148,10 @@ export function buildMission(data,{draft,year,genre}){
   // One synonym from Year 3, and only when spelling leaves room for it. It is
   // always a word the student wrote. Suggested replacements are never shown.
   if(!isYoung(year)&&spellings.size<QUICK_JOBS){
-    const match=items(lesson.wordBoost?.challenge).map(entry=>original(entry,'word')).find(m=>m&&validSynonym(m.word));
+    // Few pieces repeat a tired word, so a plain word picked out for upgrading can fill in.
+    const plain=items(lesson.wordBoost?.swaps).map(({from})=>({word:tidy(from),sentence:wordContext(source,tidy(from))}));
+    const match=[...items(lesson.wordBoost?.challenge),...plain].map(entry=>original(entry,'word'))
+      .find(m=>m&&validSynonym(m.word)&&!spellings.has(m.word.toLowerCase()));
     if(match) tasks.push({...match,key:'word1',kind:'word',name:'Find a synonym'});
   }
   if(tasks.length||editingItems(year).some(({key})=>editingCount(lesson.errorTotals,key)!==null)){
