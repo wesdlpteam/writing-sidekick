@@ -1,6 +1,6 @@
 import {hearIt,text} from './lesson.js';
 import {hearPage} from './narration.js';
-import {firstLook,firstLookScript,isReady,pickFirst,stillReading} from './first-look.js';
+import {firstLook,firstLookScript,isReady,markLine,pickFirst,stillReading} from './first-look.js';
 import {genres,buildMission} from './mission.js';
 import {pitchYearFor} from '../js/feedback-visuals.js';
 import {addPages,readPages,rotatePage,moveEarlier,limit,PageError,collectDraft,isUnread,unreadNote} from './pages.js';
@@ -175,6 +175,8 @@ export function createIntake(feedback,reader){
     if(el.id==='reviewed') checked=el.checked;
     if(el.name==='pick'){
       pick=el.value;
+      reader.stop(dialog);
+      find('.find-spot').textContent=markLine(year,pick);
       return status(held?isReady:stillReading);
     }
     if(el.name==='whole'){
@@ -208,7 +210,7 @@ export function createIntake(feedback,reader){
     const cmd=event.target.closest('button')?.dataset.action;
     if(!cmd) return;
     if(cmd==='close'||cmd==='keep') return dismiss();
-    if(cmd==='hearfirst') return reader.play(event.target.closest('button'),firstLookScript(year));
+    if(cmd==='hearfirst') return reader.play(event.target.closest('button'),firstLookScript(year,pick));
     if(request) return;
     if(cmd==='see'){
       if(!pick){

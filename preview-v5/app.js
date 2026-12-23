@@ -10,7 +10,7 @@ import {wordInLine,text,challenge,extraOffer,jobsDone,nextExtra,taskTabs,progres
 import {misread,remember,putBack} from './exits.js';
 import {takeExtra} from './mission.js';
 import {createReader} from './reader.js';
-import {pickAfter,pickBefore,withPick} from './first-look.js';
+import {afterScript,beforeScript,pickAfter,pickBefore} from './first-look.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
 import {hearWord,narration,previewLine,readWhole} from './narration.js';
 import {roster,juniorArt,thumbnail} from './roster.js';
@@ -411,7 +411,7 @@ function listen(button=main.querySelector('[data-do="listen"]')){
   const item=mission(),task=currentTask();
   if(view==='strengths'){
     const lines=item.strengths.map(r=>r.label?r.label+'. '+r.message:r.message);
-    return reader.play(button,withPick({id:null,lines,targets:lines.map((_,i)=>'strength'+i)},pickBefore(item.year,studio.piece.pick),true));
+    return reader.play(button,beforeScript(item.year,studio.piece.pick,{id:null,lines,targets:lines.map((_,i)=>'strength'+i)}));
   }
   const card=main.querySelector('.word-card[data-index="'+skill+'"]');
   const reply=card?answers.reply(task):'';
@@ -419,7 +419,7 @@ function listen(button=main.querySelector('[data-do="listen"]')){
     completed:onFinish()&&!card,changed:triedChange(),offer:nextExtra(item,state)?.name,reply});
   // With no voice on the iPad, the recording is all a student can hear.
   const recordingOnly=script.id&&reader.options().voice==='Unavailable';
-  reader.play(button,onFinish()&&!card&&!recordingOnly?withPick(script,pickAfter(item.year,studio.piece.pick)):script,card);
+  reader.play(button,onFinish()&&!card&&!recordingOnly?afterScript(item.year,studio.piece.pick,script):script,card);
 }
 
 function discardWriting(reason){

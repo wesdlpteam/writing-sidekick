@@ -31,6 +31,11 @@
 .first-look [data-reading] span{border-color:#1461ca;background:#e8f1ff;color:#1c3f70}
 .intake-body .first-ask{font-size:1.15rem;font-weight:700}
 .my-pick{padding:10px 14px;border-radius:12px;background:#e1f5eb;color:#0c5749}
+.own-idea{display:flex;flex-direction:column;gap:9px;padding:14px 16px}
+.own-idea h3{margin:0;font-size:1.1rem}
+.own-idea p{margin:0}
+.pick-model{display:grid;gap:8px;padding:10px 12px;border-radius:10px;background:#fff;color:var(--ink)}
+.pick-model small{display:block;font-weight:700;color:#0c5749}
 .more-writing{display:flex;flex-direction:column;gap:9px}
 .intake-status{padding:13px;border-radius:12px;background:#e6f2ee;color:#125d50;font-weight:700}
 .intake-status.problem{background:#ffece1;color:#8e330f}
