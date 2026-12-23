@@ -811,9 +811,11 @@ const WHOLE_PIECE = `WHOLE PIECE: The writer says this is all of their writing, 
 const PART_OF_A_PIECE = `PART OF A PIECE: There may be more of this writing that you cannot see. Never say that an ending, a conclusion or a solution to the problem is missing, weak or unfinished, never ask for one, and never make one a power-up. Judge text_structure only on what these pages show, and use not_assessed when they do not show enough.`;
 const SHORT_PIECE = `SHORT PIECE: This is only a few words long. The FIRST power-up goes to the ideas area and helps the writer add the next idea: what happened next, or one thing the reader would want to know. Name elaborate as the move when that is the change shown. Joining, reordering or swapping words can only come second.`;
 // Words that ask for an ending, for a power-up with no strategy name. "Sentence endings" are full stops.
-const ENDING_TASK = /(?<!\b(?:sentence|word|verb|syllable|line|rhym(?:e|ing))s?['’]?\s)\bendings?\b(?! in\b)|\bconclusions?\b|\bresolutions?\b|\b(?:finish|end|wrap up|conclude) (?:off )?(?:your|the|this) (?:story|recount|piece|writing|report|text)\b|\b(?:story|recount|everything) (?:ends|finishes|turns out)\b|\bbring\b[^.]{0,40}\bto a close\b|\bproblem (?:is|gets|was) (?:solved|sorted|fixed)\b/i;
-const WHOLE_ONLY_MOVES = new Set(["story_ending", "specific_to_general_conclusion"]);
-const needsWholePiece = (p) => WHOLE_ONLY_MOVES.has(p?.move) || ENDING_TASK.test([p?.skill, p?.why, p?.rule, p?.now_you].filter(Boolean).join(". "));
+const ENDING_TASK = /(?<!\b(?:sentence|word|verb|syllable|line|rhym(?:e|ing)|tense)s?['’]?\s)(?<!-)\bendings?\b(?! in\b)|\bconclusions?\b|\bconcluding\b|\bresolutions?\b|\b(?:finish|end|wrap up|conclude) (?:off )?(?:your|the|this) (?:story|recount|piece|writing|report|text)\b|\b(?:story|recount|everything) (?:ends|finishes|turns out)\b|\bbring\b[^.]{0,40}\bto a close\b|\bproblem (?:is|gets|was) (?:solved|sorted|fixed)\b|\b(?:it|this|everything) all ends\b|\b(?:write|add|tell us) the end\b|\bcomplete (?:your|the|this) (?:story|recount|adventure|piece)\b/i;
+// The reason may praise an ending. It only gives the job away when it says one is missing or weak.
+const NO_ENDING = /\b(?:no|without an?|needs?(?: an?)?|missing(?: an?)?|lacks?(?: an?)?|weak|unfinished) (?:\w+ )?(?:ending|conclusion)\b|\b(?:ending|conclusion) (?:is|feels|seems) (?:missing|weak|sudden|rushed|unfinished)\b|\b(?:story|recount|piece|writing) (?:just |suddenly )?stops\b/i;
+const WHOLE_ONLY_MOVES = new Set(["story_ending", "concluding_sentence", "specific_to_general_conclusion"]);
+const needsWholePiece = (p) => WHOLE_ONLY_MOVES.has(p?.move) || ENDING_TASK.test([p?.skill, p?.rule, p?.now_you].filter(Boolean).join(". ")) || NO_ENDING.test(p?.why || "");
 
 // The promise's answer, or null if it takes longer than `ms`.
 async function within(promise, ms) {
@@ -981,10 +983,14 @@ Ensure every repaired model still follows the SOURCE-BASED STRATEGY RULES: prese
   // A power-up that fails the guard is dropped on its own; the rest are kept. Validation below
   // links each area to the power-ups that are left, and returns nothing (502) only if none remain
   // while a craft area can be assessed.
-  // An ending job goes when the piece may not all be here. If the review left nothing else, the
-  // draft's other ideas step in.
+  // An ending job goes when the piece may not all be here. If the review left nothing else that
+  // is usable, the draft's other ideas step in.
   if (!whole && Array.isArray(reviewed.power_ups) && reviewed.power_ups.some(needsWholePiece)) {
-    const others = (list) => (Array.isArray(list) ? list : []).filter((p) => !needsWholePiece(p));
+    const others = (list) => {
+      const rest = (Array.isArray(list) ? list : []).filter((p) => !needsWholePiece(p));
+      const issues = powerUpProblemsEach({ power_ups: rest });
+      return rest.filter((_, i) => !issues[i].length);
+    };
     const kept = others(reviewed.power_ups);
     reviewed = { ...reviewed, power_ups: kept.length ? kept : others(draft?.power_ups) };
   }
