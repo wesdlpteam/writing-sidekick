@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {statSync,readFileSync} from 'node:fs';
 import {roster} from '../preview-v5/roster.js';
 import {moves} from '../preview-v5/ink.js';
-import {fresh,stageMeter,team,paths,claimActivity,settle,sharePoints,character,restore,XP} from '../preview-v5/progress.js';
+import {fresh,stageMeter,team,paths,claimActivity,settle,sharePoints,character,restore,XP,stage,nextPiece} from '../preview-v5/progress.js';
 import {restoreBooks} from '../preview-v5/books.js';
 import {taskTabs,wordInLine,progressText,challenge,phraseIndex} from '../preview-v5/lesson.js';
 import {narration,previewLine} from '../preview-v5/narration.js';
@@ -111,7 +111,7 @@ test('XP stops at the top and survives a reload',()=>{
 });
 test('the old bar reads full when an award lands past the level',()=>{
   const state=fresh();state.points.fox=26;
-  assert.deepEqual(stageMeter(state,character('fox'),1),{max:false,value:240,limit:240,percent:100});
+  assert.deepEqual(stageMeter(state,character('fox'),1),{max:false,value:100,limit:100,percent:100});
 });
 
 test('activity proof stays in text and only the intended word is highlighted',()=>{
@@ -178,4 +178,28 @@ test('a personal reading never uses a network voice and fixed clips still work o
   reader.play(button,previewLine);
   assert.equal(utterances[0].voice,au);
   reader.stop();
+});
+
+test('the youngest writers see a change in their first mission and the full journey stays the same length',()=>{
+  const state=fresh(),changes={kid:[],pet:[]};
+  for(let mission=1;mission<=20;mission++){
+    const tasks=sharePoints([{key:'power1',kind:'power'},{key:'edit2',kind:'review'}]);
+    for(const key of ['checked','power1','edit2']){
+      for(const c of claimActivity(state,state.piece,key,tasks).evolved) changes[c.kind].push(mission);
+    }
+    nextPiece(state);
+  }
+  assert.deepEqual(changes,{pet:[1,3,6,10],kid:[2,6,12,20]});
+});
+
+test('a crew saved before the quicker start keeps its XP and never drops a stage',()=>{
+  const before={kid:[0,48,96,144,192],pet:[0,24,48,72,96]};
+  for(const id of ['spark','fox']){
+    const c=character(id);
+    for(let points=0;points<=before[c.kind][4];points++){
+      const state=restore({...fresh(),points:{...fresh().points,[id]:points}});
+      assert.equal(state.points[id],points);
+      assert.ok(stage(state,c)>=before[c.kind].filter(n=>points>=n).length);
+    }
+  }
 });

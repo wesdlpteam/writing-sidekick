@@ -90,7 +90,7 @@ test('storage isolation and unavailable browser storage',()=>{
   }
 });
 
-test('eight credits per piece, first pet reveal at three full pieces and hero at six',()=>{
+test('eight credits per piece, the sidekick changes on pieces two and four and the hero on three',()=>{
   const s=fresh();
   for(let i=1;i<=6;i++){
     for(const action of actions){
@@ -98,8 +98,8 @@ test('eight credits per piece, first pet reveal at three full pieces and hero at
       assert.deepEqual(claim(s,i,action),[]);
     }
     assert.equal(s.points.fox,8*i);
-    assert.equal(stage(s,team(s)[1]),1+Math.floor(i/3));
-    assert.equal(stage(s,team(s)[0]),1+Math.floor(i/6));
+    assert.equal(stage(s,team(s)[1]),[1,2,2,3,3,3][i-1]);
+    assert.equal(stage(s,team(s)[0]),[1,1,2,2,2,2][i-1]);
     nextPiece(s);
   }
 });
@@ -142,7 +142,7 @@ test("an award already claimed is never paid again, even across reloads and reop
 });
 test("XP and a double celebration can coincide with a real evolution",()=>{
   const s=fresh(),tasks=sharePoints([{kind:'power',key:'power1'},{kind:'review',key:'edit2'},{kind:'power',key:'power2',optional:true}]);
-  for(const c of team(s)) s.points[c.id]=paths[c.kind][1]-11;
+  for(const c of team(s)) s.points[c.id]=paths[c.kind][2]-11;
   for(const key of ['checked','power1','edit2']) assert.deepEqual(claimActivity(s,1,key,tasks).evolved,[]);
   const result=claimActivity(s,1,'power2',tasks);
   assert.ok(result.double);
