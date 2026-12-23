@@ -39,15 +39,36 @@ body .lineup.air .ally>img{object-position:center}
 body .lineup.perched .ally>img{transform-origin:58% 100%}
 .lineup:is([data-level="4"],[data-level="5"]) .ally{filter:drop-shadow(0 0 5px white) drop-shadow(0 0 7px hsl(var(--h) 96% 55%))}
 .lineup[data-level="5"] .ally:after{content:"✦";position:absolute;inset:0 auto auto 5%;color:white;text-shadow:0 0 3px #c66b00,0 0 9px gold;font-size:1.5em}
+/* A filter or idle movement on a tilted figure smears it on ordinary screens:
+   the browser flattens the art at screen size, then resamples that copy.
+   Paint the art, outline and glow together on .pose, at twice the size on
+   screens below 2x, and let only the finished layer tilt and move. */
+.lineup .pose{
+  --k:1;--ox:50%;--oy:90%;
+  position:absolute;display:block;width:calc(100%*var(--k));height:calc(100%*var(--k));
+  left:calc(var(--ox)*(1 - var(--k)));top:calc(var(--oy)*(1 - var(--k)));
+  scale:calc(1/var(--k));transform-origin:var(--ox) var(--oy);will-change:transform
+}
+@media(max-resolution:1.99dppx){.lineup .pose{--k:2}}
+.lineup.perched .ally .pose{--ox:58%;--oy:100%}
+body .lineup .figure[data-greet]{filter:none}
+body .lineup .pose>img,body[data-edition] .lineup .pose>img{
+  display:block;position:relative;inset:auto;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;outline:none;box-shadow:none;
+  object-fit:contain;object-position:center bottom;transform:none;
+  filter:var(--detail,) drop-shadow(0 calc(2px*var(--k)) calc(1px*var(--k)) #21183533) var(--aura,)
+}
+body .lineup.air .ally .pose>img{object-position:center}
+:is(.comic,.panel-spread) .pose{--aura:drop-shadow(0 0 calc(1px*var(--k)) #fff9df) drop-shadow(0 calc(2px*var(--k)) calc(3px*var(--k)) #22122c66)}
+.lineup:is([data-level="4"],[data-level="5"]) .ally .pose{--aura:drop-shadow(0 0 calc(5px*var(--k)) white) drop-shadow(0 0 calc(7px*var(--k)) hsl(var(--h) 96% 55%))}
 .lineup .hello:not(:empty){position:absolute;bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#19132e;color:white;padding:6px 10px;font:700 clamp(12px,1.4vw,17px) system-ui;border-radius:6px;pointer-events:none}
 .lineup button:focus-visible{outline:3px solid #5022ac}
 .xp-pair .lineup{height:100%;width:auto;max-width:100%}
 @media (max-width:890px){.comic .lineup{width:min(100%,39dvh)}}
 @media (max-width:600px){.comic .lineup{width:min(100%,32dvh)}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.calm) .lineup [data-greet].writer>img{animation:poise 5s ease-in-out infinite}
- body:not(.calm) .lineup [data-greet].ally>img{animation:poise 3.4s -.7s ease-in-out infinite}
- body:not(.calm) .lineup.air [data-greet].ally>img{animation:glide 4s ease-in-out infinite}
+ body:not(.calm) .lineup [data-greet].writer .pose{animation:poise 5s ease-in-out infinite}
+ body:not(.calm) .lineup [data-greet].ally .pose{animation:poise 3.4s -.7s ease-in-out infinite}
+ body:not(.calm) .lineup.air [data-greet].ally .pose{animation:glide 4s ease-in-out infinite}
 }
 @keyframes poise{50%{transform:scaleY(.984) rotate(.65deg)}}
 @keyframes glide{50%{transform:translateY(-5%) rotate(-3deg)}}

@@ -104,3 +104,15 @@ test('Each senior team has two independent figures, five growth steps and separa
     }
   }
 });
+
+test('moving figures are painted at double detail before they tilt on ordinary screens',()=>{
+  const css=readFileSync(new URL('../preview-v5/lineup.css',import.meta.url),'utf8');
+  const p=partnerships[0];
+  assert.equal((lineup(p,1,true).match(/<span class="pose"><img /g)||[]).length,2);
+  assert.ok(!lineup(p,1).includes('class="pose"'));
+  assert.ok(!lineup(p,1,'profiles').includes('class="pose"'));
+  assert.match(css,/@media\(max-resolution:1\.99dppx\)\{\.lineup \.pose\{--k:2\}\}/);
+  // A filter on the figure itself would flatten the art at screen size again.
+  assert.match(css,/\.figure\[data-greet\]\{filter:none\}/);
+  assert.doesNotMatch(css,/>img\{animation:(poise|glide)/);
+});

@@ -11,8 +11,9 @@ export function lineup(p,n,interactive=false){
     const label=p[role];
     const image=partnerArt(p.id,role,n);
     const action=picking?`data-member="${p.id}" data-role="${role}"`:`data-greet="${role}"`;
+    const portrait=`<img src="${picking?thumbnail(image):image}" alt="${label}" draggable="false"${picking?' loading="lazy"':''}>`;
     return `<${tag} class="figure ${role==='hero'?'writer':'ally'}" ${interactive?`type="button" ${action} aria-haspopup="dialog" aria-label="Meet ${label}"`:''}>
-      <img src="${picking?thumbnail(image):image}" alt="${label}" draggable="false"${picking?' loading="lazy"':''}>
+      ${interactive&&!picking?`<span class="pose">${portrait}</span>`:portrait}
     </${tag}>`;
   };
   const scene=`art/worlds/${p.id}-${n}.webp`;
@@ -29,7 +30,7 @@ export function greet(button,p,n,calm){
   const hero=button.dataset.greet==='hero';
   label.textContent=hero?p.hero+' · '+levelNames[n-1]:p.pet+' · '+p.kind;
   if(!calm){
-    const img=button.querySelector('img');
+    const img=button.querySelector('.pose');
     img.getAnimations().filter(a=>a.id==='hello').forEach(a=>a.cancel());
     img.animate(hero?['none','translateY(-5%) rotate(4deg)','rotate(-2deg)','none'].map(transform=>({transform})):
       ['none','translateY(-12%) rotate(-6deg)','translateY(0)','translateY(-4%)','none'].map(transform=>({transform})),
