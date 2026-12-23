@@ -7,8 +7,8 @@ import {teamOnly,load,save} from '../preview-v5/storage.js';
 import {buildMission,changedWords,checkRequest,genreChoices,genres,judgement,shortCheck,validSynonym} from '../preview-v5/mission.js';
 import {validSpelling} from '../preview-v5/spelling-help.js';
 import {pageReading,collectDraft,addPages,readPages} from '../preview-v5/pages.js';
-import {fresh,claimActivity} from '../preview-v5/progress.js';
-import {challenge,taskTabs,wordInLine} from '../preview-v5/lesson.js';
+import {fresh,claimActivity,MISSION} from '../preview-v5/progress.js';
+import {challenge,nextExtra,taskTabs,wordInLine} from '../preview-v5/lesson.js';
 import {feedbackURL,welcome} from '../preview-v5/writing.js';
 import {narration} from '../preview-v5/narration.js';
 import {validInfo} from '../preview-v5/transfer.js';
@@ -105,6 +105,26 @@ test('from Year 3 a plain word the student wrote fills in when no tired word was
   assert.equal(word({...full,spellingWords:[],wordBoost:{challenge:[{word:'waved',sentence:pieces.find(p=>p.includes('waved'))}],swaps:[{from:'moon',to:['another']}]}},5).word,'waved','the first choice still wins');
   const misspelt=full.spellingWords[0].wrote;
   assert.equal(word({...swaps([misspelt]),spellingWords:[full.spellingWords[0]]},5),undefined,'not a word that also has a spelling card');
+});
+
+test('from Year 4 a mission with nothing else to work on brings its second writing idea forward',()=>{
+  const line=pieces[0],idea=n=>({skill:'Idea '+n,nowYou:'Task '+n,yourLine:line});
+  const strong={...full,spellingWords:[],wordBoost:null,errorTotals:{},powerUps:[idea(1)],morePowerUps:[idea(2),idea(3)]};
+  const build=(data,year)=>buildMission(data,{...details,year,draft:fullDraft});
+  for(const year of [4,5,6]){
+    const m=build(strong,year);
+    assert.deepEqual(m.tasks.map(t=>[t.key,t.kind,t.points]),[['power1','power',4],['power2','power',2],['edit2','review',1]]);
+    assert.ok(!m.tasks.some(t=>t.optional));
+    assert.deepEqual(m.more.map(t=>t.name),['Idea 3']);
+    const state=fresh();
+    for(const key of ['checked','power1','power2','edit2']) claimActivity(state,1,key,m.tasks);
+    assert.equal(state.finished,true);
+    assert.equal(state.points[state.kid],MISSION,'worth the same as any other mission');
+    assert.equal(nextExtra(m,state),null,'no third writing job is offered');
+  }
+  assert.deepEqual(kinds(build(strong,3)),['power','review'],'Years 1 to 3 keep one writing job');
+  assert.deepEqual(kinds(build({...strong,morePowerUps:[]},5)),['power','review'],'nothing is made up');
+  assert.deepEqual(kinds(build({...strong,wordBoost:{challenge:[],swaps:[{from:'moon',to:['another']}]}},5)),['power','word','review'],'a quick word job comes first');
 });
 
 test('a synonym joins only from Year 3, and only when there is room',()=>{

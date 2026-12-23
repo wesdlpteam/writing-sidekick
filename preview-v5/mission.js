@@ -154,6 +154,9 @@ export function buildMission(data,{draft,year,genre}){
       .find(m=>m&&validSynonym(m.word)&&!spellings.has(m.word.toLowerCase()));
     if(match) tasks.push({...match,key:'word1',kind:'word',name:'Find a synonym'});
   }
+  // A strong Year 4 to 6 piece can leave nothing but the writing job. Its second
+  // idea joins the mission then, for the XP it would have paid as the extra.
+  if(year>=4&&tasks.length===1&&first&&more.length) tasks.push({...more.shift(),key:'power2'});
   if(tasks.length||editingItems(year).some(({key})=>editingCount(lesson.errorTotals,key)!==null)){
     const {rows,prompt}=shortCheck(year,lesson.errorTotals);
     tasks.push({key:'edit2',kind:'review',name:'Punctuation and capitals',checks:rows,prompt});

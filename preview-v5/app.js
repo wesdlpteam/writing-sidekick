@@ -175,7 +175,7 @@ function playReward(reward){
   }
   const members=(previewTier?evolved:team(state)).map(c=>{
     const tier=previewTier?previewTier-1:stage(state,c)-(evolved.includes(c)?1:0);
-    return {name:c.name,art:art(c,tier),...(!previewTier&&stageMeter(state,c,tier))};
+    return {name:c.name,art:art(c,tier),...(!previewTier&&stageMeter(state,c,tier,reward.was))};
   });
   const reduced=calm();
   const fill=main.querySelector('.mission-xp .meter span');
@@ -237,6 +237,10 @@ function feedback(){
     ${end}`}`}
     </section></div>`;
 }
+function focusOn(element){
+  element.tabIndex=-1;
+  element.focus({preventScroll:true});
+}
 function render(mode){
   answers.cancel();
   clearMotion();
@@ -255,7 +259,8 @@ function render(mode){
     view==='home'?home():feedback();
   if(view==='shelf') portfolio.counts();
   answers.restore();
-  if(!modal.open) main.focus({preventScroll:true});
+  // A new card takes the focus itself, so a keyboard goes on from there.
+  if(!modal.open) focusOn(mode==='task'&&main.querySelector('.lesson .brief h2')||main);
   if(mode==='task' && matchMedia('(max-width:890px)').matches) main.querySelector('.lesson .brief')?.scrollIntoView({block:'start'});
   else window.scrollTo(0,0);
   setStage(mode);
@@ -481,6 +486,8 @@ function dropCard(key){
   if(reward) return playReward(reward);
   undo={memory,index};
   note.insertAdjacentHTML('beforeend',btn('putback','Put it back','link'));
+  // Tab goes to Put it back, then on to the card.
+  focusOn(note);
 }
 
 function act(action){

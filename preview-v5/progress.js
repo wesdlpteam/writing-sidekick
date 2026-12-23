@@ -92,20 +92,22 @@ export function restore(data){
 export const XP = 10;
 // Both the text and the fill describe the current stage. During an evolution
 // the celebrate screen first shows the completed stage at 100%.
-export function stageMeter(state, character, tier=stage(state,character)) {
+export function stageMeter(state, character, tier=stage(state,character), was) {
   const milestones=paths[character.kind];
   if(tier===milestones.length) return {max:true,percent:100};
   const base=milestones[tier-1];
   const limit=(milestones[tier]-base)*XP;
-  const value=Math.min(limit,(state.points[character.id]-base)*XP);
-  return {max:false,value,limit,percent:100*value/limit};
+  const xp=points=>Math.max(0,Math.min(limit,(points[character.id]-base)*XP));
+  const value=xp(state.points);
+  return {max:false,value,limit,percent:100*value/limit,...(was&&{from:xp(was)})};
 }
 
 // Every finished mission is worth the same, however many mistakes were in it.
 // The jobs share out some of the points and finishing pays the rest.
 export const MISSION=10, CHECKED=2, BONUS=2;
 export function sharePoints(tasks){
-  for(const t of tasks) t.points=t.optional?BONUS:t.kind==='power'?4:1;
+  // The first writing job is the big one. A second pays the same, asked for or not.
+  for(const t of tasks) t.points=t.optional||t.key==='power2'?BONUS:t.kind==='power'?4:1;
   return tasks;
 }
 const main=tasks=>tasks.filter(t=>!t.optional);
@@ -119,14 +121,14 @@ export function claimActivity(state,piece,key,tasks,{left=false}={}) {
   if(state[key] || (task?.optional && !state.finished)) return null;
   const finished=!state.finished && (key==='checked'||state.checked) && jobs.every(t=>t.key===key||state[t.key]);
   const bonus=finished?finishPoints(tasks):0;
-  const points=(left?0:key==='checked'?CHECKED:task?.points??0)+bonus;
+  const points=(left?0:key==='checked'?CHECKED:task?.points??0)+bonus, was={...state.points};
   const evolved=award(state,piece,key,tasks,points);
   if(!state[key]) return null;
   if(left) state.left.push(key);
   if(finished) state.finished=true;
   const first=jobs.find(t=>t.kind==='power');
   return {
-    action:key, evolved, points, bonus, finished, total:earnedPoints(state,tasks)*XP,
+    action:key, evolved, was, points, bonus, finished, total:earnedPoints(state,tasks)*XP,
     double:!!(task?.optional && !left && first && state[first.key] && !state.left.includes(first.key))
   };
 }
@@ -134,6 +136,6 @@ export function claimActivity(state,piece,key,tasks,{left=false}={}) {
 export function settle(state,tasks){
   if(state.finished || !state.checked || !main(tasks).every(t=>state[t.key])) return null;
   state.finished=true;
-  const bonus=finishPoints(tasks), evolved=pay(state,bonus);
-  return {action:'finish', evolved, points:bonus, bonus, finished:true, total:earnedPoints(state,tasks)*XP, double:false};
+  const was={...state.points}, bonus=finishPoints(tasks), evolved=pay(state,bonus);
+  return {action:'finish', evolved, was, points:bonus, bonus, finished:true, total:earnedPoints(state,tasks)*XP, double:false};
 }

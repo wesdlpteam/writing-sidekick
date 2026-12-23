@@ -130,7 +130,7 @@ export function cheer(host,members,reward,reduced,done){
     panel.querySelectorAll('.xp-bar').forEach((bar,i)=>{
       const c=members[i];
       if(c.max) return;
-      const fill=bar.querySelector('.meter span'), from=Math.max(0,c.value-gain);
+      const fill=bar.querySelector('.meter span'), from=c.from??Math.max(0,c.value-gain);
       fill.animate([{width:100*from/c.limit+'%'},{width:fill.style.width}],
         {delay:900,duration:670,fill:'both',easing:'ease-out'});
       const label=bar.querySelector('b');

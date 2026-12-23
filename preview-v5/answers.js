@@ -75,12 +75,13 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
   function cancel(){
     for(const [request,form] of pending){
       request.abort();
-      const index=Number(form.closest('.word-card').dataset.index);
-      const task=mission()?.tasks[index];
-      if(task) entry(task).note='Check stopped. Tap Check when you’re ready.';
+      const card=form.closest('.word-card'),task=mission()?.tasks[Number(card.dataset.index)];
       form.querySelector('input').readOnly=false;
       form.querySelector('button').disabled=false;
-      form.closest('.word-card').querySelector('.word-result').replaceChildren();
+      if(!task) continue;
+      entry(task).note='Check stopped. Tap Check when you’re ready.';
+      // Drawn again, so a student who is stuck can still leave the word.
+      renderCard(card,task);
     }
     pending.clear();
   }

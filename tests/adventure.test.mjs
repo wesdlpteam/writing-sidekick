@@ -203,3 +203,16 @@ test('a crew saved before the quicker start keeps its XP and never drops a stage
     }
   }
 });
+
+test('the XP count on an evolution starts from what the student really had',()=>{
+  const tasks=sharePoints([{key:'power1',kind:'power'},{key:'edit2',kind:'review'}]);
+  const state=fresh();state.points.fox=9;state.points.spark=190;
+  const {was,evolved}=claimActivity(state,1,'checked',tasks);
+  assert.deepEqual(evolved.map(c=>c.id),['spark','fox']);
+  assert.equal(stageMeter(state,character('fox'),1,was).from,90);
+  assert.equal(stageMeter(state,character('spark'),4,was).from,700,'XP past the top is never paid, so it is not counted back');
+  state.piece=2;state.power1=state.edit2=false;state.finished=false;state.points.fox=22;
+  state.power1=state.edit2=true;
+  const last=settle(state,tasks);
+  assert.equal(stageMeter(state,character('fox'),2,last.was).from,120);
+});
