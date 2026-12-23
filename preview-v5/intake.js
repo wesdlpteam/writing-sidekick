@@ -74,7 +74,7 @@ export function createIntake(feedback,reader){
 
   function display(body,focus,subtitle='Year '+year+' · '+genres[genre]){
     reader.stop(dialog);
-    dialog.innerHTML=`<div class="heading"><h2 id="intake-title">${titles[step]}</h2>${button('close',request?'Stop':'Close')}</div>
+    dialog.innerHTML=`<div class="heading"><h2 id="intake-title">${titles[step]}</h2>${button('close',!request?'Close':step==='first'?'Go back':'Stop')}</div>
       <small class="mode">${text(subtitle)}</small><div class="intake-body">${body}</div>
       <p class="intake-status" role="status" tabindex="-1"></p>`;
     if(!dialog.open) dialog.showModal();
@@ -120,7 +120,8 @@ export function createIntake(feedback,reader){
   function changeStep(next,focus){
     step=next;
     checked=skipUnread=false;
-    whole='';
+    // Different pages need a fresh pick.
+    whole=pick='';
     draw(focus);
   }
   function open(files,selection,onReady,onCancel){

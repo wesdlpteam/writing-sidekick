@@ -417,7 +417,9 @@ function listen(button=main.querySelector('[data-do="listen"]')){
   const reply=card?answers.reply(task):'';
   const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
     completed:onFinish()&&!card,changed:triedChange(),offer:nextExtra(item,state)?.name,reply});
-  reader.play(button,onFinish()&&!card?withPick(script,pickAfter(item.year,studio.piece.pick)):script,card);
+  // With no voice on the iPad, the recording is all a student can hear.
+  const recordingOnly=script.id&&reader.options().voice==='Unavailable';
+  reader.play(button,onFinish()&&!card&&!recordingOnly?withPick(script,pickAfter(item.year,studio.piece.pick)):script,card);
 }
 
 function discardWriting(reason){
