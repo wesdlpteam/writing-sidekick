@@ -1,7 +1,9 @@
 import {grow,active} from './books.js';
 import {roster} from './roster.js';
 
-export const paths = {kid:[0,48,96,144,192], pet:[0,24,48,72,96]};
+// Early stages are close together, so a new crew changes in its first missions.
+// Moving a number up could take a stage away from a saved crew.
+export const paths = {kid:[0,20,60,120,192], pet:[0,10,30,60,96]};
 export const actions=['checked','power1','power2','word1','word2','word3','edit1','edit2'];
 export const character = id => roster.find(c => c.id === id);
 export const fresh = () => ({

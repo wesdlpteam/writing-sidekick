@@ -108,8 +108,8 @@ What that means for growth:
 |---|---|---|
 | Years 4 to 6 team, Level 2 | 50 | during the first |
 | Years 4 to 6 team, Legend | 600 | 6 |
-| Years 1 to 3 sidekick, Stage 2, then fully grown | 240, 960 | 3, 10 |
-| Years 1 to 3 hero, Stage 2, then fully grown | 480, 1,920 | 5, 20 |
+| Years 1 to 3 sidekick, Stage 2, then fully grown (Stage 2 brought forward on 23 December) | 100, 960 | 1, 10 |
+| Years 1 to 3 hero, Stage 2, then fully grown (Stage 2 brought forward on 23 December) | 200, 1,920 | 2, 20 |
 
 That is about today's speed for a typical messy draft, and faster for a careful writer. A student who always takes the second power-up gets there a little sooner: 5 missions to Legend instead of 6. Like today, the app trusts students when they say they did a job in their book, and a very short piece earns the same as a long one.
 
