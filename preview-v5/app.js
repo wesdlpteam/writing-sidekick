@@ -10,6 +10,7 @@ import {wordInLine,text,challenge,extraOffer,jobsDone,nextExtra,taskTabs,progres
 import {misread,remember,putBack} from './exits.js';
 import {takeExtra} from './mission.js';
 import {createReader} from './reader.js';
+import {pickAfter,pickBefore,withPick} from './first-look.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
 import {hearWord,narration,previewLine,readWhole} from './narration.js';
 import {roster,juniorArt,thumbnail} from './roster.js';
@@ -220,6 +221,7 @@ function feedback(){
     ${positives?'':'<p class="card-note" role="status"></p>'}
     ${positives?`
       <h2 class="from-pet">${pair()?`A message from ${pet.name}`:`A note from ${pet.name}`}</h2>
+      ${pickBefore(s.year,studio.piece.pick)}
       <ul class="strength-list">${s.strengths.map((item,i)=>`
         <li data-read="strength${i}">
           ${item.label?`<h3>${text(item.label)}</h3>`:''}
@@ -228,6 +230,7 @@ function feedback(){
       ${btn('practice',next+' →','primary')}
       ${end}`: `${missionMeter()}
     ${onFinish()?`<h2>Mission complete!</h2><p data-read="finish">${progressText(s.tasks,state)} ${triedChange()?'Read your new writing aloud. What sounds better?':readWhole}</p>
+      ${pickAfter(s.year,studio.piece.pick)}
       <details><summary>Review activities</summary>${jobsDone(s.tasks,state).map(t=>'<p><b>'+text(t.name)+'</b> · '+text(t.check||t.cue||t.prompt||t.line)+'</p>').join('')}</details>
       ${extraOffer(s,state,btn)}
       <div class="summary">${pair()?pairTrail(books):team(state).map(trail).join('')}</div>
@@ -408,13 +411,13 @@ function listen(button=main.querySelector('[data-do="listen"]')){
   const item=mission(),task=currentTask();
   if(view==='strengths'){
     const lines=item.strengths.map(r=>r.label?r.label+'. '+r.message:r.message);
-    return reader.play(button,{id:null,lines,targets:lines.map((_,i)=>'strength'+i)});
+    return reader.play(button,withPick({id:null,lines,targets:lines.map((_,i)=>'strength'+i)},pickBefore(item.year,studio.piece.pick),true));
   }
   const card=main.querySelector('.word-card[data-index="'+skill+'"]');
   const reply=card?answers.reply(task):'';
   const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
     completed:onFinish()&&!card,changed:triedChange(),offer:nextExtra(item,state)?.name,reply});
-  reader.play(button,script,card);
+  reader.play(button,onFinish()&&!card?withPick(script,pickAfter(item.year,studio.piece.pick)):script,card);
 }
 
 function discardWriting(reason){

@@ -1,5 +1,6 @@
 import {hearIt,text} from './lesson.js';
 import {hearPage} from './narration.js';
+import {firstLook,firstLookScript,isReady,pickFirst,stillReading} from './first-look.js';
 import {genres,buildMission} from './mission.js';
 import {pitchYearFor} from '../js/feedback-visuals.js';
 import {addPages,readPages,rotatePage,moveEarlier,limit,PageError,collectDraft,isUnread,unreadNote} from './pages.js';
@@ -67,9 +68,9 @@ export function photos(pages){
 export function createIntake(feedback,reader){
   const dialog=document.querySelector('[data-intake]');
   const find=selector=>dialog.querySelector(selector);
-  let pages=[],year,genre,step='',ready,cancel,request,checked=false,whole='',skipUnread=false,previous;
+  let pages=[],year,genre,step='',ready,cancel,request,checked=false,whole='',skipUnread=false,previous,pick='',held;
   const active=()=>!!step;
-  const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing'};
+  const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing',first:'Your turn first'};
 
   function display(body,focus,subtitle='Year '+year+' · '+genres[genre]){
     reader.stop(dialog);
@@ -85,6 +86,7 @@ export function createIntake(feedback,reader){
     (focus&&find(focus)||find('[data-action=close]')).focus({preventScroll:true});
   }
   function draw(focus){
+    if(step==='first') return display(firstLook({year,pick,ready:!!held}),focus);
     display(step==='check'?editor(pages,{skipUnread,year,whole}):photos(pages),focus);
   }
   function status(message,alert=false){
@@ -103,9 +105,9 @@ export function createIntake(feedback,reader){
     reader.stop(dialog);
     step='';
     pages=[];
-    year=genre=ready=cancel=previous=null;
+    year=genre=ready=cancel=previous=held=null;
     checked=skipUnread=false;
-    whole='';
+    whole=pick='';
     for(const field of dialog.querySelectorAll('textarea,input[type=file]')) field.value='';
     if(dialog.open) dialog.close();
     dialog.replaceChildren();
@@ -138,7 +140,8 @@ export function createIntake(feedback,reader){
   // A cancelled response must never reopen a cleared page or award XP.
   async function run(message,work,apply){
     const task=request=new AbortController();
-    display('<div class="waiting" aria-hidden="true"></div>');
+    if(step==='first') draw();
+    else display('<div class="waiting" aria-hidden="true"></div>');
     status(message);
     let result;
     try{
@@ -146,6 +149,7 @@ export function createIntake(feedback,reader){
     }catch(error){
       if(request!==task||task.signal.aborted) return;
       request=null;
+      if(step==='first') step='check';
       draw();
       status(error instanceof PageError?error.message:'Couldn’t finish that step. Check the file or connection and try again.',true);
       return;
@@ -168,6 +172,10 @@ export function createIntake(feedback,reader){
       return add(files);
     }
     if(el.id==='reviewed') checked=el.checked;
+    if(el.name==='pick'){
+      pick=el.value;
+      return status(held?isReady:stillReading);
+    }
     if(el.name==='whole'){
       whole=el.value;
       find('.more-writing').hidden=whole!=='more';
@@ -183,8 +191,8 @@ export function createIntake(feedback,reader){
     status('');
   });
   function dismiss(){
-    if(request){abort();draw();status(pages.length?'Stopped. Your pages are still here.':'Stopped. You can choose another photo.');return}
-    if(step==='clear'){step=previous;draw();return}
+    if(request){abort();if(step==='first')step='check';draw();status(pages.length?'Stopped. Your pages are still here.':'Stopped. You can choose another photo.');return}
+    if(step==='clear'){step=previous;draw();if(held)status(isReady);return}
     if(step!=='reading'&&pages.length){
       previous=step;
       step='clear';
@@ -199,7 +207,17 @@ export function createIntake(feedback,reader){
     const cmd=event.target.closest('button')?.dataset.action;
     if(!cmd) return;
     if(cmd==='close'||cmd==='keep') return dismiss();
+    if(cmd==='hearfirst') return reader.play(event.target.closest('button'),firstLookScript(year));
     if(request) return;
+    if(cmd==='see'){
+      if(!pick){
+        status(pickFirst,true);
+        return find('[name=pick]').focus();
+      }
+      const done=ready,result={...held,pick};
+      close();
+      return done(result);
+    }
     if(cmd==='discard') return cancelIntake();
     if(cmd==='camera'||cmd==='files') return find('#more-'+cmd).click();
     if(cmd==='back') return changeStep('pages');
@@ -241,15 +259,19 @@ export function createIntake(feedback,reader){
       const missing=beforeSending({year,checked,whole});
       if(missing) return status(missing,true);
       const pitchYear=pitchYearFor(pages.map(p=>p.pitch),year);
-      return run('Your sidekick is reading your writing. This can take a minute or two.',async signal=>{
+      step='first';
+      return run(stillReading,async signal=>{
         const data=await feedback(feedbackRequest({draft,year,pitchYear,genre,whole}),signal);
         const mission=buildMission(data,{draft,year,genre});
         if(!mission) throw new PageError('We couldn’t find an activity for this piece. Check the words or ask your teacher for help.');
         return {mission,draft,genre,images:pages.map(p=>p.image)};
       },result=>{
-        const done=ready;
-        close();
-        done(result);
+        // The page stays as it is, so a student can finish reading and picking.
+        held=result;
+        find('.waiting').hidden=true;
+        find('[data-action=see]').hidden=false;
+        find('[data-action=close]').textContent='Close';
+        status(isReady);
       });
     }
   });

@@ -26,6 +26,11 @@
 /* The question sits apart from the pages above it. */
 .choices.whole{padding-top:8px}
 .choices.whole>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choices.first-look>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.first-look span{font-size:1rem;line-height:1.25;padding:8px;text-align:center}
+.first-look [data-reading] span{border-color:#1461ca;background:#e8f1ff;color:#1c3f70}
+.intake-body .first-ask{font-size:1.15rem;font-weight:700}
+.my-pick{padding:10px 14px;border-radius:12px;background:#e1f5eb;color:#0c5749}
 .more-writing{display:flex;flex-direction:column;gap:9px}
 .intake-status{padding:13px;border-radius:12px;background:#e6f2ee;color:#125d50;font-weight:700}
 .intake-status.problem{background:#ffece1;color:#8e330f}
