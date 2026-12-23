@@ -115,6 +115,7 @@ export function createIntake(feedback,reader){
   function cancelIntake(){
     const onCancel=cancel;
     close();
+    reader.forget();
     onCancel?.();
   }
   function changeStep(next,focus){

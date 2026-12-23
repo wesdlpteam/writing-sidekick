@@ -152,3 +152,9 @@ test("handler: bad request answers json with no-store and the allow-origin heade
   assert.equal(res.headers["access-control-allow-origin"], "https://wesdlpteam.github.io");
   assert.match(res.body.error, /nothing to read/i);
 });
+
+test("contact details in the student's own words are blanked before they reach the voice", async () => {
+  const capture = {};
+  await handleSpeak({ text: "You wrote: call me on 0412 345 678 or kid@example.com." }, { fetchImpl: mockFetch({ capture }), env: ENV });
+  assert.equal(capture.body.input, "You wrote: call me on [phone number] or [email].");
+});

@@ -1,10 +1,11 @@
 import { handlePreamble } from "./_cors.js";
 import { apiUrl, fetchWithTimeout } from "./_provider.js";
+import { minimiseContactDetails } from "./_privacy.js";
 
-// Read-aloud through OpenAI's paid voice. SWITCHED OFF BY DEFAULT: the app now reads aloud with
-// the iPad's own free voice (js/speech.js) and never calls this. Set SPEAK_ENABLED=1 (or true) in
-// the server environment to turn it back on. When it is on, the text is the feedback the app
-// already produced (never the photo), and nothing is stored.
+// Read-aloud through OpenAI's paid voice. SWITCHED OFF BY DEFAULT: set SPEAK_ENABLED=1 (or true)
+// in the server environment to turn it on. While it is off, or whenever it fails, the app reads
+// aloud with the iPad's own free voice. The text can include the student's own sentences, so
+// contact details are blanked first. Never the photo, and nothing is stored here.
 
 const DEFAULT_TTS_MODEL = "gpt-4o-mini-tts";
 const DEFAULT_VOICE = "marin"; // Nathan picked "marin" in its sincere style (2026-09-03)
@@ -27,7 +28,7 @@ const isEnabled = (env) => /^(?:1|true)$/i.test(String(env?.SPEAK_ENABLED ?? "")
 
 export async function handleSpeak(body, { fetchImpl, env }) {
   if (!isEnabled(env)) return { status: 410, payload: { error: OFF_MESSAGE } }; // before anything else: no cost
-  const text = cleanText(body?.text);
+  const text = minimiseContactDetails(cleanText(body?.text));
   if (!text) return { status: 400, payload: { error: "There is nothing to read yet." } };
   if (text.length > MAX_CHARS) return { status: 400, payload: { error: "That is too much to read in one go." } };
   if (!env?.OPENAI_API_KEY) {

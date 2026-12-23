@@ -10,6 +10,7 @@ import {wordInLine,text,challenge,extraOffer,jobsDone,nextExtra,taskTabs,progres
 import {misread,remember,putBack} from './exits.js';
 import {takeExtra} from './mission.js';
 import {createReader} from './reader.js';
+import {naturalVoice} from './natural-voice.js';
 import {afterScript,beforeScript,pickAfter,pickBefore} from './first-look.js';
 import {duration,phase,prepareFigure,stagePainter} from './evolution.js';
 import {hearWord,narration,previewLine,readWhole} from './narration.js';
@@ -19,7 +20,7 @@ import {stageMeter,fresh,stage,choose,claimActivity,earnedPoints,settle,MISSION,
 import {chime,cheer,soundOn,toggleSound,playEvolutionSound} from './rewards.js';
 import {load,save} from './storage.js';
 
-const reader=createReader();
+const reader=createReader(naturalVoice());
 const meet=createProfiles(reader);
 // 'stuck' is the student's own turn with a smaller step on offer.
 let ownTurn=false,changedMember,undo;
@@ -380,7 +381,7 @@ function settings(focus){
   show('Settings',`<div class="listening">
       <h3>Listen</h3>
       <div class="preference-row">
-        <div class="voice-only">Voice<br><b>${text(voice.voice)}</b></div>
+        ${voice.choice?btn('voice','Voice<br><b>'+text(voice.voice)+'</b>','secondary'):`<div class="voice-only">Voice<br><b>${text(voice.voice)}</b></div>`}
         ${btn('pace','Pace<br><b>'+voice.pace+'</b>','secondary')}
         ${btn('preview','▷ Try voice','preview-voice')}
       </div>
@@ -417,13 +418,12 @@ function listen(button=main.querySelector('[data-do="listen"]')){
   const reply=card?answers.reply(task):'';
   const script=narration(item,skill,{ownTurn,hint:main.querySelector('.hint')?.open,
     completed:onFinish()&&!card,changed:triedChange(),offer:nextExtra(item,state)?.name,reply});
-  // With no voice on the iPad, the recording is all a student can hear.
-  const recordingOnly=script.id&&reader.options().voice==='Unavailable';
-  reader.play(button,onFinish()&&!card&&!recordingOnly?afterScript(item.year,studio.piece.pick,script):script,card);
+  reader.play(button,onFinish()&&!card?afterScript(item.year,studio.piece.pick,script):script,card);
 }
 
 function discardWriting(reason){
   waitingReveals.length=0;
+  reader.forget();
   answers.clear();
   studio.clear();
   modal.close();
@@ -545,8 +545,8 @@ function act(action){
     return;
   }
   if(action==='preview') return reader.play(modal.querySelector('[data-do="preview"]'),{...previewLine,id:null});
-  if(action==='pace'){
-    reader.set('slow');
+  if(action==='pace'||action==='voice'){
+    reader.set(action==='pace'?'slow':'device');
     return settings(action);
   }
   if(command==='hear') return hear(id);

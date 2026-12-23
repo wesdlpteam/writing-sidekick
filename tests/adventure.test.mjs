@@ -149,7 +149,7 @@ test('the player keeps only voice preferences and prefers Australian English',()
   assert.equal(pickVoice([{lang:'en-GB',name:'Emma Enhanced'},au]),au);
 });
 
-test('a personal reading never uses a network voice and fixed clips still work offline',t=>{
+test('with the iPad voice chosen, a personal reading never uses a network voice and fixed clips still work offline',t=>{
   const clips=[],utterances=[];
   const au={name:'Catherine',lang:'en-AU',localService:true};
   let voices=[{...au,localService:false}];

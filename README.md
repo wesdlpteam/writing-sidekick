@@ -36,7 +36,7 @@ about an ending when they tap Yes, because it cannot know what is on a page it h
 
 Every card has a way out. "That's not what I wrote" removes a card the app misread, or swaps in the
 next idea, and can be undone. "I'm stuck" gives a smaller step and then lets the student leave the
-job. "Hear it" reads the card, or just the spelling word, in the device's own English voice. If the
+job. "Hear it" reads the card, or just the spelling word, in the natural voice, or the device's own English voice when that is off or fails. If the
 handwriting reader could not read a word, the student can type it or leave it.
 
 A finished mission is always worth 100 XP, however many mistakes were in the writing, and the second
@@ -122,9 +122,9 @@ three times each, it got 4 or 5 of 20 hand-checked hard words wrong where `gpt-6
 mostly because it kept children's misspellings as written. It was also faster and half the price. `OPENAI_MODEL` changes the feedback model and `OPENAI_TRANSCRIBE_MODEL` the reading
 step. The independent teaching/editing reviewer follows the feedback default; `OPENAI_REVIEW_MODEL`
 overrides it. Any model you pick must accept `reasoning_effort: "none"` (gpt-6.1-sol and
-gpt-6-astra do not). The Listen buttons no longer use OpenAI: they use the iPad's own voice.
-The old paid voice (`api/speak.js`, `gpt-4o-mini-tts` with `marin`) is switched off; set
-`SPEAK_ENABLED=1` in Vercel to turn it back on (`OPENAI_TTS_MODEL` and `OPENAI_TTS_VOICE` then
+gpt-6-astra do not). The Listen buttons use the natural voice (`api/speak.js`) when it is on, and the iPad's own voice otherwise.
+The natural voice (`gpt-4o-mini-tts` with `marin`) is paid and off by default; set
+`SPEAK_ENABLED=1` in Vercel to turn it on (`OPENAI_TTS_MODEL` and `OPENAI_TTS_VOICE` then
 apply), and the app would need changing to call it again.
 
 Two things keep the cost down (measured 2026-10-01: about 3c per piece in a class, down from 9c):
@@ -163,8 +163,8 @@ looks and launches like a normal app.
   working copy of the writing and feedback stays in memory until "Finish and clear", leaving the
   page, or 25 minutes untouched on the feedback screens and 10 minutes on the others (a warning
   shows first).
-- The photo and typed writing do go to OpenAI's API to be read and given feedback. The read-aloud
-  voice is the iPad's own, so those words stay on the iPad. `privacy.html` (linked from the app as "For adults") is a
+- The photo and typed writing do go to OpenAI's API to be read and given feedback. With the natural
+  voice on, words read aloud go to OpenAI too. With the iPad's voice, they stay on the iPad. `privacy.html` (linked from the app as "For adults") is a
   draft explanation for parents and staff; the school must confirm the retention arrangement
   on its OpenAI account and the processing regions, then approve the wording.
 - Photos are only included in a saved picture or print-out when the child ticks the box.
@@ -188,7 +188,7 @@ looks and launches like a normal app.
 - `index.html`, `css/`, `js/`: the app the student sees
 - `art/`: the Writing Sidekick hero artwork
 - `api/feedback.js`: the server function that talks to OpenAI (both steps)
-- `api/speak.js`: the old paid read-aloud function (off unless `SPEAK_ENABLED=1`; the app uses the iPad's voice, `js/speech.js`); `api/_cors.js` (the request gate)
+- `api/speak.js`: the natural read-aloud voice (off unless `SPEAK_ENABLED=1`; the iPad's voice, `js/speech.js`, is the backup); `api/_cors.js` (the request gate)
   and `api/_provider.js` (provider address and timeouts) are shared by both
 - `privacy.html`: the adult-facing explanation of where writing goes (draft)
 - `api/_curriculum.js`: per-year writing expectations, distilled from

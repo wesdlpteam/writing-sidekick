@@ -78,6 +78,7 @@ export function pickAfter(year,pick){
 // Listen reads the pick too, for a student who can't read it yet.
 export const beforeScript=(year,pick,script)=>pickLabel(year,pick)?{id:null,
   lines:['You picked: '+pickLabel(year,pick)+'. See if your sidekick picks it too.',...script.lines],targets:['pick',...script.targets]}:script;
+// The recording only covers the first message, so it is just the last resort.
 export function afterScript(year,pick,script){
   if(!picked(year,pick)) return script;
   const parts=afterParts(year,pick);
@@ -85,5 +86,5 @@ export function afterScript(year,pick,script){
   const lines=[...script.lines],targets=[...script.targets];
   lines.splice(1,0,...parts.map(([,name,line])=>(name?name+': ':'')+line));
   targets.splice(1,0,...parts.map(([key])=>key));
-  return {id:null,lines,targets};
+  return {id:null,lines,targets,...(script.id?{fallback:script.id}:{})};
 }

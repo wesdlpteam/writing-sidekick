@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { handleFeedback } from "./api/feedback.js";
 import { differingPart } from "./api/_spelling.js";
 import { handleSurvey } from "./api/_survey.js";
+import { handleSpeak } from "./api/speak.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv.find((a) => a.startsWith("--port="))?.slice(7)) || 4173;
@@ -210,6 +211,20 @@ const server = http.createServer(async (req, res) => {
         : (console.log("[mock survey]", JSON.stringify(body)), { status: 200, payload: { ok: true } })
       : await handleSurvey(body, { fetchImpl: fetch, env: process.env });
     res.writeHead(result.status).end(JSON.stringify(result.payload));
+    return;
+  }
+
+  // The natural voice. Mock: a fixed recording stands in, so nothing is paid for.
+  if (url.pathname === "/api/speak" && req.method === "POST") {
+    let body = {};
+    try {
+      body = JSON.parse((await collectBody(req)) || "{}");
+    } catch {}
+    const result = MOCK
+      ? { status: 200, audio: fs.readFileSync(path.join(ROOT, "preview-v5/voice/welcome.mp3")), contentType: "audio/mpeg" }
+      : await handleSpeak(body, { fetchImpl: fetch, env: process.env });
+    res.writeHead(result.status, { "Content-Type": result.contentType || "application/json", "Cache-Control": "no-store" });
+    res.end(result.audio || JSON.stringify(result.payload));
     return;
   }
 
