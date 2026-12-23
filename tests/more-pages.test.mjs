@@ -26,8 +26,8 @@ test('pages are read two at a time and come back in order',async()=>{
   const pages=await readPages([1,2,3,4].map(scan),5,feedback,signal(),line=>said.push(line));
   assert.deepEqual(pages.map(p=>p.copy),[1,2,3,4].map(n=>'Words from image'+n));
   assert.equal(most,2);
-  assert.equal(said[0],'Reading page 1 of 4…');
-  assert.equal(said.at(-1),'Reading page 4 of 4…');
+  assert.equal(said[0],'Reading your pages… 0 of 4 done');
+  assert.equal(said.at(-1),'Reading your pages… 3 of 4 done');
 });
 
 test('a page that fails names itself, and the pages already read are kept',async()=>{
@@ -60,7 +60,7 @@ test('the photo screen offers more room until there are four pages',()=>{
   assert.match(html(3),/data-action="camera"/);
   assert.doesNotMatch(html(4),/data-action="camera"|You can add/);
   assert.equal(html(1).match(/Move earlier/g),null);
-  assert.match(html(3),/aria-label="Move page 3 earlier"/);
+  assert.match(html(3),/aria-label="Move earlier, page 3"/);
   assert.equal(html(4).match(/>Move earlier</g).length,3);
 });
 

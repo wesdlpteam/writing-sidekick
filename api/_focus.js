@@ -56,7 +56,7 @@ export function orderNextSteps(powerUps, { need = null, strengths = new Set(), c
     return at < 0 ? null : rest.splice(at, 1)[0];
   };
   const repair = need?.kind === "short"
-    ? take((p) => p.area === "ideas") || take((p) => p.move?.key === "elaborate")
+    ? take((p) => p.move?.key === "elaborate") || take((p) => p.area === "ideas")
     : need && (take((p) => p.move?.key === "run_on_fix")
     || take((p) => p.area === "sentence_structure" && !makesLonger(p))
     || take((p) => !makesLonger(p)));

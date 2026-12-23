@@ -71,7 +71,7 @@ async function readPage(page,yearLevel,feedback,signal){
 export async function readPages(pages,yearLevel,feedback,signal,progress,keep=()=>{}){
   const result=[...pages];
   let next=0,done=0,failed;
-  const report=()=>{if(done<pages.length) progress('Reading page '+(done+1)+' of '+pages.length+'…')};
+  const report=()=>{if(done<pages.length) progress(pages.length>1?'Reading your pages… '+done+' of '+pages.length+' done':'Reading your page…')};
   async function reader(){
     while(next<pages.length&&!failed&&!signal.aborted){
       const i=next++;

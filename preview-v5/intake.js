@@ -48,7 +48,7 @@ export function photos(pages){
       <figcaption>Page ${i+1}</figcaption>
       <div class="page-actions">
         ${button('rotate-'+i,'Rotate','secondary','Rotate page '+(i+1))}
-        ${i?button('earlier-'+i,'Move earlier','secondary','Move page '+(i+1)+' earlier'):''}
+        ${i?button('earlier-'+i,'Move earlier','secondary','Move earlier, page '+(i+1)):''}
         ${button('remove-'+i,'Remove','link','Remove page '+(i+1))}
       </div></figure>`).join('');
   const unread=pages.filter(page=>page.copy===undefined).length,room=limit-pages.length;

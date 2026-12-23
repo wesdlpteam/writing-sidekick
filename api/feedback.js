@@ -362,6 +362,8 @@ export function copiesLine(example, yourLine) {
   const lineWords = wordsOf(yourLine);
   const words = wordsOf(example);
   if (!lineWords.length || !words.length) return false;
+  // Half the stories ever written close with these two words. They belong to nobody.
+  if (lineWords.join(" ") === "the end") return false;
   if (containsRun(example, yourLine) || containsRun(yourLine, example)) return true;
   const share = (theirs, ours) => ours.filter((w) => theirs.includes(w)).length / Math.max(new Set(theirs).size, ours.length);
   if (share(lineWords, words) < 0.75) return false;
@@ -809,9 +811,9 @@ const WHOLE_PIECE = `WHOLE PIECE: The writer says this is all of their writing, 
 const PART_OF_A_PIECE = `PART OF A PIECE: There may be more of this writing that you cannot see. Never say that an ending, a conclusion or a solution to the problem is missing, weak or unfinished, never ask for one, and never make one a power-up. Judge text_structure only on what these pages show, and use not_assessed when they do not show enough.`;
 const SHORT_PIECE = `SHORT PIECE: This is only a few words long. The FIRST power-up goes to the ideas area and helps the writer add the next idea: what happened next, or one thing the reader would want to know. Name elaborate as the move when that is the change shown. Joining, reordering or swapping words can only come second.`;
 // Words that ask for an ending, for a power-up with no strategy name. "Sentence endings" are full stops.
-const ENDING_TASK = /(?<!\b(?:sentence|word)s?['’]?\s)\bendings?\b|\bconclusions?\b|\bresolutions?\b|\b(?:finish|end|wrap up|conclude) (?:off )?(?:your|the|this) (?:story|recount|piece|writing|report|text)\b|\b(?:story|recount|everything) (?:ends|finishes|turns out)\b/i;
+const ENDING_TASK = /(?<!\b(?:sentence|word|verb|syllable|line|rhym(?:e|ing))s?['’]?\s)\bendings?\b(?! in\b)|\bconclusions?\b|\bresolutions?\b|\b(?:finish|end|wrap up|conclude) (?:off )?(?:your|the|this) (?:story|recount|piece|writing|report|text)\b|\b(?:story|recount|everything) (?:ends|finishes|turns out)\b|\bbring\b[^.]{0,40}\bto a close\b|\bproblem (?:is|gets|was) (?:solved|sorted|fixed)\b/i;
 const WHOLE_ONLY_MOVES = new Set(["story_ending", "specific_to_general_conclusion"]);
-const needsWholePiece = (p) => WHOLE_ONLY_MOVES.has(p?.move) || ENDING_TASK.test(`${p?.skill || ""}. ${p?.now_you || ""}`);
+const needsWholePiece = (p) => WHOLE_ONLY_MOVES.has(p?.move) || ENDING_TASK.test([p?.skill, p?.why, p?.rule, p?.now_you].filter(Boolean).join(". "));
 
 // The promise's answer, or null if it takes longer than `ms`.
 async function within(promise, ms) {
@@ -979,10 +981,12 @@ Ensure every repaired model still follows the SOURCE-BASED STRATEGY RULES: prese
   // A power-up that fails the guard is dropped on its own; the rest are kept. Validation below
   // links each area to the power-ups that are left, and returns nothing (502) only if none remain
   // while a craft area can be assessed.
-  // An ending job for a piece that may not be all here goes, as long as another job is left.
-  if (!whole && Array.isArray(reviewed.power_ups)) {
-    const kept = reviewed.power_ups.filter((p) => !needsWholePiece(p));
-    if (kept.length) reviewed = { ...reviewed, power_ups: kept };
+  // An ending job goes when the piece may not all be here. If the review left nothing else, the
+  // draft's other ideas step in.
+  if (!whole && Array.isArray(reviewed.power_ups) && reviewed.power_ups.some(needsWholePiece)) {
+    const others = (list) => (Array.isArray(list) ? list : []).filter((p) => !needsWholePiece(p));
+    const kept = others(reviewed.power_ups);
+    reviewed = { ...reviewed, power_ups: kept.length ? kept : others(draft?.power_ups) };
   }
   const flagged = powerUpProblemsEach(reviewed);
   if (flagged.some((issues) => issues.length)) {
