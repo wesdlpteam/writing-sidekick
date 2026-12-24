@@ -29,7 +29,7 @@
     <ul>
       <li>The photo is sent to OpenAI's API to be turned into typed text.</li>
       <li>The checked writing is sent to OpenAI's API for feedback. Obvious phone numbers, email addresses and street addresses are blanked out first. Synonyms a student types are sent for checking. Spelling tries are checked on the iPad.</li>
-      <li>When a student taps Listen or Hear it, the words to be read are sent to OpenAI's API to be turned into a natural voice. They can include the student's own sentences. Obvious phone numbers, email addresses and street addresses are blanked out first. The sound stays in memory on the iPad until the writing is cleared or the page is closed. If the natural voice is not available, the iPad's own voice reads instead and those words stay on the iPad. To always use the iPad's voice on a device, open Settings and tap Voice.</li>
+      <li>When a student taps Listen or Hear it, the words to be read are sent to OpenAI's API to be turned into a natural voice. They can include the student's own sentences. Obvious phone numbers, email addresses and street addresses are blanked out first. The sound stays in memory on the iPad until the writing is cleared or the page is closed. If the natural voice is slow or not available, the iPad's own voice reads instead, but the words may already have been sent. To keep the words on the iPad, open Settings and tap Voice to choose the device voice.</li>
       <li>These requests pass through a small server function hosted on Vercel. It holds the OpenAI key, forwards the request and returns the answer. It keeps no copy of the writing or photos.</li>
     </ul>
 

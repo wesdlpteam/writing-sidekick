@@ -158,3 +158,10 @@ test("contact details in the student's own words are blanked before they reach t
   await handleSpeak({ text: "You wrote: call me on 0412 345 678 or kid@example.com." }, { fetchImpl: mockFetch({ capture }), env: ENV });
   assert.equal(capture.body.input, "You wrote: call me on [phone number] or [email].");
 });
+
+test("phone numbers and addresses are blanked however a child writes them, and stories are left alone", async () => {
+  const { minimiseContactDetails: blank } = await import("../js/contact-details.js");
+  for (const phone of ["0412 345 678", "(02) 1234 5678".replace("1234", "9234"), "(02) 1234 5678", "+61 412 345 678", "+61 (0)412 345 678", "0298765432"]) assert.equal(blank(`Ring ${phone} now`), "Ring [phone number] now", phone);
+  for (const place of ["12 smith street", "12 Smith Street", "7a high road"]) assert.equal(blank(`I live at ${place} now`), "I live at [address] now", place);
+  for (const story of ["5 kids ran down the street.", "We saw 3 dogs on our road.", "2 cats crossed the road", "It was 10 to 5."]) assert.equal(blank(story), story);
+});

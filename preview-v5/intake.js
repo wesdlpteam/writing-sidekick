@@ -233,6 +233,7 @@ export function createIntake(feedback,reader){
     }
     if(op==='remove'){
       pages.splice(i,1);
+      reader.forget();
       return pages.length?changeStep('pages'):cancelIntake();
     }
     if(op==='earlier'){

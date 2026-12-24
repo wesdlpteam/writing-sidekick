@@ -119,3 +119,32 @@ test('with no voice at all, the recording still plays; the iPad choice sends not
   assert.equal(asked,0);
   assert.deepEqual(second.aloud(),script.lines);
 });
+
+test('a line already on its way is not asked for twice',async()=>{
+  let calls=0;
+  const voice=naturalVoice({url:'/x',fetcher:async()=>{calls++;await tick();return new Response('sound')}});
+  const {signal}=new AbortController();
+  await Promise.all([voice.get('Hi.',signal),voice.get('Hi.',signal)]);
+  assert.equal(calls,1);
+  voice.clear();
+});
+
+test('a phone number in a long page is blanked before the page is split',async t=>{
+  const {button,players}=room(t),asked=[];
+  for(const pad of [185,190,195,385,390,395]){
+    const reader=createReader({ready:true,get:async text=>{asked.push(text);return 'blob:'+asked.length},clear(){}});
+    reader.play(button,{id:null,lines:['x'.repeat(pad-20)+' and then it was 0412 345 678 so we rang']});
+    await tick();
+    for(let i=0;i<4&&players.at(-1).onended;i++){players.at(-1).onplaying?.();players.at(-1).onended?.();await tick()}
+    reader.stop();
+  }
+  assert.doesNotMatch(asked.join('|'),/0412|345|678/);
+});
+
+test('stopping while it loads clears the loading message',t=>{
+  const {button,note}=room(t);
+  const reader=createReader({ready:true,get:()=>new Promise(()=>{}),clear(){}});
+  reader.play(button,script);
+  reader.stop();
+  assert.equal(note.textContent,'');
+});

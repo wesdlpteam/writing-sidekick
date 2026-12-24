@@ -20,14 +20,22 @@ export function chunksOf(parts,longest=LONGEST){
 }
 
 export function naturalVoice({url=speakURL(location),fetcher=(...args)=>fetch(...args),wait=WAIT}={}){
-  const saved=new Map();
+  const saved=new Map(),loading=new Map();
   let off=!url,era=0;
   function clear(){
     era++;
     for(const src of saved.values()) URL.revokeObjectURL(src);
     saved.clear();
   }
-  async function get(text,signal){
+  // A line that is already on its way is waited for, not paid for twice.
+  function get(text,signal){
+    const now=loading.get(text);
+    if(now?.signal===signal) return now.audio;
+    const job={signal,audio:load(text,signal).finally(()=>{if(loading.get(text)===job) loading.delete(text)})};
+    loading.set(text,job);
+    return job.audio;
+  }
+  async function load(text,signal){
     if(saved.has(text)) return saved.get(text);
     const started=era,controller=new AbortController(),stop=()=>controller.abort();
     if(signal.aborted) stop();
