@@ -464,7 +464,6 @@ mark{color:inherit;font-weight:bold;background:linear-gradient(174deg,transparen
 }
 
 
-.voice-only{align-self:center;text-align:center;font-size:.92rem;line-height:1.4;flex:1.35}
 
 /* A steady reading guide, independent of animation and layout. */
 .lesson [data-reading]{

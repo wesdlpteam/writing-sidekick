@@ -4,7 +4,7 @@ import {minimiseContactDetails} from '../js/contact-details.js';
 
 const key='writing-adventure-reader-v1';
 export function preferences(value) {
-  return {device:value?.device===true,slow:value?.slow===true};
+  return {slow:value?.slow===true};
 }
 function localVoice(){
   if(!window.SpeechSynthesisUtterance) return null;
@@ -18,23 +18,17 @@ const noVoice='This iPad has no English voice yet. Ask a friend or your teacher 
 const silence='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA';
 
 // Fixed prompts have recordings. Everything else uses the natural voice, or the
-// iPad's own voice if that is chosen in Settings or the natural one can't be used.
+// iPad's own voice when the natural one can't be used. There is nothing to choose.
 export function createReader(natural){
   let settings=preferences(),current;
   try{settings=preferences(JSON.parse(localStorage.getItem(key)))}catch{}
   const set=(field)=>{
     stop();
-    if(field!=='slow'&&field!=='device') return;
+    if(field!=='slow') return;
     settings[field]=!settings[field];
     try{localStorage.setItem(key,JSON.stringify(settings))}catch{}
   };
-  const options=()=>{
-    const installed=localVoice();
-    const region=installed?.lang?.replace('_','-').split('-')[1]?.toUpperCase();
-    const device=region?'Device · '+region:installed?'Device voice':'Unavailable';
-    const choice=!!natural?.ready;
-    return {choice,voice:choice&&!settings.device?'Natural':device,pace:settings.slow?'Slower':'Normal'};
-  };
+  const options=()=>({pace:settings.slow?'Slower':'Normal',canListen:!!natural?.ready||!!localVoice()});
   function silencePlayer(job){
     const {player}=job;
     if(!player) return;
@@ -69,7 +63,7 @@ export function createReader(natural){
     const job=current={button,label:button.textContent,ariaLabel:button.ariaLabel};
     const active=()=>current===job;
     const done=()=>{if(active()) stop()};
-    const online=!clip.id&&!!natural?.ready&&!settings.device&&!!window.Audio;
+    const online=!clip.id&&!!natural?.ready&&!!window.Audio;
     // Blanked while each line is whole, so a phone number can't slip through in two halves.
     const lines=online?clip.lines.map(minimiseContactDetails):clip.lines;
     const parts=lines.flatMap((line,index)=>sentencesOf(line).map(text=>({text,index})));
@@ -168,9 +162,6 @@ export function createReader(natural){
       }
       say(0);
     }
-    // A saved preference can outlive an installed voice. Keep Listen usable
-    // without erasing the preference if the voice returns.
-    if(settings.device&&localVoice()) return device();
     if(clip.id&&window.Audio) return recorded(clip.id,()=>device());
     if(online&&parts.length) return readOnline();
     device();

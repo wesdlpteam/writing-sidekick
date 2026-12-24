@@ -67,7 +67,6 @@ const script={id:null,lines:['First line.','Second line.','Third line.']};
 test('Hear it plays each line in the natural voice and never speaks over it',async t=>{
   const {note,button,players,aloud}=room(t),asked=[];
   const reader=createReader({ready:true,get:async text=>{asked.push(text);return 'blob:'+text},clear(){}});
-  assert.equal(reader.options().voice,'Natural');
   reader.play(button,script);
   assert.match(note.textContent,/Getting the voice ready/);
   await tick();
@@ -106,18 +105,13 @@ test('Stop while the voice is loading stays stopped',async t=>{
   assert.equal(players[0].played.length,1,'only the silence');
 });
 
-test('with no voice at all, the recording still plays; the iPad choice sends nothing',async t=>{
+test('with no voice at all, the recording still plays',async t=>{
   const {button,players}=room(t,{voices:[]});
   const reader=createReader({ready:true,get:async()=>{throw Error('down')},clear(){}});
   reader.play(button,{...script,fallback:'complete'});
   await tick();
   assert.match(players.at(-1).src,/voice\/complete\.mp3$/);
   reader.stop();
-  const second=room(t,{settings:'{"device":true}'});
-  let asked=0;
-  createReader({ready:true,get:async()=>{asked++},clear(){}}).play(second.button,script);
-  assert.equal(asked,0);
-  assert.deepEqual(second.aloud(),script.lines);
 });
 
 test('a line already on its way is not asked for twice',async()=>{
@@ -147,4 +141,20 @@ test('stopping while it loads clears the loading message',t=>{
   reader.play(button,script);
   reader.stop();
   assert.equal(note.textContent,'');
+});
+
+test('an old voice choice saved on an iPad does not keep it on the robotic voice',async t=>{
+  const {button,players,aloud}=room(t,{settings:'{"device":true}'});
+  createReader({ready:true,get:async text=>'blob:'+text,clear(){}}).play(button,script);
+  await tick();
+  assert.equal(players[0].src,'blob:First line.');
+  assert.deepEqual(aloud(),[]);
+});
+
+test('characters can be listened to with either voice, and not with neither',t=>{
+  room(t,{voices:[]});
+  assert.equal(createReader({ready:true,clear(){}}).options().canListen,true);
+  assert.equal(createReader({ready:false,clear(){}}).options().canListen,false);
+  room(t);
+  assert.equal(createReader({ready:false,clear(){}}).options().canListen,true);
 });

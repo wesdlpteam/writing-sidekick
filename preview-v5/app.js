@@ -381,7 +381,6 @@ function settings(focus){
   show('Settings',`<div class="listening">
       <h3>Listen</h3>
       <div class="preference-row">
-        ${voice.choice?btn('voice','Voice<br><b>'+text(voice.voice)+'</b>','secondary'):`<div class="voice-only">Voice<br><b>${text(voice.voice)}</b></div>`}
         ${btn('pace','Pace<br><b>'+voice.pace+'</b>','secondary')}
         ${btn('preview','▷ Try voice','preview-voice')}
       </div>
@@ -545,8 +544,8 @@ function act(action){
     return;
   }
   if(action==='preview') return reader.play(modal.querySelector('[data-do="preview"]'),{...previewLine,id:null});
-  if(action==='pace'||action==='voice'){
-    reader.set(action==='pace'?'slow':'device');
+  if(action==='pace'){
+    reader.set('slow');
     return settings(action);
   }
   if(command==='hear') return hear(id);

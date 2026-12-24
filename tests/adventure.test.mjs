@@ -144,12 +144,12 @@ test('Listen reads the current prompt or hint and reserves audio files for fixed
 });
 
 test('the player keeps only voice preferences and prefers Australian English',()=>{
-  assert.deepEqual(preferences({device:true,slow:'yes',draft:'sample'}),{device:true,slow:false});
+  assert.deepEqual(preferences({device:true,slow:'yes',draft:'sample'}),{slow:false});
   const au={lang:'en-AU',name:'Catherine',localService:true};
   assert.equal(pickVoice([{lang:'en-GB',name:'Emma Enhanced'},au]),au);
 });
 
-test('with the iPad voice chosen, a personal reading never uses a network voice and fixed clips still work offline',t=>{
+test('without the natural voice, a personal reading never uses a network voice and fixed clips still work offline',t=>{
   const clips=[],utterances=[];
   const au={name:'Catherine',lang:'en-AU',localService:true};
   let voices=[{...au,localService:false}];
@@ -164,7 +164,6 @@ test('with the iPad voice chosen, a personal reading never uses a network voice 
   t.after(()=>{delete globalThis.window;delete globalThis.document;delete globalThis.localStorage});
   const reader=createReader();
   const button={textContent:'Listen',dataset:{},closest:()=>({querySelector:()=>({})}),removeAttribute(){}};
-  assert.equal(reader.options().voice,'Unavailable');
   reader.play(button,{id:null,lines:['A private word.']});
   assert.equal(utterances.length,0);
   assert.equal(clips.length,0);
@@ -174,8 +173,7 @@ test('with the iPad voice chosen, a personal reading never uses a network voice 
   assert.equal(utterances.length,0);
   reader.stop();
   voices=[au];
-  assert.equal(reader.options().voice,'Device · AU');
-  reader.play(button,previewLine);
+  reader.play(button,{...previewLine,id:null});
   assert.equal(utterances[0].voice,au);
   reader.stop();
 });

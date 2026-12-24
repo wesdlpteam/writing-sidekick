@@ -143,7 +143,7 @@ export function createProfiles(reader){
     const [story,question]=voices[person.name];
     const type=person.junior?'Stage':'Level';
     const caption=person.junior?'':` · ${person.form}`;
-    const canListen=reader.options().voice!=='Unavailable';
+    const {canListen}=reader.options();
     dialog.className='character-profile '+(person.junior?'picture-book':'graphic');
     dialog.innerHTML=`
       <button type="button" class="profile-close" aria-label="Close profile" autofocus>×</button>
