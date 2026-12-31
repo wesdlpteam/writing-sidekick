@@ -57,7 +57,9 @@ export function spellingHint(attempt,target,others=[]){
     doubled:()=>t.length>fold(attempt).length?'Nearly. One letter needs to be there twice.':
       'Nearly. One letter is there twice, but it only needs to be there once.',
     order:()=>'You have all the right letters. Try them in a different order.',
-    missing:()=>'All your letters are right. Something is missing. Say the word slowly.',
+    // The card shows a box for each gap. A silent letter or an apostrophe can't be
+    // found by saying the word, so the hint points to the box.
+    missing:()=>`All your letters are right. Something goes in ${letterCheck(attempt,target).filter(c=>c.gap).length>1?'each':'the'} empty box. You might not hear it.`,
     extra:()=>"Nearly. There's a letter you don't need.",
     sound:()=>letterCheck(attempt,target).some(c=>c.ok)?'Keep the letters with ticks. The rest can be spelt another way.':
       'Say the word slowly. Which sound comes first?'

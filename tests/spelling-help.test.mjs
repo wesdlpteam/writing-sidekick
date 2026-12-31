@@ -19,7 +19,11 @@ test('each mistake has its own words',()=>{
   assert.equal(spellingHint('runing','running'),'Nearly. One letter needs to be there twice.');
   assert.equal(spellingHint('untill','until'),'Nearly. One letter is there twice, but it only needs to be there once.');
   assert.equal(spellingHint('siad','said'),'You have all the right letters. Try them in a different order.');
-  assert.equal(spellingHint('becaus','because'),'All your letters are right. Something is missing. Say the word slowly.');
+  assert.equal(spellingHint('becaus','because'),'All your letters are right. Something goes in the empty box. You might not hear it.');
+  // Saying the word slowly never finds a silent letter or an apostrophe.
+  for(const [attempt,target] of [['nife','knife'],['wen','when'],['dont',"don't"]])
+    assert.match(spellingHint(attempt,target),/Something goes in the empty box\./);
+  assert.match(spellingHint('wensday','wednesday'),/Something goes in each empty box\./);
   assert.equal(spellingHint('whent','went'),"Nearly. There's a letter you don't need.");
   assert.equal(spellingHint('skool','school'),'Keep the letters with ticks. The rest can be spelt another way.');
   assert.equal(spellingHint('zz','cat'),'Say the word slowly. Which sound comes first?');
@@ -81,7 +85,7 @@ const run=(...events)=>events.reduce(nextSpellingStep,start);
 test('one wrong try gets a hint, the second shows the word, then it is written from memory',()=>{
   const once=run(check('famly'));
   assert.deepEqual([once.step,once.tries,once.value],['try',1,'famly']);
-  assert.match(once.note,/Something is missing/);
+  assert.match(once.note,/Something goes in the empty box/);
   const twice=nextSpellingStep(once,check('famaly'));
   assert.equal(twice.step,'show');
   const hidden=nextSpellingStep(twice,{type:'hide'});
