@@ -11,6 +11,12 @@ const sentence=value=>{
 export const readWhole='Read your writing aloud. Which part do you like best?';
 // Nobody can hear a gap, so a new paragraph is said aloud.
 const aloud=example=>example.replaceAll('\n\n',' New paragraph. ');
+// The plain version is ours, so it is never said to be the author's.
+const example=(task,cue)=>task.author?[
+  ['before','Here is a plain version. '+aloud(task.before)],
+  ['after','Now hear what '+task.author+' wrote. '+aloud(task.after)],
+  ['source','That is from '+task.book+'. '+(task.word||'')]
+]:[['before','Another writer wrote '+aloud(task.before)],['after',cue+' '+aloud(task.after)]];
 const sayIt=['how','Say it, then write it.'];
 // Each phrase points to an existing section of the card. A change of pace
 // never changes which line is active or how far through a sentence we are.
@@ -38,7 +44,7 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
     const original=['original',task.line?'You wrote '+task.line:''];
     if(item.year===1){
       if(ownTurn) return hint?recording(null,['hint',task.hint]):recording(null,['prompt',task.prompt],sayIt);
-      return model?recording(null,original,['before','Another writer wrote '+aloud(task.before)],['after','Now listen. '+aloud(task.after)],['why',task.why]):
+      return model?recording(null,original,...example(task,'Now listen.'),['why',task.why]):
         recording(null,original,['hint',task.hint||task.prompt]);
     }
     if(ownTurn) return hint?
@@ -46,10 +52,7 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
       recording(null,['original',task.line?'Find this line in your book. '+task.line:''],
         ['prompt',task.prompt],...(item.year===2?[sayIt]:[]),['check',task.check]);
     return recording(null,original,
-      ...(model?[
-        ['before','Another writer wrote '+aloud(task.before)],
-        ['after','Now, hear the difference. '+aloud(task.after)]
-      ]:[['hint',task.hint||task.prompt]]),['why',task.why]);
+      ...(model?example(task,'Now, hear the difference.'):[['hint',task.hint||task.prompt]]),['why',task.why]);
   }
   if(task.kind==='word') return recording(null,['original',task.line],
     ['question','Can you find another word for "'+task.word+'"?'],['cue','Say the line with your word. Does it still mean the same thing?']);

@@ -1,5 +1,6 @@
 import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-visuals.js';
 import {phraseIndex} from './lesson.js';
+import {authorExample,plainQuote} from './author-quotes.js';
 import {BONUS,sharePoints} from './progress.js';
 import {meaningOf,sameWord,validSpelling} from './spelling-help.js';
 
@@ -122,7 +123,7 @@ export function buildMission(data,{draft,year,genre}){
   const lesson=forReader({...data,criteria:items(data?.criteria),powerUps:[...items(data?.powerUps),...items(data?.morePowerUps)]},year);
   const strengths=strengthsFor(lesson,year,source);
   // The first idea that holds up is the writing job. The rest wait in reserve.
-  const ideas=[];
+  const ideas=[],used=[];
   for(const power of lesson.powerUps){
     const name=tidy(power.skill),prompt=tidy(power.nowYou),line=tidy(power.yourLine);
     if(!name||!prompt||ideas.some(t=>t.prompt===prompt)) continue;
@@ -130,11 +131,16 @@ export function buildMission(data,{draft,year,genre}){
     const before=paragraphs(power.example?.before),after=paragraphs(power.example?.after);
     const model=before&&after&&before!==after && phraseIndex(source,tidy(before))<0 &&
       phraseIndex(source,tidy(after))<0 && (!line||/^the end\W*$/i.test(line)||phraseIndex(tidy(after),line)<0);
+    // A real author's sentence comes first, but only when it shows this very change.
+    const author=authorExample(power,{year,source,used});
+    if(author) used.push(author.marked);
     ideas.push({
       kind:'power',name,line,prompt,why:tidy(power.why),
       hint:tidy(power.rule)||tidy(power.move?.rule)||prompt,
       check:year===1?'Say your new words. How do they sound?':'Read both versions. What can your reader picture or understand now?',
-      ...(model?{before,after,highlight:changedWords(before,after)}:{})
+      ...(author?{before:author.before,after:plainQuote(author.marked),marked:author.marked,
+        author:author.author,book:author.book,...(author.word?{word:author.word}:{})}:
+      model?{before,after,highlight:changedWords(before,after)}:{})
     });
     if(ideas.length===3) break;
   }

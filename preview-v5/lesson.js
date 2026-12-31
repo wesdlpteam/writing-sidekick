@@ -28,6 +28,12 @@ export function wordInLine(line,word,tag='strong') {
   return text(line.slice(0,index))+'<'+tag+'>'+text(line.slice(index,index+word.length))+'</'+tag+'>'+text(line.slice(index+word.length));
 }
 
+const marks=marked=>text(marked).replaceAll('{','<mark>').replaceAll('}','</mark>');
+// The plain version is ours, so it is never called the author's.
+const authorCard=task=>`<div class="example model"><strong>How a real author did it</strong><small>A plain version</small><p data-read="before">${text(task.before)}</p>
+       <small>What ${text(task.author)} wrote</small><p data-read="after">“${marks(task.marked)}”</p>
+       <p class="source" data-read="source">From <cite>${text(task.book)}</cite>.${task.word?' '+text(task.word):''}</p></div>`;
+
 const groups=[
   {id:'power',label:'Power-up',icon:'✦'},
   {id:'spelling',label:'Spelling',icon:'✓'},
@@ -156,7 +162,7 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
       <h2>${text(task.name)}</h2>
       ${hearIt(`data-do="hear:${task.key}"`)}
       ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>${notMine(task,state,btn)}`:''}`;
-    if(!ownTurn) return heading+(hasModel?
+    if(!ownTurn) return heading+(task.author?authorCard(task):hasModel?
       `<div class="example model"><strong>Another writer’s example</strong><small>Before</small><p data-read="before">${text(task.before)}</p>
        <small>After</small><p data-read="after">${wordInLine(task.after,task.highlight,'mark')}</p></div>`:
       `<div class="example"><small>Try this</small><p data-read="hint">${text(task.hint||task.prompt)}</p></div>`)+

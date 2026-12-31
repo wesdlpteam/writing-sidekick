@@ -192,6 +192,7 @@ details p{margin-top:10px}
 .model p + small{display:block;margin-top:8px}
 .lesson .example{padding:12px 16px}
 .lesson .model p{line-height:1.28;white-space:pre-line}
+.lesson .model .source,[data-edition=ink] .lesson .model .source{font-style:normal;font-size:.95rem;margin-top:6px}
 .lesson .link{min-height:44px}
 @media(max-width:600px){
 .lesson .brief{gap:7px}
