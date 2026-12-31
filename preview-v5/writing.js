@@ -121,7 +121,7 @@ export function writingSession(main,ready,discard,reader){
       if(!validSynonym(attempt)) return {invalid:true,message:'Try one or two words using letters.'};
       if(attempt.toLowerCase()===task.word.toLowerCase()) return {message:'That’s the same word. Think of a different word with the same meaning.'};
       const result=await feedback(checkRequest(task,attempt,session.mission.year),signal);
-      return judgement(task,result);
+      return judgement(task,result,attempt);
     }
   };
 }

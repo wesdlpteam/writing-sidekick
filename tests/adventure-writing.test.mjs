@@ -419,3 +419,31 @@ test('a spelling card never shows the answer to another card',()=>{
     {wrote:'skool',correct:'school',sentence:'I like my skool.',kind:'sounds'}]},{draft,year:3,genre:'narrative'});
   assert.deepEqual(m.tasks.filter(t=>t.kind==='spelling').map(t=>[t.word,t.line]),[['frend',''],['skool','I like my skool.']]);
 });
+
+test('a synonym that is spelt wrong still counts, and the right spelling is shown',()=>{
+  const task={kind:'word',word:'big'};
+  const told="'Enormus' works well. It is spelt 'enormous'.";
+  assert.deepEqual(judgement(task,{verdict:'yes',note:told},'enormus'),{ok:true,message:told});
+  const shown='Great choice! Write it as "enormous".';
+  assert.deepEqual(judgement(task,{verdict:'yes',note:shown},'enormus'),{ok:true,message:shown});
+  for(const [attempt,note] of [['huje','Yes, huge fits.'],['hgue','Yes, huge fits.'],['inormous','Enormous fits well.']])
+    assert.equal(judgement(task,{verdict:'yes',note},attempt).message,note);
+  assert.deepEqual(judgement({kind:'word',word:'meal'},{verdict:'yes',note:'Good choice!'},'food'),{ok:true});
+  // Nothing extra to read when there is nothing to fix.
+  assert.deepEqual(judgement(task,{verdict:'yes',note:"'Enormous' means very big too."},'enormous'),{ok:true});
+  assert.deepEqual(judgement(task,{verdict:'yes',note:'It means the same as big.'},'huge'),{ok:true});
+});
+
+test('"got" is only offered for a synonym where it means took or received',()=>{
+  const pick=(sentence,swaps=[{from:'loud',to:['noisy']}])=>buildMission({...data,errorTotals:{},wordBoost:{challenge:[{word:'got',sentence}],swaps}},
+    {...details,draft:draft+' '+sentence+' It was loud.'}).tasks.find(t=>t.kind==='word')?.word;
+  assert.equal(pick('The girl got it.'),'got');
+  assert.equal(pick('I got a new bike.'),'got');
+  assert.equal(pick('The kite got stuck high in a gum tree.'),'loud');
+  assert.equal(pick('Then we got up.'),'loud');
+  assert.equal(pick('I got a bit scared.'),'loud');
+  assert.equal(pick('I got a lot better.'),'loud');
+  assert.equal(pick('I got a lot of presents.'),'got');
+  assert.equal(pick('I got four stickers.'),'got');
+  assert.equal(pick('We got home late.',[]),undefined);
+});

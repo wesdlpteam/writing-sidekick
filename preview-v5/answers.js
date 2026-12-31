@@ -56,6 +56,7 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
       if(at<0) changed.append(word);
       else changed.append(task.line.slice(0,at),word,task.line.slice(at+task.word.length));
       response.append(changed);
+      if(task.kind==='word'&&row.note) response.append(line('p',row.note,'word-spelling'));
       response.append('✓ +'+task.points*XP+' XP · '+(task.kind==='word'?'Read both sentences. Which do you prefer?':'You wrote it. Now fix it in your book.'));
     }else if(row.step==='show') showWord(response,row,task);
     else if(row.step==='write') response.textContent=row.note||'Now write it from memory, then tap Check.';
@@ -191,7 +192,7 @@ export function createAnswers(main,{mission,select,check,passed,stopReading}){
     reply(task){
       const row=entries.get(task?.key);
       if(!row) return '';
-      if(solved(row)) return task.kind==='word'?'word':'edit';
+      if(solved(row)) return task.kind==='word'?row.note||'word':'edit';
       return ['show','write'].includes(row.step)?'':row.note||'';
     }
   };

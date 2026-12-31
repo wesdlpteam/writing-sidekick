@@ -79,6 +79,11 @@ export function changedWords(before,after){
   return words.length&&(added||words.length<=8)?after.slice(words[0].index,words.at(-1).index+words.at(-1)[0].length):'';
 }
 
+// "Got" has another word when it means took or received. In "got stuck" and
+// "got up" it has none, so a student would be hunting for nothing.
+const hasSynonym=({word,line})=>!/^got$/i.test(word)||
+  /\bgot (?!a (?:bit|little|lot(?! of))\b)(?:an?|the|my|your|his|her|its|our|their|some|lots of|more|it|them|one|two|three|four|five|six|seven|eight|nine|ten)\b/i.test(line);
+
 // Keep a whole-word window around the actual target. Very long run-ons
 // must not send the whole draft to check just one word.
 export function wordContext(source,word){
@@ -168,7 +173,7 @@ export function buildMission(data,{draft,year,genre}){
     // Few pieces repeat a tired word, so a plain word picked out for upgrading can fill in.
     const plain=items(lesson.wordBoost?.swaps).map(({from})=>({word:tidy(from),sentence:wordContext(source,tidy(from))}));
     const match=[...items(lesson.wordBoost?.challenge),...plain].map(entry=>original(entry,'word'))
-      .find(m=>m&&validSynonym(m.word)&&!spellings.has(m.word.toLowerCase()));
+      .find(m=>m&&validSynonym(m.word)&&hasSynonym(m)&&!spellings.has(m.word.toLowerCase()));
     if(match) tasks.push({...match,key:'word1',kind:'word',name:'Find a synonym'});
   }
   // A strong Year 4 to 6 piece can leave nothing but the writing job. Its second
@@ -199,8 +204,33 @@ export function checkRequest(task,attempt,yearLevel){
   throw Error('This task is not checked online');
 }
 
-export function judgement(task,result){
-  if(task.kind==='word'&&result?.verdict==='yes') return {ok:true};
+// How many letters would have to change to turn one word into the other.
+function lettersApart(a,b){
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const next=[i];
+    for(let j=1;j<=b.length;j++) next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));
+    row=next;
+  }
+  return row[b.length];
+}
+
+// A synonym counts even when it is spelt wrong. The note then has the right
+// spelling, so it has to reach the student before the word goes in the book.
+function spellingNote(note,attempt,word){
+  note=tidy(note);
+  const tried=attempt.toLowerCase(),sorted=s=>[...s].sort().join('');
+  // Short words sit close to many others, such as food and good, so the first letter has to agree.
+  const near=(note.toLowerCase().match(/\p{L}[\p{L}'-]*\p{L}/gu)||[]).some(w=>w.length>3&&!sameWord(w,attempt)&&!sameWord(w,word)&&
+    (w.length>5?lettersApart(w,tried)<3:w[0]===tried[0]&&(lettersApart(w,tried)<2||sorted(w)===sorted(tried))));
+  return near||/\bspel(?:t|l|ls|led|ling)\b/i.test(note)?note:'';
+}
+
+export function judgement(task,result,attempt=''){
+  if(task.kind==='word'&&result?.verdict==='yes'){
+    const message=spellingNote(result.note,attempt,task.word);
+    return {ok:true,...(message?{message}:{})};
+  }
   if(task.kind==='word'&&result?.verdict==='close') return {message:'That’s close. Read your sentence aloud. Does the new word fit?'};
   if(task.kind==='word'&&result?.verdict==='no') return {message:'That changes the meaning. Say your sentence another way and try again.'};
   throw Error('Could not check the answer');
