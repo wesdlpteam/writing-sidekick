@@ -1,6 +1,7 @@
 import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-visuals.js';
 import {phraseIndex} from './lesson.js';
 import {authorExample,plainQuote} from './author-quotes.js';
+import {stepsFor,yellowFor} from './how-to.js';
 import {BONUS,sharePoints} from './progress.js';
 import {meaningOf,sameWord,validSpelling} from './spelling-help.js';
 
@@ -136,10 +137,11 @@ export function buildMission(data,{draft,year,genre}){
     if(author) used.push(author.marked);
     ideas.push({
       kind:'power',name,line,prompt,why:tidy(power.why),
+      steps:stepsFor(power,year),
       hint:tidy(power.rule)||tidy(power.move?.rule)||prompt,
       check:year===1?'Say your new words. How do they sound?':'Read both versions. What can your reader picture or understand now?',
       ...(author?{before:author.before,after:plainQuote(author.marked),marked:author.marked,
-        author:author.author,book:author.book,...(author.word?{word:author.word}:{})}:
+        author:author.author,book:author.book,yellow:yellowFor(power.move.key,author),...(author.word?{word:author.word}:{})}:
       model?{before,after,highlight:changedWords(before,after)}:{})
     });
     if(ideas.length===3) break;

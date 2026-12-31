@@ -48,6 +48,100 @@ export const authorQuotes={
     {years:[3,5],fits:["person self"],author:"Anna Sewell",book:"Black Beauty",source:271,
       before:"Captain and I were great friends.",
       marked:"Captain and I were great friends. {He was a noble old fellow, and he was very good company.}"},
+    {years:[3,6],fits:["feeling"],author:"Frances Hodgson Burnett",book:"Little Lord Fauntleroy",source:479,
+      before:"Little Lord Fauntleroy was delighted.",
+      marked:"Little Lord Fauntleroy was delighted. {He stood and smiled, and made bows, and flushed rosy red with pleasure up to the roots of his bright hair.}"},
+    {years:[2,6],fits:["feeling"],author:"Frances Hodgson Burnett",book:"A Little Princess",source:146,
+      before:"Becky was too frightened to speak.",
+      marked:"Becky was too frightened to speak. {She simply got up and followed her, with her mouth and eyes open, and without a word.}"},
+    {years:[3,6],fits:["suspense"],author:"Zitkala-Sa",book:"American Indian Stories",source:10376,
+      before:"I waited behind the stove.",
+      marked:"I waited behind the stove. {The hinges squeaked as the door was slowly, very slowly pushed inward.}"},
+    {years:[2,6],fits:["suspense"],author:"Mark Twain",book:"The Adventures of Tom Sawyer",source:74,
+      before:"There was not a sound.",
+      marked:"There was not a sound. {One could have heard a pin drop.}"},
+    {years:[4,6],fits:["suspense"],author:"Henry Lawson",book:"While the Billy Boils",source:7144,
+      before:"The dog lies still, and the woman sits as one fascinated.",
+      marked:"The dog lies still, and the woman sits as one fascinated. {The snake comes out a foot farther.}"},
+    {years:[3,5],fits:["next"],author:"Frances Hodgson Burnett",book:"A Little Princess",source:146,
+      before:"They made not the least noise until they reached the door.",
+      marked:"They made not the least noise until they reached the door. {Then Sara suddenly turned the handle, and threw it wide open.}"},
+    {years:[4,6],fits:["next"],author:"Mark Twain",book:"The Adventures of Tom Sawyer",source:74,
+      before:"Huck waited for no particulars.",
+      marked:"Huck waited for no particulars. {He sprang away and sped down the hill as fast as his legs could carry him.}",
+      word:"Particulars are details."},
+    {years:[1,4],fits:["sound"],author:"Ethel C. Pedley",book:"Dot and the Kangaroo",source:18891,
+      before:"But the bush was not altogether quiet.",
+      marked:"But the bush was not altogether quiet. {She could hear an owl hooting at the moon.}"},
+    {years:[2,5],fits:["why"],author:"E. Nesbit",book:"The Railway Children",source:1874,
+      before:"But nobody heard her.",
+      marked:"But nobody heard her. {You see the train was shouting, too, and its voice was bigger than hers.}"},
+    {years:[3,6],fits:["why"],author:"Oscar Wilde",book:"The Happy Prince",source:902,
+      before:"Every one was a great success except the Remarkable Rocket.",
+      marked:"Every one was a great success except the Remarkable Rocket. {He was so damp with crying that he could not go off at all.}"},
+    {years:[2,5],fits:["place"],author:"E. Nesbit",book:"Five Children and It",source:778,
+      before:"The room was very dim and dark.",
+      marked:"The room was very dim and dark. {The floor was strewn with dry things like sticks, and they did not smell nice.}",
+      word:"Strewn means scattered."},
+    {years:[4,6],fits:["thought"],author:"E. Nesbit",book:"The Railway Children",source:1874,
+      before:"Bobbie said nothing.",
+      marked:"Bobbie said nothing. {She was thinking of the horrible mound, and the trustful train rushing towards it.}"},
+  ],
+  sentence_combining:[
+    {years:[3,6],fits:["because"],author:"Rudyard Kipling",book:"The Jungle Book",source:236,
+      before:"Mowgli was uneasy. He had never been under a roof before.",
+      marked:"Mowgli was uneasy, {because} he had never been under a roof before.",
+      word:"Uneasy means a bit worried."},
+    {years:[2,5],fits:["because"],author:"Zitkala-Sa",book:"American Indian Stories",source:10376,
+      before:"I was very fond of my aunt. She was not so quiet as my mother.",
+      marked:"I was very fond of my aunt, {because} she was not so quiet as my mother."},
+    {years:[2,4],fits:["because"],author:"L. M. Montgomery",book:"Anne of Green Gables",source:45,
+      before:"I called it Snow Queen. It was so white.",
+      marked:"I called it Snow Queen {because} it was so white."},
+    {years:[2,5],fits:["because"],author:"Frances Hodgson Burnett",book:"A Little Princess",source:146,
+      before:"She suddenly turned her head. She heard a sound a few yards away from her.",
+      marked:"She suddenly turned her head {because} she heard a sound a few yards away from her."},
+    {years:[2,5],fits:["and"],author:"Rabindranath Tagore",book:"The Crescent Moon",source:6520,
+      before:"They build their houses with sand. They play with empty shells.",
+      marked:"They build their houses with sand, {and} they play with empty shells."},
+    {years:[3,6],fits:["and"],author:"Anna Sewell",book:"Black Beauty",source:271,
+      before:"The moon had not yet risen. It was very dark.",
+      marked:"The moon had not yet risen, {and} it was very dark."},
+    {years:[2,6],fits:["so"],author:"Oscar Wilde",book:"The Happy Prince",source:902,
+      before:"The Rocket was very damp. He took a long time to burn.",
+      marked:"The Rocket was very damp, {so} he took a long time to burn."},
+    {years:[2,3],fits:["but"],author:"Beatrix Potter",book:"The Tale of Benjamin Bunny",source:14407,
+      before:"Benjamin tried on the tam-o'-shanter. It was too big for him.",
+      marked:"Benjamin tried on the tam-o'-shanter, {but} it was too big for him.",
+      word:"A tam-o'-shanter is a round woollen cap."},
+    {years:[2,5],fits:["but"],author:"L. Frank Baum",book:"The Wonderful Wizard of Oz",source:55,
+      before:"She offered a piece to the Scarecrow. He refused.",
+      marked:"She offered a piece to the Scarecrow, {but} he refused."},
+  ],
+  because_but_so:[
+    {years:[3,6],fits:["because"],author:"Rudyard Kipling",book:"The Jungle Book",source:236,
+      before:"Mowgli was uneasy.",
+      marked:"Mowgli was uneasy, {because he had never been under a roof before.}",
+      word:"Uneasy means a bit worried."},
+    {years:[2,5],fits:["because"],author:"Zitkala-Sa",book:"American Indian Stories",source:10376,
+      before:"I was very fond of my aunt.",
+      marked:"I was very fond of my aunt, {because she was not so quiet as my mother.}"},
+    {years:[1,4],fits:["because"],author:"L. M. Montgomery",book:"Anne of Green Gables",source:45,
+      before:"I called it Snow Queen.",
+      marked:"I called it Snow Queen {because it was so white.}"},
+    {years:[1,5],fits:["because"],author:"Frances Hodgson Burnett",book:"A Little Princess",source:146,
+      before:"She suddenly turned her head.",
+      marked:"She suddenly turned her head {because she heard a sound a few yards away from her.}"},
+    {years:[2,6],fits:["so"],author:"Oscar Wilde",book:"The Happy Prince",source:902,
+      before:"The Rocket was very damp.",
+      marked:"The Rocket was very damp, {so he took a long time to burn.}"},
+    {years:[1,3],fits:["but"],author:"Beatrix Potter",book:"The Tale of Benjamin Bunny",source:14407,
+      before:"Benjamin tried on the tam-o'-shanter.",
+      marked:"Benjamin tried on the tam-o'-shanter, {but it was too big for him.}",
+      word:"A tam-o'-shanter is a round woollen cap."},
+    {years:[1,5],fits:["but"],author:"L. Frank Baum",book:"The Wonderful Wizard of Oz",source:55,
+      before:"She offered a piece to the Scarecrow.",
+      marked:"She offered a piece to the Scarecrow, {but he refused.}"},
   ],
   subordinating_conjunction:[
     {years:[1,4],fits:["if"],author:"L. M. Montgomery",book:"Anne of Green Gables",source:45,
@@ -120,36 +214,71 @@ const conjunctions=/\b(After|Before|If|When|Even though|Although|Though|Whenever
 const found=(value,pattern)=>[...value.matchAll(pattern)].map(m=>m[1].toLowerCase());
 // These use a moving word without anyone moving.
 const notMoving=/\b(?:ran|run|runs) (?:an?|the|my|our|out of|late)\b|\b(?:went|go|goes) (?:to sleep|to bed|quiet|silent|red|white|wrong|bad|dark|on|off)\b/i;
+// The joining words a task names. "And" and "so" are everywhere, so they only
+// count when they are quoted or the task says to use them.
+export function joins(task,rule=''){
+  const quoted=v=>found(v,/["“‘'](because|but|so|and)["”’']/gi);
+  const told=v=>found(v,/\b(?:using|use|with|add|word|try) (because|but|so|and)\b(?! that\b)/gi);
+  return [...new Set([quoted(task),told(task),quoted(rule),told(rule)].find(v=>v.length)||[])];
+}
+// The questions an expansion has to answer, and whether the child can choose between them.
+export function questions(task,rule=''){
+  // "How far" or "how many" asks for an amount, which no quote shows.
+  const list=v=>[...new Set(found(v.replace(/\bhow (?:far|many|much|long|often|old|big|small|tall|high|deep|fast)\b/gi,'what'),/\b(when|where|why|how|who|what)\b/gi))];
+  const from=list(task).length?task:rule;
+  return {asked:list(from),choice:/\bor\b|\bone of\b|\bchoose\b/i.test(from)};
+}
+// A conjunction counts when it is quoted, follows "with", "using" or "the word", or has a capital inside a sentence.
+export function openers(task,rule=''){
+  const named=v=>found(v,conjunctions).filter(word=>new RegExp('["“‘\']'+word+'\\b|\\b(?:with|using|use|word) '+word+'\\b','i').test(v)||
+    new RegExp('[a-z,(] '+word[0].toUpperCase()+word.slice(1)+'\\b').test(v));
+  return [...new Set(named(task).length?named(task):named(rule))];
+}
+export const plainWord=task=>found(task,/["“‘'](\p{L}+)["”’']/gu)[0]||'';
+
+// What kind of new sentence an elaborate task wants.
+export function newSentence(task){
+  const has=pattern=>pattern.test(task);
+  const kind=has(/\b(?:dog|cat|horse|pony|puppy|kitten|bird|rabbit|kangaroo|joey|animal|pet)s?\b/i)?'animal':
+    has(/\b(?:character|person|friend|brother|sister|mum|dad|teacher|boy|girl|man|woman|he|she|who)\b/i)?'person':'thing';
+  const place=has(/\b(?:place|room|scene|setting|house|cave|forest|beach|street|town)\b/i);
+  // A sentence starter to copy is a different job from the ones the quotes show.
+  if(has(/["“‘][\p{L}]+ [\p{L} ]+["”’]/u)) return '';
+  if(has(/\b(?:where|chang\w*|question|ask\w*|smell\w*|taste\w*)\b/i)) return '';
+  if(has(/\b(?:feelings?|feels?|felt|scared|afraid|frightened|happy|sad|angry|excited|nervous|worried|relieved|proud)\b/i))
+    return has(/\b(?:does|did|do|action|through|show\w*|hints?)\b/i)?'feeling':'';
+  if(has(/\b(?:wonder\w*|think\w*|thought)\b/i)) return 'thought';
+  if(has(/\bwhy\b|\bwhat (?:made|caused)\b/i)) return 'why';
+  if(has(/\b(?:sounds?|hear|heard|noises?)\b/i)) return 'sound';
+  const acts=has(/\bwhat [\p{L}'’ ]{1,30} (?:does|did|do)\b/iu);
+  if(has(/\b(?:suspense|wait\w*|paus\w*|silence|stillness|quiet)\b/i)) return acts?'':'suspense';
+  if(acts||has(/\bwhat happen(?:s|ed) (?:next|after)\b/i)) return 'next';
+  if(has(/\bhow\b/i)) return '';
+  if(place&&has(/\b(?:describ\w*|details?|looks?|looked)\b/i)) return 'place';
+  if(has(/\b(?:looks?|looked) like\b|\bappearance\b|\b(?:wore|wears|wearing)\b/i)) return kind+' look';
+  if(has(/\bwhat (?:kind|sort) of\b|\bwho [\p{L}' ]{1,30} (?:is|was)\b|\bspecial about\b/iu)) return kind+' self';
+  return '';
+}
+
 // What this task asks the child to do. An example that shows something else would
 // teach the wrong thing, so no clear match means no quote.
 const asks={
   sentence_expansion(task,rule){
-    // "How far" or "how many" asks for an amount, which no quote shows.
-    const questions=v=>[...new Set(found(v.replace(/\bhow (?:far|many|much|long|often|old|big|small|tall|high|deep|fast)\b/gi,'what'),/\b(when|where|why|how|who|what)\b/gi))];
-    const from=questions(task).length?task:rule,asked=questions(from);
     // "When, where or why" is a choice. "When and where" is the job, so both have to be there.
-    const choice=/\bor\b|\bone of\b|\bchoose\b/i.test(from);
+    const {asked,choice}=questions(task,rule);
     return q=>asked.length>0&&(choice?asked.some(v=>q.fits.includes(v)):asked.every(v=>q.fits.includes(v)));
   },
   elaborate(task){
-    if(/\b(?:sound|feel|smell|taste|happen|chang|mov)\w*\b/i.test(task)) return ()=>false;
-    const kind=/\b(?:dog|cat|horse|pony|puppy|kitten|bird|rabbit|kangaroo|joey|animal|pet)s?\b/i.test(task)?'animal':
-      /\b(?:character|person|friend|brother|sister|mum|dad|teacher|boy|girl|man|woman|he|she|who)\b/i.test(task)?'person':'thing';
-    const about=/\b(?:looks?|looked) like\b|\bappearance\b|\b(?:wore|wears|wearing)\b/i.test(task)?'look':
-      /\bwhat (?:kind|sort) of\b|\bwho [\p{L}' ]{1,30} (?:is|was)\b|\bspecial about\b/iu.test(task)?'self':'';
-    return q=>q.fits.includes(kind+' '+about);
+    const wanted=newSentence(task);
+    return q=>q.fits.includes(wanted);
   },
-  subordinating_conjunction(task,rule){
-    // A conjunction counts when it is quoted, follows "with", "using" or "the word", or has a capital inside a sentence.
-    const named=v=>found(v,conjunctions).filter(word=>new RegExp('["“‘\']'+word+'\\b|\\b(?:with|using|use|word) '+word+'\\b','i').test(v)||
-      new RegExp('[a-z,(] '+word[0].toUpperCase()+word.slice(1)+'\\b').test(v));
-    const asked=named(task).length?named(task):named(rule);
-    return q=>asked.some(v=>q.fits.includes(v));
-  },
+  sentence_combining:(task,rule)=>q=>joins(task,rule).includes(q.fits[0]),
+  because_but_so:(task,rule)=>q=>joins(task,rule).includes(q.fits[0]),
+  subordinating_conjunction:(task,rule)=>q=>openers(task,rule).some(v=>q.fits.includes(v)),
   // An appositive at the end of a sentence has no second comma to show.
   appositive:(task,rule)=>q=>!q.fits||!/comma/i.test(task+' '+rule),
   vary_vocabulary(task,rule,line){
-    let target=found(task,/["“‘'](\p{L}+)["”’']/gu)[0];
+    let target=plainWord(task);
     if(!target&&/\bmov(?:e|es|ed|ing)\b/i.test(task)) target='moving';
     if(!target||notMoving.test(line)) return ()=>false;
     // "Looked at the sky" is not "looked like silver", so some words need the one after them.

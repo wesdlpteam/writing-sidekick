@@ -32,7 +32,11 @@ const marks=marked=>text(marked).replaceAll('{','<mark>').replaceAll('}','</mark
 // The plain version is ours, so it is never called the author's.
 const authorCard=task=>`<div class="example model"><strong>How a real author did it</strong><small>A plain version</small><p data-read="before">${text(task.before)}</p>
        <small>What ${text(task.author)} wrote</small><p data-read="after">“${marks(task.marked)}”</p>
+       <p class="yellow" data-read="yellow">${text(task.yellow)}</p>
        <p class="source" data-read="source">From <cite>${text(task.book)}</cite>.${task.word?' '+text(task.word):''}</p></div>`;
+
+// An example alone does not say what to do, so the steps sit right beside it.
+const howTo=task=>task.steps?.length?`<div class="how-to" data-read="steps"><h3>How to do it</h3><ol>${task.steps.map(s=>`<li>${text(s)}</li>`).join('')}</ol></div>`:'';
 
 const groups=[
   {id:'power',label:'Power-up',icon:'✦'},
@@ -166,11 +170,13 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
       `<div class="example model"><strong>Another writer’s example</strong><small>Before</small><p data-read="before">${text(task.before)}</p>
        <small>After</small><p data-read="after">${wordInLine(task.after,task.highlight,'mark')}</p></div>`:
       `<div class="example"><small>Try this</small><p data-read="hint">${text(task.hint||task.prompt)}</p></div>`)+
+      (howTo(task)||(hasModel&&task.hint?`<p data-read="steps"><b>How to do it</b> · ${text(task.hint)}</p>`:''))+
       (task.why?`<p data-read="why"><b>Why it works</b> · ${text(task.why)}</p>`:'')+
       (left?leftNote:'')+btn('own','Try it on my sentence →','primary')+later;
     const pay=' &nbsp; +'+task.points*XP+' XP';
     return heading+
       `<p data-read="prompt">${text(task.prompt)}</p>
+      ${stuck?'':howTo(task)}
       ${young?'<p data-read="how"><b>Say it, then write it.</b></p>':''}
       <details class="hint"${stuck?' open':''}><summary>Hint from ${pet.name}</summary>
         <p data-read="hint">${nudges[pet.id]??'Try this.'} ${text(task.hint)}</p></details>
