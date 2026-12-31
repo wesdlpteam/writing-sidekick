@@ -1,4 +1,4 @@
-import {joins,newSentence,openers,plainWord,questions} from './author-quotes.js';
+import {amounts,joins,newSentence,openers,plainWord,questions} from './author-quotes.js';
 import {phraseIndex} from './lesson.js';
 
 // Short steps for each writing move, so a child is shown how and not just asked.
@@ -21,11 +21,12 @@ const ask={
 const last={feeling:'Read both sentences. Can your reader guess the feeling?',suspense:'Read both sentences. Is your reader still waiting to find out?'};
 const steps={
   sentence_expansion({task,rule,year}){
-    const known=['when','where','why','how'],{asked,choice}=questions(task,rule);
+    const known=['when','where','why','how'],{asked,choice}=questions(task,rule),sizes=amounts(task);
     let want=known.filter(v=>asked.includes(v)),pick=choice;
-    if(!want.length){want=year<3?known.slice(0,3):known;pick=true}
+    if(!want.length&&!asked.length){want=year<3?known.slice(0,3):known;pick=true}
     const ask=pick&&want.length>1?'Choose one to answer: '+either(want)+'?':
-      'Ask yourself: '+want.map(v=>capital(v)+' did it happen?').join(' ');
+      want.length||sizes.length?'Ask yourself: '+[...want.map(v=>capital(v)+' did it happen?'),...sizes.map(v=>capital(v)+'?')].join(' '):
+      'Read the job again. What does your reader need to know?';
     return [ask,'Jot down your answer in a few words.',
       'Add those words to your sentence. Keep the words you started with.'];
   },
@@ -37,14 +38,19 @@ const steps={
       last[kind]||'Read both sentences. Does the new one tell your reader more?'];
   },
   sentence_combining({task,rule}){
-    const words=joins(task,rule);
+    const words=joins(task,rule),first=openers(task).map(capital),clause=/\b(?:using|use|with) ["“‘']?(who|which)\b/i.exec(task)?.[1].toLowerCase();
     return ['Read your sentences aloud. How do the ideas go together?',
-      words.length?'Join them with '+quoted(words)+'. Take out the full stop between them.':'Join them to make one sentence. Take out the full stop between them.','Check that all your facts are still there.'];
+      words.length?'Join them with '+quoted(words)+'. Take out the full stop between them.':
+      first.length?'Start with '+quoted(first)+'. Put a comma between the two ideas.':
+      clause?'Turn one sentence into a part that starts with “'+clause+'”. Put it straight after the person or thing it tells about.':
+      /\bpronouns?\b/i.test(task)?'Join them into one sentence. Swap the repeated name for “he”, “she”, “they” or “it”.':
+      'Join them to make one sentence. Take out the full stop between them.','Check that all your facts are still there.'];
   },
-  because_but_so({task,rule}){
-    const words=joins(task,rule),one=words.length===1&&finish[words[0]];
+  because_but_so({task,rule,year}){
+    // “So” is taught from Year 2.
+    const named=joins(task,rule),words=named.length?named:year<2?['because','but']:['because','but','so'],one=words.length===1&&finish[words[0]];
     return ['Take the full stop off the end of your sentence.',
-      one?'Add '+quoted(words)+'. '+one:'Add “because”, “but” or “so”. Then finish the idea.','Put the full stop at the new end.'];
+      'Add '+quoted(words)+'. '+(one||'Then finish the idea.'),'Put the full stop at the new end.'];
   },
   subordinating_conjunction({task,rule}){
     const words=openers(task,rule).map(capital);
@@ -52,7 +58,7 @@ const steps={
       'Write the first part. Put a comma after it.','Finish the sentence with your main idea.'];
   },
   appositive:()=>['Find the name of a person or thing in your sentence.','Think of a few words that say who or what it is.',
-    'Write them straight after the name. Put a comma on each side.'],
+    'Write them straight after the name, with a comma before them. Add another comma after them if your sentence keeps going.'],
   vary_vocabulary({task,line}){
     const word=plainWord(task);
     return [word&&phraseIndex(line,word)>=0?'Find “'+word+'” in your sentence.':'Find the plain word in your sentence.',

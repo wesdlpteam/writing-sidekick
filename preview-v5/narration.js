@@ -46,12 +46,12 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
     const model=task.before&&task.after;
     const original=['original',task.line?'You wrote '+task.line:''];
     if(item.year===1){
-      if(ownTurn) return hint?recording(null,['hint',task.hint]):recording(null,['prompt',task.prompt],howTo(task),sayIt);
+      if(ownTurn) return hint?recording(null,['hint',task.hint],howTo(task)):recording(null,['prompt',task.prompt],howTo(task),sayIt);
       return model?recording(null,original,...example(task,'Now listen.'),howTo(task,true),['why',task.why]):
         recording(null,original,['hint',task.hint||task.prompt],howTo(task));
     }
     if(ownTurn) return hint?
-      recording(null,['hint',task.hint],['check',task.check]):
+      recording(null,['hint',task.hint],howTo(task),['check',task.check]):
       recording(null,['original',task.line?'Find this line in your book. '+task.line:''],
         ['prompt',task.prompt],howTo(task),...(item.year===2?[sayIt]:[]),['check',task.check]);
     return recording(null,original,

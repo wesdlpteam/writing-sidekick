@@ -216,20 +216,32 @@ const found=(value,pattern)=>[...value.matchAll(pattern)].map(m=>m[1].toLowerCas
 const notMoving=/\b(?:ran|run|runs) (?:an?|the|my|our|out of|late)\b|\b(?:went|go|goes) (?:to sleep|to bed|quiet|silent|red|white|wrong|bad|dark|on|off)\b/i;
 // The joining words a task names. "And" and "so" are everywhere, so they only
 // count when they are quoted or the task says to use them.
+// A word the task says to move away from ("so" instead of "and") is not the one to use.
+const Q='["“‘\']?',E='["”’\']?';
+const kept=v=>v.replace(new RegExp('\\b(?:instead of|rather than|not|without|avoid|(?:swap|replace|change)(?= '+Q+'\\w+'+E+' (?:for|with|to)\\b)) '+Q+'\\w+'+E,'gi'),'');
 export function joins(task,rule=''){
   const quoted=v=>found(v,/["“‘'](because|but|so|and)["”’']/gi);
-  const told=v=>found(v,/\b(?:using|use|with|add|word|try) (because|but|so|and)\b(?! that\b)/gi);
-  return [...new Set([quoted(task),told(task),quoted(rule),told(rule)].find(v=>v.length)||[])];
+  const told=v=>found(v,/\b(?:using|use|with|add|word|try) ((?:because|but|so|and)\b(?:(?:, or|,| or) (?:because|but|so|and)\b)*)(?! that\b)/gi)
+    .flatMap(list=>found(list,/\b(because|but|so|and)\b/gi));
+  const own=kept(task),words=[quoted(own),told(own)].find(v=>v.length);
+  if(words) return [...new Set(words)];
+  // Another way to join is the job itself, so the general rule cannot choose the word.
+  if(openers(own).length||/\b(?:pronouns?|who|which|clause|phrase|describing)\b/i.test(own)) return [];
+  const general=[...new Set(found(kept(rule),/\b(because|but|so|and)\b/gi))];
+  return general.length===1&&(quoted(rule).length||told(rule).length)?general:[];
 }
+const amount=/\bhow (?:far|many|much|long|often|old|big|small|tall|high|deep|fast)\b/gi;
+export const amounts=task=>[...new Set((task.match(amount)||[]).map(v=>v.toLowerCase()))];
 // The questions an expansion has to answer, and whether the child can choose between them.
 export function questions(task,rule=''){
   // "How far" or "how many" asks for an amount, which no quote shows.
-  const list=v=>[...new Set(found(v.replace(/\bhow (?:far|many|much|long|often|old|big|small|tall|high|deep|fast)\b/gi,'what'),/\b(when|where|why|how|who|what)\b/gi))];
+  const list=v=>[...new Set(found(v.replace(amount,'what'),/\b(when|where|why|how|who|what)\b/gi))];
   const from=list(task).length?task:rule;
-  return {asked:list(from),choice:/\bor\b|\bone of\b|\bchoose\b/i.test(from)};
+  return {asked:list(from),choice:/\bone of\b|\b(?:when|where|why|how),? or\b|\bor (?:when|where|why|how)\b|\bchoose (?:one|when|where|why|how)\b/i.test(from)};
 }
 // A conjunction counts when it is quoted, follows "with", "using" or "the word", or has a capital inside a sentence.
 export function openers(task,rule=''){
+  task=kept(task);
   const named=v=>found(v,conjunctions).filter(word=>new RegExp('["“‘\']'+word+'\\b|\\b(?:with|using|use|word) '+word+'\\b','i').test(v)||
     new RegExp('[a-z,(] '+word[0].toUpperCase()+word.slice(1)+'\\b').test(v));
   return [...new Set(named(task).length?named(task):named(rule))];
@@ -244,11 +256,14 @@ export function newSentence(task){
   const place=has(/\b(?:place|room|scene|setting|house|cave|forest|beach|street|town)\b/i);
   // A sentence starter to copy is a different job from the ones the quotes show.
   if(has(/["“‘][\p{L}]+ [\p{L} ]+["”’]/u)) return '';
+  // What someone says is its own job, and so is more than one question at once.
+  if(has(/\bdialogue\b|\bspeech\b|\bwhat [\p{L}'’ ]{1,30} (?:say|says|said|shouts?|shouted|asks?|asked)\b/iu)) return '';
+  if(has(/\bwhy\b/i)&&has(/\bhow\b/i)) return '';
+  if(has(/\bwhy\b|\bwhat (?:made|caused)\b/i)) return 'why';
   if(has(/\b(?:where|chang\w*|question|ask\w*|smell\w*|taste\w*)\b/i)) return '';
   if(has(/\b(?:feelings?|feels?|felt|scared|afraid|frightened|happy|sad|angry|excited|nervous|worried|relieved|proud)\b/i))
     return has(/\b(?:does|did|do|action|through|show\w*|hints?)\b/i)?'feeling':'';
   if(has(/\b(?:wonder\w*|think\w*|thought)\b/i)) return 'thought';
-  if(has(/\bwhy\b|\bwhat (?:made|caused)\b/i)) return 'why';
   if(has(/\b(?:sounds?|hear|heard|noises?)\b/i)) return 'sound';
   const acts=has(/\bwhat [\p{L}'’ ]{1,30} (?:does|did|do)\b/iu);
   if(has(/\b(?:suspense|wait\w*|paus\w*|silence|stillness|quiet)\b/i)) return acts?'':'suspense';

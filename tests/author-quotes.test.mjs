@@ -134,3 +134,27 @@ test('the steps are on the card, and heard, before a child writes',()=>{
     assert.ok(said.lines.some(l=>l.startsWith('How to do it. Ask yourself')));
   }
 });
+
+test('a quote and its steps follow the job, not a stray word in it',()=>{
+  const steps=(key,nowYou,year=4,rule='')=>stepsFor({move:{key},nowYou,rule,yourLine:'The fox ran.'},year).join(' ');
+  assert.match(pick('sentence_combining','Join the sentences with “so” instead of “and”.',4).marked,/\{so\}/);
+  assert.match(steps('sentence_combining','Join the sentences with “so” instead of “and”.'),/Join them with “so”\./);
+  assert.match(steps('sentence_combining','Swap “and” for “because”.'),/Join them with “because”\./);
+  assert.equal(pick('subordinating_conjunction','Start with “Before” instead of “When”.',4),null);
+  assert.match(steps('subordinating_conjunction','Start with “Before” instead of “When”.'),/^Start with “Before”\./);
+  assert.equal(pick('elaborate','Add a sentence showing what I said when I was scared.',4),null);
+  assert.doesNotMatch(steps('elaborate','Add a sentence showing what I said when I was scared.'),/hands/);
+  assert.match(steps('elaborate','Add a sentence to show why I felt nervous.'),/^Ask yourself: Why\?/);
+  const rule='Join two or three short sentences into one using and, but, because or so.';
+  assert.equal(pick('sentence_combining','Join the sentences using a pronoun for the second Mia.',4,{rule}),null);
+  assert.match(steps('sentence_combining','Join the sentences using a pronoun for the second Mia.',4,rule),/Swap the repeated name/);
+  assert.match(steps('sentence_combining','Combine these sentences using who.',6),/starts with “who”/);
+  assert.match(steps('sentence_combining','Combine your sentences using Although.',4,rule),/Start with “Although”\. Put a comma/);
+  assert.match(steps('sentence_combining','Join them using because or so.'),/“because” or “so”/);
+  assert.match(steps('sentence_expansion','Choose details to show when and where the fox ran.'),/^Ask yourself: When did it happen\? Where did it happen\?/);
+  assert.match(steps('sentence_expansion','Add how far the fox ran.',2),/^Ask yourself: How far\? Jot/);
+  assert.match(steps('appositive','Add a description after the name.',5),/if your sentence keeps going/);
+  assert.match(steps('because_but_so','Finish your idea.',1),/Add “because” or “but”\. Then/);
+  assert.match(steps('because_but_so','Add “because” or “but” to finish your idea.',3),/Add “because” or “but”\. Then/);
+  for(const year of [1,2,4]) assert.ok(narration(mission({},year),0,{ownTurn:true,hint:true}).targets.includes('steps'));
+});
