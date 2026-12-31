@@ -60,9 +60,23 @@ export function changedWords(before,after){
   let start=0,end=0;
   while(start<Math.min(a.length,b.length)&&clean(a[start])===clean(b[start])) start++;
   while(end<Math.min(a.length,b.length)-start&&clean(a.at(-1-end))===clean(b.at(-1-end))) end++;
+  let stop=b.length-end;
+  // Nothing was taken away, so the rest is all new and is marked however long it is.
+  const added=stop>start&&start+end===a.length;
+  if(added){
+    // A new sentence can begin like the one after it. Step back to its own first word.
+    const opens=i=>i===0||/[.!?]["'”’]?$/.test(b[i-1]);
+    let back=0;
+    while(!opens(start-back)&&clean(b[start-back-1])===clean(b[stop-back-1])) back++;
+    if(opens(start-back)){start-=back;stop-=back}
+  }else if(stop===start&&a.length===b.length){
+    // The same words, so the change is a full stop or a capital.
+    const differs=b.map((word,i)=>word!==a[i]);
+    if(differs.includes(true)){start=differs.indexOf(true);stop=differs.lastIndexOf(true)+1}
+  }
   // Cut from the text itself, so a new paragraph inside the change is kept and can be marked.
-  const words=[...after.matchAll(/\S+/g)].slice(start,b.length-end);
-  return words.length&&words.length<=8?after.slice(words[0].index,words.at(-1).index+words.at(-1)[0].length):'';
+  const words=[...after.matchAll(/\S+/g)].slice(start,stop);
+  return words.length&&(added||words.length<=8)?after.slice(words[0].index,words.at(-1).index+words.at(-1)[0].length):'';
 }
 
 // Keep a whole-word window around the actual target. Very long run-ons

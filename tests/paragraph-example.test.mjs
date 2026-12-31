@@ -50,3 +50,25 @@ test('an example that also closes with "The end." is shown',()=>{
     example:{before:'A cat hid. The end.',after:'A cat hid. Mia cheered. The end.'}}]},{draft:'The dog ran off. The end.',year:3,genre:'narrative'});
   assert.equal(made.tasks[0].after,'A cat hid. Mia cheered. The end.');
 });
+
+test('a whole added sentence is marked, however long it is',()=>{
+  const line='We should try a reading club for a month.',added='We could count the visitors and ask them whether the quiet space helped them to concentrate.';
+  assert.equal(changedWords(line,`${line} ${added}`),added);
+  assert.equal(changedWords(`${line} If it helps, it could stay.`,`${line} ${added} If it helps, it could stay.`),added);
+});
+
+test('an added sentence is marked from its own first word, even when the next one starts the same way',()=>{
+  assert.equal(changedWords('The gate was open. We ran. We hid.','The gate was open. We saw a dog. We ran. We hid.'),'We saw a dog.');
+  assert.equal(changedWords('It was dark. We ran home.','It was dark. We heard a very loud growl from the back of the old shed. We ran home.'),
+    'We heard a very loud growl from the back of the old shed.');
+});
+
+test('added full stops and capitals are marked when they are the only change',()=>{
+  assert.equal(changedWords('We went to the beach I found a shell.','We went to the beach. I found a shell.'),'beach.');
+  assert.equal(changedWords('It shook the leaves they fell onto the path.','It shook the leaves. They fell onto the path.'),'leaves. They');
+});
+
+test('a long rewrite is still left unmarked, since most of it would be yellow',()=>{
+  assert.equal(changedWords('Our first loaf sank in the oven, so we adjusted the recipe. The second rose above the tin.',
+    'Although our first loaf sank in the oven, the second rose above the tin after we adjusted the recipe.'),'');
+});
