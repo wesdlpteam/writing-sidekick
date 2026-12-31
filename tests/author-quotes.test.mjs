@@ -31,7 +31,7 @@ test('a quote only appears when it shows the change the task asks for',()=>{
   assert.match(pick('subordinating_conjunction','Begin with “When” to show when it ran.',4).marked,/^\{When/);
   assert.match(pick('subordinating_conjunction','Start your sentence with If.',2).marked,/^\{If/);
   assert.equal(pick('elaborate','Add a sentence showing what Max does because he is scared.',3),null);
-  assert.match(pick('elaborate','Add a sentence to describe what your friend looked like.',4).marked,/\{(He|It) was/);
+  assert.match(pick('elaborate','Add a sentence to describe what your friend looked like.',4).marked,/dragging his quilt/);
   assert.equal(pick('elaborate','Describe how the scratching sound changes.',5),null);
   assert.ok(pick('vary_vocabulary','Swap “ran” for a more exact word.',5));
   assert.equal(pick('vary_vocabulary','Replace “things” with something suckers hold.',3),null);
@@ -78,4 +78,27 @@ test('with no fitting quote the example written for the child stays as it was',(
   assert.match(html,/Another writer’s example/);
   assert.match(html,/The boat drifted <mark>across the bay\.<\/mark>/);
   assert.ok(narration(m,0).lines.includes('Another writer wrote The boat drifted.'));
+});
+
+test('tasks that only sound like a match keep the example written for the child',()=>{
+  const none=(...a)=>assert.equal(pick(...a),null,a[1]);
+  none('subordinating_conjunction','Begin with the word although to show contrast.',5);
+  none('subordinating_conjunction','Try a new beginning.',5);
+  none('sentence_expansion','Add when, where and why the fox ran.',4);
+  none('sentence_expansion','Add how far the fox ran.',2);
+  none('sentence_expansion','Add how many foxes ran.',2);
+  assert.ok(pick('sentence_expansion','Add when, where or why the fox ran.',4));
+  none('vary_vocabulary','Swap “looked” for a word showing how carefully you watched.',5,{yourLine:'I looked at the sky.'});
+  none('vary_vocabulary','Replace “got” with a word meaning received.',5,{yourLine:'I got a present.'});
+  none('vary_vocabulary','Swap “ran” for a more exact word.',5,{yourLine:'Mum ran the shop.'});
+  none('vary_vocabulary','Swap “went” for a more exact word.',5,{yourLine:'The baby went to sleep.'});
+  assert.match(pick('vary_vocabulary','Swap “looked” for a more exact word.',5,{yourLine:'The lake looked like glass.'}).marked,/gleam/);
+  assert.match(pick('vary_vocabulary','Swap “full” for a more exact word.',5,{yourLine:'The sky was full of birds.'}).marked,/peppered/);
+  for(let year=1;year<=6;year++) for(const who of ['friend','dog']){
+    const q=pick('elaborate',`Add a sentence to describe what your ${who} looked like.`,year);
+    if(q) assert.match(q.marked,/red cotton|quilt/);
+  }
+  for(const line of ['Mia smiled.','Mia smiled at me.','Mia sat.','Mia ran home.','Mia won.'])
+    assert.doesNotMatch(pick('appositive','Add who Mia is between two commas.',4,{yourLine:line}).marked,/crocodile/);
+  assert.equal(authorExample({move:{key:'sentence_expansion'},nowYou:'Add where I halted.',yourLine:'I halted'},{year:6,source:'I halted'}),null);
 });
