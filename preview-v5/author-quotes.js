@@ -218,7 +218,7 @@ const notMoving=/\b(?:ran|run|runs) (?:an?|the|my|our|out of|late)\b|\b(?:went|g
 // count when they are quoted or the task says to use them.
 // A word the task says to move away from ("so" instead of "and") is not the one to use.
 const Q='["“‘\']?',E='["”’\']?';
-const kept=v=>v.replace(new RegExp('\\b(?:instead of|rather than|not|without|avoid|(?:swap|replace|change)(?= '+Q+'\\w+'+E+' (?:for|with|to)\\b)) '+Q+'\\w+'+E,'gi'),'');
+const kept=v=>v.replace(new RegExp('\\b(?:(?:instead of|rather than|not|don[\'’]t|without|avoid)(?: us(?:e|ing))?(?: the word)?|(?:swap|replace|change)(?= '+Q+'\\w+'+E+' (?:for|with|to)\\b)) '+Q+'\\w+'+E,'gi'),'');
 export function joins(task,rule=''){
   const quoted=v=>found(v,/["“‘'](because|but|so|and)["”’']/gi);
   const told=v=>found(v,/\b(?:using|use|with|add|word|try) ((?:because|but|so|and)\b(?:(?:, or|,| or) (?:because|but|so|and)\b)*)(?! that\b)/gi)
@@ -230,12 +230,15 @@ export function joins(task,rule=''){
   const general=[...new Set(found(kept(rule),/\b(because|but|so|and)\b/gi))];
   return general.length===1&&(quoted(rule).length||told(rule).length)?general:[];
 }
+// Whether the new words have to come first. The start of a story is a different place.
+export const goesFirst=task=>/\bat the (?:start|beginning|front)\b(?! of (?:your|the|a) (?:story|writing|piece|recount|report|text|paragraph|page))|\b(?:start|begin) (?:it |your sentence |the sentence )?with\b/i.test(task);
 const amount=/\bhow (?:far|many|much|long|often|old|big|small|tall|high|deep|fast)\b/gi;
 export const amounts=task=>[...new Set((task.match(amount)||[]).map(v=>v.toLowerCase()))];
 // The questions an expansion has to answer, and whether the child can choose between them.
 export function questions(task,rule=''){
   // "How far" or "how many" asks for an amount, which no quote shows.
-  const list=v=>[...new Set(found(v.replace(amount,'what'),/\b(when|where|why|how|who|what)\b/gi))];
+  const plain=v=>v.replace(amount,'what').replace(/\b(time|place|reason) (?:phrases?|details?|words?|clues?)\b/gi,(all,kind)=>({time:'when',place:'where',reason:'why'})[kind.toLowerCase()]);
+  const list=v=>[...new Set(found(plain(v),/\b(when|where|why|how|who|what)\b/gi))];
   const from=list(task).length?task:rule;
   return {asked:list(from),choice:/\bone of\b|\b(?:when|where|why|how),? or\b|\bor (?:when|where|why|how)\b|\bchoose (?:one|when|where|why|how)\b/i.test(from)};
 }
@@ -245,6 +248,13 @@ export function openers(task,rule=''){
   const named=v=>found(v,conjunctions).filter(word=>new RegExp('["“‘\']'+word+'\\b|\\b(?:with|using|use|word) '+word+'\\b','i').test(v)||
     new RegExp('[a-z,(] '+word[0].toUpperCase()+word.slice(1)+'\\b').test(v));
   return [...new Set(named(task).length?named(task):named(rule))];
+}
+// A task can ask for a meaning without naming the word, and the general rule would then name the wrong ones.
+const meanings=[[/\b(?:contrast\w*|opposite|surpris\w*)\b/i,['although','even though']],[/\b(?:reasons?|cause)\b/i,['because','since']],
+  [/\bcondition\b/i,['if','unless']],[/\b(?:time (?:word|phrase|clause)|(?:shows?|tells?) (?:the )?time)\b/i,['when','after','before']]];
+export function starters(task,rule=''){
+  const named=openers(task);
+  return named.length?named:meanings.find(([pattern])=>pattern.test(task))?.[1]??openers('',rule);
 }
 export const plainWord=task=>found(task,/["“‘'](\p{L}+)["”’']/gu)[0]||'';
 
@@ -261,6 +271,9 @@ export function newSentence(task){
   if(has(/\bwhy\b/i)&&has(/\bhow\b/i)) return '';
   if(has(/\bwhy\b|\bwhat (?:made|caused)\b/i)) return 'why';
   if(has(/\b(?:where|chang\w*|question|ask\w*|smell\w*|taste\w*)\b/i)) return '';
+  // "What she heard when she was scared" asks for the sound, not the feeling.
+  const sensed=/\bwhat [\p{L}'’ ]{1,30} (hears?|heard|sees?|saw|noticed?|thinks?|thought|wondered)\b/iu.exec(task)?.[1].toLowerCase();
+  if(sensed) return /^hear/.test(sensed)?'sound':/^(?:th|w)/.test(sensed)?'thought':'';
   if(has(/\b(?:feelings?|feels?|felt|scared|afraid|frightened|happy|sad|angry|excited|nervous|worried|relieved|proud)\b/i))
     return has(/\b(?:does|did|do|action|through|show\w*|hints?)\b/i)?'feeling':'';
   if(has(/\b(?:wonder\w*|think\w*|thought)\b/i)) return 'thought';
@@ -282,15 +295,16 @@ const asks={
     // The quote is built the same way, so it adds what was asked for and nothing else.
     // "When, where or why" is a choice. "When and where" is the job, so both have to be there.
     const {asked,choice}=questions(task,rule);
-    return q=>asked.length>0&&(choice?q.fits.length===1&&asked.includes(q.fits[0]):q.fits.length===asked.length&&asked.every(v=>q.fits.includes(v)));
+    return q=>asked.length>0&&(!goesFirst(task)||q.marked.startsWith('{'))&&(choice?q.fits.length===1&&asked.includes(q.fits[0]):q.fits.length===asked.length&&asked.every(v=>q.fits.includes(v)));
   },
   elaborate(task){
     const wanted=newSentence(task);
     return q=>q.fits.includes(wanted);
   },
-  sentence_combining:(task,rule)=>q=>joins(task,rule).includes(q.fits[0]),
-  because_but_so:(task,rule)=>q=>joins(task,rule).includes(q.fits[0]),
-  subordinating_conjunction:(task,rule)=>q=>openers(task,rule).some(v=>q.fits.includes(v)),
+  // Every joining quote has its word in the middle.
+  sentence_combining:(task,rule)=>q=>!goesFirst(task)&&joins(task,rule).includes(q.fits[0]),
+  because_but_so:(task,rule)=>q=>!goesFirst(task)&&joins(task,rule).includes(q.fits[0]),
+  subordinating_conjunction:(task,rule)=>q=>starters(task,rule).some(v=>q.fits.includes(v)),
   // An appositive at the end of a sentence has no second comma to show.
   appositive:(task,rule)=>q=>!q.fits||!/comma/i.test(task+' '+rule),
   vary_vocabulary(task,rule,line){

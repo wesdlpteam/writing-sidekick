@@ -14,8 +14,12 @@ const genreName=(year,genre)=>(isYoung(year)?youngGenres:genres)[genre];
 const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
 // A blank line can be the whole point of an example, so new paragraphs are kept.
 // Children say an idea before they write it. They do not stop to make notes.
-const aloud=s=>s.replace(/\bjot (?:down )?(?:quick |brief |some )*notes\b/gi,'say your answers aloud')
-  .replace(/(^|[.!?;:,] |\b(?:and|then|first) )(note|jot)(?: down)? (?=(?:when|where|why|how|who|what)\b)/gi,(all,lead,verb)=>lead+(verb[0]==='N'||verb[0]==='J'?'Say ':'say '));
+const spoken=(verb,words)=>/^[A-Z]/.test(verb)?words[0].toUpperCase()+words.slice(1):words;
+const aloud=s=>s.replace(/\b(?:(?:jot|make|take)(?: down)?(?: (?:an?|few|some|quick|brief|short|two|three|your|couple|of))* notes?|write(?: down)?(?: (?:a|few|some|quick|brief|short|two|three|your))* notes)\b( (?:about|on|of)\b)?/gi,
+    (all,about)=>spoken(all,about?'talk about':'say your answers aloud'))
+  .replace(/\bjot (it|them|this|that) down\b/gi,(all,what)=>spoken(all,'say '+what+' aloud'))
+  .replace(/\b(?:jot(?: down)?|note down)\b/gi,all=>spoken(all,'say'))
+  .replace(/(^|[.!?;:,] |\b(?:and|then|first) )(note) (?=(?:when|where|why|how|who|what)\b)/gi,(all,lead,verb)=>lead+spoken(verb,'say '));
 const paragraphs=s=>typeof s==='string'?s.split(/\n\s*\n/).map(tidy).filter(Boolean).join('\n\n'):'';
 const items=a=>Array.isArray(a)?a.filter(v=>v&&typeof v==='object'):[];
 // Praise and the first practice activity can refer to different sentences.

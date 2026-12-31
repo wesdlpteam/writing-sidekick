@@ -169,3 +169,32 @@ test('a child is asked to say an idea aloud, never to jot notes',()=>{
   for(const year of [1,3]) assert.doesNotMatch(shown('Expand it.',MOVES.sentence_expansion.ruleFor(year)||MOVES.sentence_expansion.rule).join(' '),/\bjot|notes/i);
   for(const year of [1,2,4]){const m=mission({},year);assert.doesNotMatch(card(m).replace(/<[^>]*>/g,' ')+narration(m,0).lines.join(' '),/\bjot|\bnote\b/i)}
 });
+test('the example and how-to line keep to words, times, places and sounds the task names',()=>{
+  const steps=(key,nowYou,rule='',year=4)=>howFor({move:{key},nowYou,rule,yourLine:'The fox ran.'},year);
+  for(const task of ['Join them with “because” without using “and”.','Join them with “because”. Do not use the word “and”.']){
+    assert.match(steps('sentence_combining',task),/^Join them with “because”\./);
+    assert.match(pick('sentence_combining',task,4).marked,/\{because\}/);
+  }
+  const expand='Add when, where, why or how.';
+  assert.match(steps('sentence_expansion','Add a time phrase at the start.',expand),/tell when at the start\./);
+  for(let year=1;year<=6;year++){const q=pick('sentence_expansion','Add a time phrase at the start.',year,{rule:expand});if(q){assert.deepEqual(q.fits,['when']);assert.ok(q.marked.startsWith('{'))}}
+  const open='Start with a word such as “When” or “After”.';
+  assert.match(steps('subordinating_conjunction','Start with a word that shows contrast.',open),/^Start with “Although” or “Even though”\./);
+  assert.equal(pick('subordinating_conjunction','Start with a word that shows contrast.',4,{rule:open}),null);
+  assert.match(steps('subordinating_conjunction','Try a new beginning.',open),/“When” or “After”/);
+  const heard='Add a sentence to show what Mia heard when she was scared.';
+  assert.match(steps('elaborate',heard),/^What can you hear\?/);
+  const q=pick('elaborate',heard,4);if(q) assert.ok(q.fits.includes('sound'));
+  const first='Join these sentences using “because” at the start.';
+  for(const key of ['sentence_combining','because_but_so']){assert.equal(pick(key,first,4),null);assert.match(steps(key,first),/^Start with “Because”\. Put a comma/)}
+  assert.ok(pick('sentence_combining','Join the sentences at the start of your story with “because”.',4));
+});
+test('every way of asking for notes becomes talking',()=>{
+  const shown=nowYou=>mission({nowYou}).tasks[0].prompt;
+  assert.equal(shown('Jot down a few notes about where the fox ran. Then add that detail.'),'Talk about where the fox ran. Then add that detail.');
+  assert.equal(shown('Jot quick notes about where the fox ran.'),'Talk about where the fox ran.');
+  assert.equal(shown('Jot quick notes, then expand it.'),'Say your answers aloud, then expand it.');
+  assert.equal(shown('First, jot down three words.'),'First, say three words.');
+  assert.equal(shown('Think of a place and jot it down.'),'Think of a place and say it aloud.');
+  assert.equal(shown('Write a note to Mum in your story.'),'Write a note to Mum in your story.');
+});
