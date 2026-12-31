@@ -18,10 +18,10 @@ export const authorQuotes={
     {years:[1,2],fits:["where"],author:"Beatrix Potter",book:"The Tale of Peter Rabbit",source:14838,
       before:"He slipped underneath the gate, and was safe.",
       marked:"He slipped underneath the gate, and was safe {at last in the wood outside the garden.}"},
-    {years:[2,4],fits:["where"],author:"Oscar Wilde",book:"The Happy Prince",source:902,
+    {years:[2,6],fits:["where"],author:"Oscar Wilde",book:"The Happy Prince",source:902,
       before:"In he hopped, and laid the great ruby on the table.",
       marked:"In he hopped, and laid the great ruby on the table {beside the woman’s thimble.}"},
-    {years:[1,4],fits:["how"],author:"E. Nesbit",book:"The Railway Children",source:1874,
+    {years:[1,6],fits:["how"],author:"E. Nesbit",book:"The Railway Children",source:1874,
       before:"He crept out there, and he waited.",
       marked:"He crept out there, and he waited {like a cat by a mousehole.}"},
     {years:[4,6],fits:["how","where"],author:"Zitkala-Sa",book:"American Indian Stories",source:10376,
@@ -279,9 +279,10 @@ export function newSentence(task){
 // teach the wrong thing, so no clear match means no quote.
 const asks={
   sentence_expansion(task,rule){
+    // The quote is built the same way, so it adds what was asked for and nothing else.
     // "When, where or why" is a choice. "When and where" is the job, so both have to be there.
     const {asked,choice}=questions(task,rule);
-    return q=>asked.length>0&&(choice?asked.some(v=>q.fits.includes(v)):asked.every(v=>q.fits.includes(v)));
+    return q=>asked.length>0&&(choice?q.fits.length===1&&asked.includes(q.fits[0]):q.fits.length===asked.length&&asked.every(v=>q.fits.includes(v)));
   },
   elaborate(task){
     const wanted=newSentence(task);

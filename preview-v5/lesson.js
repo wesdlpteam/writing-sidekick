@@ -30,13 +30,14 @@ export function wordInLine(line,word,tag='strong') {
 
 const marks=marked=>text(marked).replaceAll('{','<mark>').replaceAll('}','</mark>');
 // The plain version is ours, so it is never called the author's.
-const authorCard=task=>`<div class="example model"><strong>How a real author did it</strong><small>A plain version</small><p data-read="before">${text(task.before)}</p>
+const authorCard=task=>`<div class="example model"><strong>A real author did it the same way</strong><small>A plain version</small><p data-read="before">${text(task.before)}</p>
        <small>What ${text(task.author)} wrote</small><p data-read="after">“${marks(task.marked)}”</p>
        <p class="yellow" data-read="yellow">${text(task.yellow)}</p>
        <p class="source" data-read="source">From <cite>${text(task.book)}</cite>.${task.word?' '+text(task.word):''}</p></div>`;
 
-// An example alone does not say what to do, so the steps sit right beside it.
-const howTo=task=>task.steps?.length?`<div class="how-to" data-read="steps"><h3>How to do it</h3><ol>${task.steps.map(s=>`<li>${text(s)}</li>`).join('')}</ol></div>`:'';
+// The child finds their own sentence first, so the example has something to sit beside.
+export const findLine=line=>(line.match(/[.!?](?=\s|$)/g)||[]).length>1?'Find these sentences in your writing.':'Find this sentence in your writing.';
+const howTo=task=>task.how?`<p data-read="steps"><b>How to do it</b> · ${text(task.how)}</p>`:'';
 
 const groups=[
   {id:'power',label:'Power-up',icon:'✦'},
@@ -165,7 +166,7 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
     const heading=`<small>${task.optional?'Bonus power-up':'Power-up'} · ${ownTurn?'Your turn':'Where to improve'}</small>
       <h2>${text(task.name)}</h2>
       ${hearIt(`data-do="hear:${task.key}"`)}
-      ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p></div>${notMine(task,state,btn)}`:''}`;
+      ${task.line?`<div class="your-line"><small>You wrote</small><p data-read="original">“${text(task.line)}”</p><p data-read="find"><b>${findLine(task.line)}</b></p></div>${notMine(task,state,btn)}`:''}`;
     if(!ownTurn) return heading+(task.author?authorCard(task):hasModel?
       `<div class="example model"><strong>Another writer’s example</strong><small>Before</small><p data-read="before">${text(task.before)}</p>
        <small>After</small><p data-read="after">${wordInLine(task.after,task.highlight,'mark')}</p></div>`:

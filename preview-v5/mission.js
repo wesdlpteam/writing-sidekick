@@ -1,7 +1,7 @@
 import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-visuals.js';
 import {phraseIndex} from './lesson.js';
 import {authorExample,plainQuote} from './author-quotes.js';
-import {stepsFor,yellowFor} from './how-to.js';
+import {howFor,yellowFor} from './how-to.js';
 import {BONUS,sharePoints} from './progress.js';
 import {meaningOf,sameWord,validSpelling} from './spelling-help.js';
 
@@ -13,6 +13,9 @@ export const genreChoices=year=>Object.entries(isYoung(year)?youngGenres:genres)
 const genreName=(year,genre)=>(isYoung(year)?youngGenres:genres)[genre];
 const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
 // A blank line can be the whole point of an example, so new paragraphs are kept.
+// Children say an idea before they write it. They do not stop to make notes.
+const aloud=s=>s.replace(/\bjot (?:down )?(?:quick |brief |some )*notes\b/gi,'say your answers aloud')
+  .replace(/(^|[.!?;:,] |\b(?:and|then|first) )(note|jot)(?: down)? (?=(?:when|where|why|how|who|what)\b)/gi,(all,lead,verb)=>lead+(verb[0]==='N'||verb[0]==='J'?'Say ':'say '));
 const paragraphs=s=>typeof s==='string'?s.split(/\n\s*\n/).map(tidy).filter(Boolean).join('\n\n'):'';
 const items=a=>Array.isArray(a)?a.filter(v=>v&&typeof v==='object'):[];
 // Praise and the first practice activity can refer to different sentences.
@@ -126,7 +129,7 @@ export function buildMission(data,{draft,year,genre}){
   // The first idea that holds up is the writing job. The rest wait in reserve.
   const ideas=[],used=[];
   for(const power of lesson.powerUps){
-    const name=tidy(power.skill),prompt=tidy(power.nowYou),line=tidy(power.yourLine);
+    const name=tidy(power.skill),prompt=aloud(tidy(power.nowYou)),line=tidy(power.yourLine);
     if(!name||!prompt||ideas.some(t=>t.prompt===prompt)) continue;
     if(line&&phraseIndex(source,quote(line))<0) continue;
     const before=paragraphs(power.example?.before),after=paragraphs(power.example?.after);
@@ -137,8 +140,8 @@ export function buildMission(data,{draft,year,genre}){
     if(author) used.push(author.marked);
     ideas.push({
       kind:'power',name,line,prompt,why:tidy(power.why),
-      steps:stepsFor(power,year),
-      hint:tidy(power.rule)||tidy(power.move?.rule)||prompt,
+      how:howFor(power,year),
+      hint:aloud(tidy(power.rule)||tidy(power.move?.rule))||prompt,
       check:year===1?'Say your new words. How do they sound?':'Read both versions. What can your reader picture or understand now?',
       ...(author?{before:author.before,after:plainQuote(author.marked),marked:author.marked,
         author:author.author,book:author.book,yellow:yellowFor(power.move.key,author),...(author.word?{word:author.word}:{})}:

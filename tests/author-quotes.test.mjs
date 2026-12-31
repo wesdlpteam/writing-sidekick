@@ -5,7 +5,7 @@ import {authorQuotes,authorExample,plainQuote} from '../preview-v5/author-quotes
 import {buildMission} from '../preview-v5/mission.js';
 import {challenge} from '../preview-v5/lesson.js';
 import {narration} from '../preview-v5/narration.js';
-import {stepsFor} from '../preview-v5/how-to.js';
+import {howFor} from '../preview-v5/how-to.js';
 import {MOVES} from '../api/_criteria.js';
 
 const all=Object.entries(authorQuotes).flatMap(([move,list])=>list.map(q=>({move,...q})));
@@ -110,51 +110,62 @@ test('tasks that only sound like a match keep the example written for the child'
   }
   for(const line of ['Mia smiled.','Mia smiled at me.','Mia sat.','Mia ran home.','Mia won.'])
     assert.doesNotMatch(pick('appositive','Add who Mia is between two commas.',4,{yourLine:line}).marked,/crocodile/);
-  assert.equal(authorExample({move:{key:'sentence_expansion'},nowYou:'Add where I halted.',yourLine:'I halted'},{year:6,source:'I halted'}),null);
+  assert.equal(authorExample({move:{key:'sentence_expansion'},nowYou:'Add where he laid it.',yourLine:'In he hopped, and laid the great ruby on the table'},{year:6,source:'In he hopped, and laid the great ruby on the table'}),null);
 });
 
-test('the card says how to do it, in steps that match the job',()=>{
-  const steps=(key,nowYou,year=4,more={})=>stepsFor({move:{key},nowYou,yourLine:'The fox ran.',...more},year).join(' ');
-  assert.match(steps('sentence_expansion','Note where the fox ran.'),/^Ask yourself: Where did it happen\? Jot/);
-  assert.match(steps('sentence_expansion','Add when, where or why.'),/^Choose one to answer: when, where or why\?/);
-  assert.doesNotMatch(steps('sentence_expansion','Expand your sentence.',1),/how/);
-  assert.match(steps('sentence_combining','Combine these using “because”.'),/Join them with “because”\./);
-  assert.match(steps('because_but_so','Add “so” and say more.'),/Add “so”\. Then write what happened/);
-  assert.match(steps('elaborate','Show how Mia feels through what she does.'),/face, hands or feet/);
-  assert.match(steps('vary_vocabulary','Swap “ran” for a more exact word.'),/^Find “ran”/);
-  assert.equal(steps('constructor','Try this.'),'');
-  assert.equal(steps(undefined,'Try this.'),'');
-  for(const list of [stepsFor({move:{key:'elaborate'}},1),stepsFor({move:{key:'run_on_fix'}},1)]) assert.equal(list.length,3);
+test('the card says how to do it in one line that matches the job',()=>{
+  const how=(key,nowYou,year=4)=>howFor({move:{key},nowYou,yourLine:'The fox ran.'},year);
+  assert.equal(how('sentence_expansion','Note where the fox ran.'),'Add words that tell where. Keep the words you started with.');
+  assert.match(how('sentence_expansion','Add when, where or why.'),/tell when, where or why\./);
+  assert.doesNotMatch(how('sentence_expansion','Expand your sentence.',1),/how/);
+  assert.match(how('because_but_so','Add “so” and say more.'),/Add “so”\. Then write what happened/);
+  assert.match(how('elaborate','Show how Mia feels through what she does.'),/face, hands or feet/);
+  assert.match(how('vary_vocabulary','Swap “ran” for a more exact word.'),/^Swap “ran”/);
+  for(const key of ['constructor',undefined]) assert.equal(how(key,'Try this.'),'');
+  for(const key of ['elaborate','run_on_fix','appositive']) assert.ok(howFor({move:{key}},1));
 });
-test('the steps are on the card, and heard, before a child writes',()=>{
+test('the child finds their own sentence, then sees an example built the same way',()=>{
   for(const year of [1,2,4]) for(const nowYou of [undefined,'Note why the fox ran.']){
-    const m=mission(nowYou?{nowYou}:{},year),html=card(m),said=narration(m,0);
-    assert.match(html,/How to do it<\/h3><ol><li>Ask yourself: (Where|Why) did it happen\?/);
+    const m=mission(nowYou?{nowYou}:{},year),html=card(m),said=narration(m,0),at=s=>{const n=html.indexOf(s);assert.ok(n>=0,s);return n};
+    assert.ok(at('You wrote')<at('Find this sentence in your writing.')&&at('Find this sentence')<at('class="example model"')&&at('class="example model"')<at('How to do it'));
+    assert.deepEqual(said.targets.slice(0,2),['original','find']);
     assert.ok(said.targets.includes('steps'));
-    assert.ok(said.lines.some(l=>l.startsWith('How to do it. Ask yourself')));
   }
+  assert.match(card(mission({yourLine:'The fox ran. It hid.'})),/Find these sentences in your writing\./);
 });
-
-test('a quote and its steps follow the job, not a stray word in it',()=>{
-  const steps=(key,nowYou,year=4,rule='')=>stepsFor({move:{key},nowYou,rule,yourLine:'The fox ran.'},year).join(' ');
+test('an expansion example adds what was asked for and nothing else',()=>{
+  for(let year=1;year<=6;year++) assert.deepEqual(pick('sentence_expansion','Note where the fox ran.',year).fits,['where']);
+});
+test('a quote and its how-to line follow the job, not a stray word in it',()=>{
+  const steps=(key,nowYou,year=4,rule='')=>howFor({move:{key},nowYou,rule,yourLine:'The fox ran.'},year);
   assert.match(pick('sentence_combining','Join the sentences with “so” instead of “and”.',4).marked,/\{so\}/);
   assert.match(steps('sentence_combining','Join the sentences with “so” instead of “and”.'),/Join them with “so”\./);
   assert.match(steps('sentence_combining','Swap “and” for “because”.'),/Join them with “because”\./);
   assert.equal(pick('subordinating_conjunction','Start with “Before” instead of “When”.',4),null);
-  assert.match(steps('subordinating_conjunction','Start with “Before” instead of “When”.'),/^Start with “Before”\./);
+  assert.match(steps('subordinating_conjunction','Start with “Before” instead of “When”.'),/^Start with “Before”\. Put a comma/);
   assert.equal(pick('elaborate','Add a sentence showing what I said when I was scared.',4),null);
   assert.doesNotMatch(steps('elaborate','Add a sentence showing what I said when I was scared.'),/hands/);
-  assert.match(steps('elaborate','Add a sentence to show why I felt nervous.'),/^Ask yourself: Why\?/);
+  assert.match(steps('elaborate','Add a sentence to show why I felt nervous.'),/^Why is that\?/);
   const rule='Join two or three short sentences into one using and, but, because or so.';
   assert.equal(pick('sentence_combining','Join the sentences using a pronoun for the second Mia.',4,{rule}),null);
   assert.match(steps('sentence_combining','Join the sentences using a pronoun for the second Mia.',4,rule),/Swap the repeated name/);
   assert.match(steps('sentence_combining','Combine these sentences using who.',6),/starts with “who”/);
   assert.match(steps('sentence_combining','Combine your sentences using Although.',4,rule),/Start with “Although”\. Put a comma/);
   assert.match(steps('sentence_combining','Join them using because or so.'),/“because” or “so”/);
-  assert.match(steps('sentence_expansion','Choose details to show when and where the fox ran.'),/^Ask yourself: When did it happen\? Where did it happen\?/);
-  assert.match(steps('sentence_expansion','Add how far the fox ran.',2),/^Ask yourself: How far\? Jot/);
+  assert.match(steps('sentence_expansion','Choose details to show when and where the fox ran.'),/tell when and where\./);
+  assert.match(steps('sentence_expansion','Add how far the fox ran.',2),/tell how far\./);
   assert.match(steps('appositive','Add a description after the name.',5),/if your sentence keeps going/);
   assert.match(steps('because_but_so','Finish your idea.',1),/Add “because” or “but”\. Then/);
   assert.match(steps('because_but_so','Add “because” or “but” to finish your idea.',3),/Add “because” or “but”\. Then/);
   for(const year of [1,2,4]) assert.ok(narration(mission({},year),0,{ownTurn:true,hint:true}).targets.includes('steps'));
+});
+
+test('a child is asked to say an idea aloud, never to jot notes',()=>{
+  const shown=(nowYou,rule='')=>{const t=mission({nowYou,rule}).tasks[0];return [t.prompt,t.hint]};
+  assert.equal(shown('Note where the fox ran, then expand your sentence.')[0],'Say where the fox ran, then expand your sentence.');
+  assert.equal(shown('Jot down why it ran.')[0],'Say why it ran.');
+  assert.equal(shown('Add who left the note where the fox ran.')[0],'Add who left the note where the fox ran.');
+  assert.equal(shown('Expand it.','For sentence expansion, note where first, then add it.')[1],'For sentence expansion, say where first, then add it.');
+  for(const year of [1,3]) assert.doesNotMatch(shown('Expand it.',MOVES.sentence_expansion.ruleFor(year)||MOVES.sentence_expansion.rule).join(' '),/\bjot|notes/i);
+  for(const year of [1,2,4]){const m=mission({},year);assert.doesNotMatch(card(m).replace(/<[^>]*>/g,' ')+narration(m,0).lines.join(' '),/\bjot|\bnote\b/i)}
 });

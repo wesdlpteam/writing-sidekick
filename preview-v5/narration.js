@@ -1,4 +1,4 @@
-import {extraLine,meaningLine,smallerStep} from './lesson.js';
+import {extraLine,findLine,meaningLine,smallerStep} from './lesson.js';
 import {readable} from './mission.js';
 
 // Only fixed instructions have a recording. Personal text never becomes a URL.
@@ -18,8 +18,8 @@ const example=(task,cue)=>task.author?[
   ['yellow',task.yellow],
   ['source','That is from '+task.book+'. '+(task.word||'')]
 ]:[['before','Another writer wrote '+aloud(task.before)],['after',cue+' '+aloud(task.after)]];
-// The steps are read wherever they are shown.
-const howTo=(task,model)=>['steps',task.steps?.length?'How to do it. '+task.steps.join(' '):model&&task.hint?'How to do it. '+task.hint:''];
+// The how-to line is read wherever it is shown.
+const howTo=(task,model)=>['steps',task.how?'How to do it. '+task.how:model&&task.hint?'How to do it. '+task.hint:''];
 const sayIt=['how','Say it, then write it.'];
 // Each phrase points to an existing section of the card. A change of pace
 // never changes which line is active or how far through a sentence we are.
@@ -45,16 +45,17 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
   if(task.kind==='power'){
     const model=task.before&&task.after;
     const original=['original',task.line?'You wrote '+task.line:''];
+    const find=['find',task.line?findLine(task.line):''];
     if(item.year===1){
       if(ownTurn) return hint?recording(null,['hint',task.hint],howTo(task)):recording(null,['prompt',task.prompt],howTo(task),sayIt);
-      return model?recording(null,original,...example(task,'Now listen.'),howTo(task,true),['why',task.why]):
-        recording(null,original,['hint',task.hint||task.prompt],howTo(task));
+      return model?recording(null,original,find,...example(task,'Now listen.'),howTo(task,true),['why',task.why]):
+        recording(null,original,find,['hint',task.hint||task.prompt],howTo(task));
     }
     if(ownTurn) return hint?
       recording(null,['hint',task.hint],howTo(task),['check',task.check]):
-      recording(null,['original',task.line?'Find this line in your book. '+task.line:''],
+      recording(null,original,find,
         ['prompt',task.prompt],howTo(task),...(item.year===2?[sayIt]:[]),['check',task.check]);
-    return recording(null,original,
+    return recording(null,original,find,
       ...(model?example(task,'Now, hear the difference.'):[['hint',task.hint||task.prompt]]),howTo(task,model),['why',task.why]);
   }
   if(task.kind==='word') return recording(null,['original',task.line],
