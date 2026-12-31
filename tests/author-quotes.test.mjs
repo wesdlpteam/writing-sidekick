@@ -198,3 +198,21 @@ test('every way of asking for notes becomes talking',()=>{
   assert.equal(shown('Think of a place and jot it down.'),'Think of a place and say it aloud.');
   assert.equal(shown('Write a note to Mum in your story.'),'Write a note to Mum in your story.');
 });
+test('a job with two parts keeps both parts, and quotes that show only one stay away',()=>{
+  const steps=(key,nowYou,rule='',year=4)=>howFor({move:{key},nowYou,rule,yourLine:'She ran.'},year);
+  assert.equal(steps('sentence_expansion','Expand your sentence with when, where and why, with when at the front.'),'Add words that tell when, where and why. Put the “when” part first. Keep the words you started with.');
+  const swap='Replace “She” with her name and add where.';
+  assert.equal(steps('sentence_expansion',swap),'Make the swap first. Then add words that tell where.');
+  assert.equal(pick('sentence_expansion',swap,4),null);
+  const both='Combine these three sentences using “although” and “because”.';
+  assert.match(steps('sentence_combining',both),/^Use “because” and “although” to join them\./);
+  assert.equal(pick('sentence_combining',both,4),null);
+  assert.match(steps('sentence_combining','Join them using “because” or “so”.'),/^Join them with “because” or “so”\./);
+  assert.match(steps('because_but_so','Finish your sentence with a reason.','Use because to join your idea and the reason.'),/^Take off the full stop\. Add “because”\. Then write the reason/);
+  assert.match(steps('elaborate','Add a sentence showing what Mia did when she heard the noise.'),/^What happens next\?/);
+  const how=pick('sentence_expansion','Say how the fox ran.',4);assert.ok(how&&how.fits.length===1);
+  const shown=nowYou=>mission({nowYou}).tasks[0].prompt;
+  assert.equal(shown('In brief notes, answer where the fox ran. Then expand your sentence.'),'Answer where the fox ran. Then expand your sentence.');
+  assert.equal(shown('Jot where it hid in notes, then expand your sentence.'),'Say where it hid, then expand your sentence.');
+  assert.equal(shown('Jot brief notes for when and where.'),'Talk about when and where.');
+});

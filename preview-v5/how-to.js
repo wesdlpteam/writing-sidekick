@@ -1,4 +1,4 @@
-import {amounts,goesFirst,joins,newSentence,openers,plainWord,questions,starters} from './author-quotes.js';
+import {amounts,goesFirst,joins,links,newSentence,openers,plainWord,questions,starters,swaps} from './author-quotes.js';
 import {phraseIndex} from './lesson.js';
 
 // One line for each writing move that says how to make the change.
@@ -24,7 +24,8 @@ const how={
     let want=known.filter(v=>asked.includes(v)),pick=choice;
     if(!want.length&&!asked.length){want=year<3?known.slice(0,3):known;pick=true}
     const tell=[...want,...sizes];
-    return tell.length?'Add words that tell '+listed(tell,pick?'or':'and')+(goesFirst(task)?' at the start':'')+'. Keep the words you started with.':
+    const first=goesFirst(task)?(tell.length===1?' at the start':want.includes('when')?'. Put the “when” part first':''):'';
+    return tell.length?(swaps(task)?'Make the swap first. Then add':'Add')+' words that tell '+listed(tell,pick?'or':'and')+first+(swaps(task)?'.':'. Keep the words you started with.'):
       'Add the new words inside your sentence. Keep the words you started with.';
   },
   elaborate({task}){
@@ -34,6 +35,8 @@ const how={
   },
   sentence_combining({task,rule}){
     const words=joins(task,rule),first=openers(task).map(capital),clause=/\b(?:using|use|with) ["“‘']?(who|which)\b/i.exec(task)?.[1].toLowerCase();
+    const {named,all}=links(task,rule);
+    if(all) return 'Use '+listed(named.map(v=>'“'+v+'”'),'and')+' to join them. Take out the full stops between them.';
     if(words.length&&goesFirst(task)) return 'Start with '+quoted(words.map(capital))+'. Put a comma between the two ideas.';
     return words.length?'Join them with '+quoted(words)+'. Take out the full stop between them.':
       first.length?'Start with '+quoted(first)+'. Put a comma between the two ideas.':

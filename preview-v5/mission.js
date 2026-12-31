@@ -15,7 +15,9 @@ const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
 // A blank line can be the whole point of an example, so new paragraphs are kept.
 // Children say an idea before they write it. They do not stop to make notes.
 const spoken=(verb,words)=>/^[A-Z]/.test(verb)?words[0].toUpperCase()+words.slice(1):words;
-const aloud=s=>s.replace(/\b(?:(?:jot|make|take)(?: down)?(?: (?:an?|few|some|quick|brief|short|two|three|your|couple|of))* notes?|write(?: down)?(?: (?:a|few|some|quick|brief|short|two|three|your))* notes)\b( (?:about|on|of)\b)?/gi,
+const aloud=s=>s.replace(/(^|[.!?] )(?:in|use) (?:(?:a few|brief|quick|short|some) )*notes(?:,| to) (\p{L})/giu,(all,lead,letter)=>lead+letter.toUpperCase())
+  .replace(/ in (?:(?:a few|brief|quick|short|some) )*notes\b/gi,'')
+  .replace(/\b(?:(?:jot|make|take)(?: down)?(?: (?:an?|few|some|quick|brief|short|two|three|your|couple|of))* notes?|write(?: down)?(?: (?:a|few|some|quick|brief|short|two|three|your))* notes)\b( (?:about|on|of|for|answering|to answer)\b)?/gi,
     (all,about)=>spoken(all,about?'talk about':'say your answers aloud'))
   .replace(/\bjot (it|them|this|that) down\b/gi,(all,what)=>spoken(all,'say '+what+' aloud'))
   .replace(/\b(?:jot(?: down)?|note down)\b/gi,all=>spoken(all,'say'))

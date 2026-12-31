@@ -10,8 +10,8 @@ const MOVING=['went','go','goes','ran','run','runs','walk','walks','walked','wal
 export const authorQuotes={
   sentence_expansion:[
     {years:[2,4],fits:["how"],author:"Kenneth Grahame",book:"The Wind in the Willows",source:289,
-      before:"The Mole had been working.",
-      marked:"The Mole had been working {very hard all the morning, spring-cleaning his little home.}"},
+      before:"The Mole had been working all the morning, spring-cleaning his little home.",
+      marked:"The Mole had been working {very hard} all the morning, spring-cleaning his little home."},
     {years:[1,3],fits:["how"],author:"Lewis Carroll",book:"Alice's Adventures in Wonderland",source:11,
       before:"This time Alice waited.",
       marked:"This time Alice waited {patiently until it chose to speak again.}"},
@@ -227,13 +227,20 @@ export function joins(task,rule=''){
   if(words) return [...new Set(words)];
   // Another way to join is the job itself, so the general rule cannot choose the word.
   if(openers(own).length||/\b(?:pronouns?|who|which|clause|phrase|describing)\b/i.test(own)) return [];
-  const general=[...new Set(found(kept(rule),/\b(because|but|so|and)\b/gi))];
-  return general.length===1&&(quoted(rule).length||told(rule).length)?general:[];
+  const general=[...new Set([...quoted(kept(rule)),...told(kept(rule))])];
+  return general.length===1?general:[];
 }
 // Whether the new words have to come first. The start of a story is a different place.
 export const goesFirst=task=>/\bat the (?:start|beginning|front)\b(?! of (?:your|the|a) (?:story|writing|piece|recount|report|text|paragraph|page))|\b(?:start|begin) (?:it |your sentence |the sentence )?with\b/i.test(task);
 const amount=/\bhow (?:far|many|much|long|often|old|big|small|tall|high|deep|fast)\b/gi;
 export const amounts=task=>[...new Set((task.match(amount)||[]).map(v=>v.toLowerCase()))];
+// Every joining word a combining task names, and whether it wants all of them.
+export function links(task,rule=''){
+  const words=joins(task,rule),named=[...new Set([...words,...openers(task)])];
+  return {words,named,all:named.length>1&&words.length>0&&/["”’'] and ["“‘']/.test(kept(task))};
+}
+// Swapping a name in for "she" is a second job that no quote shows.
+export const swaps=task=>/\b(?:replace|swap|change)\b/i.test(task);
 // The questions an expansion has to answer, and whether the child can choose between them.
 export function questions(task,rule=''){
   // "How far" or "how many" asks for an amount, which no quote shows.
@@ -272,13 +279,13 @@ export function newSentence(task){
   if(has(/\bwhy\b|\bwhat (?:made|caused)\b/i)) return 'why';
   if(has(/\b(?:where|chang\w*|question|ask\w*|smell\w*|taste\w*)\b/i)) return '';
   // "What she heard when she was scared" asks for the sound, not the feeling.
-  const sensed=/\bwhat [\p{L}'’ ]{1,30} (hears?|heard|sees?|saw|noticed?|thinks?|thought|wondered)\b/iu.exec(task)?.[1].toLowerCase();
+  const sensed=/\bwhat (?:(?!did\b|does\b|do\b|when\b|happen)[\p{L}'’]+ ){1,4}(hears?|heard|sees?|saw|noticed?|thinks?|thought|wondered)\b/iu.exec(task)?.[1].toLowerCase();
   if(sensed) return /^hear/.test(sensed)?'sound':/^(?:th|w)/.test(sensed)?'thought':'';
   if(has(/\b(?:feelings?|feels?|felt|scared|afraid|frightened|happy|sad|angry|excited|nervous|worried|relieved|proud)\b/i))
     return has(/\b(?:does|did|do|action|through|show\w*|hints?)\b/i)?'feeling':'';
   if(has(/\b(?:wonder\w*|think\w*|thought)\b/i)) return 'thought';
-  if(has(/\b(?:sounds?|hear|heard|noises?)\b/i)) return 'sound';
   const acts=has(/\bwhat [\p{L}'’ ]{1,30} (?:does|did|do)\b/iu);
+  if(has(/\b(?:sounds?|hear|heard|noises?)\b/i)) return acts?'next':'sound';
   if(has(/\b(?:suspense|wait\w*|paus\w*|silence|stillness|quiet)\b/i)) return acts?'':'suspense';
   if(acts||has(/\bwhat happen(?:s|ed) (?:next|after)\b/i)) return 'next';
   if(has(/\bhow\b/i)) return '';
@@ -295,14 +302,14 @@ const asks={
     // The quote is built the same way, so it adds what was asked for and nothing else.
     // "When, where or why" is a choice. "When and where" is the job, so both have to be there.
     const {asked,choice}=questions(task,rule);
-    return q=>asked.length>0&&(!goesFirst(task)||q.marked.startsWith('{'))&&(choice?q.fits.length===1&&asked.includes(q.fits[0]):q.fits.length===asked.length&&asked.every(v=>q.fits.includes(v)));
+    return q=>asked.length>0&&!swaps(task)&&(!goesFirst(task)||q.marked.startsWith('{'))&&(choice?q.fits.length===1&&asked.includes(q.fits[0]):q.fits.length===asked.length&&asked.every(v=>q.fits.includes(v)));
   },
   elaborate(task){
     const wanted=newSentence(task);
     return q=>q.fits.includes(wanted);
   },
   // Every joining quote has its word in the middle.
-  sentence_combining:(task,rule)=>q=>!goesFirst(task)&&joins(task,rule).includes(q.fits[0]),
+  sentence_combining:(task,rule)=>q=>!goesFirst(task)&&!links(task,rule).all&&joins(task,rule).includes(q.fits[0]),
   because_but_so:(task,rule)=>q=>!goesFirst(task)&&joins(task,rule).includes(q.fits[0]),
   subordinating_conjunction:(task,rule)=>q=>starters(task,rule).some(v=>q.fits.includes(v)),
   // An appositive at the end of a sentence has no second comma to show.
