@@ -3,6 +3,8 @@ import {isPdf,pdfPageCanvases} from '../js/pdf-pages.js';
 import {reflowTranscript} from '../js/transcript.js';
 
 export class PageError extends Error {}
+// Nothing is wrong with the page itself, so no page is named.
+export class ConnectionError extends PageError {}
 export const limit=4;
 export const pagesSaved=count=>count===1?'1 page':count+' pages';
 const tooMany=()=>new PageError('Choose up to four pages in total. No new pages were added.');
@@ -80,7 +82,7 @@ export async function readPages(pages,yearLevel,feedback,signal,progress,keep=()
           result[i]=await readPage(pages[i],yearLevel,feedback,signal);
           keep(i,result[i]);
         }catch(error){
-          failed??=pages.length>1&&error instanceof PageError?new PageError('Page '+(i+1)+': '+error.message):error;
+          failed??=pages.length>1&&error instanceof PageError&&!(error instanceof ConnectionError)?new PageError('Page '+(i+1)+': '+error.message):error;
           return;
         }
       }

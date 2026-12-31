@@ -124,3 +124,31 @@ test('the ACARA credit is on the page about AI, and says ACARA does not endorse 
   assert.match(page,/does not endorse/);
   assert.match(page,/whether they say it is all there/);
 });
+
+test('a lost connection says what happened and that the work is safe',async()=>{
+  const {feedback}=await import('../preview-v5/writing.js');
+  const keep=Object.fromEntries(['fetch','location','navigator'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  const set=(k,value)=>Object.defineProperty(globalThis,k,{value,configurable:true,writable:true});
+  const ask=()=>feedback({},new AbortController().signal);
+  try{
+    set('location',{origin:'http://localhost',hostname:'localhost'});
+    set('fetch',async()=>{throw TypeError('Failed to fetch')});
+    set('navigator',{onLine:false});
+    await assert.rejects(ask(),error=>error instanceof PageError&&error.message==='The internet is off. Your work is still here. Ask your teacher, then try again.');
+    set('navigator',{onLine:true});
+    const again='That didn’t work this time. Your work is still here. Try again. If it keeps happening, tell your teacher.';
+    await assert.rejects(ask(),error=>error instanceof PageError&&error.message===again);
+    // A server that gave up answers with a web page and not with JSON.
+    set('fetch',async()=>new Response('<html>timeout',{status:504}));
+    await assert.rejects(ask(),error=>error.message===again);
+    // A reason from the server is still the one shown.
+    set('fetch',async()=>new Response('{"error":"That photo is too big."}',{status:413+9}));
+    await assert.rejects(ask(),error=>error.message==='That photo is too big.');
+    // One page is not to blame for the internet, so the message does not name it.
+    set('fetch',async()=>{throw TypeError('Failed to fetch')});
+    const pages=[{image:'a',manual:true},{image:'b',manual:true}];
+    await assert.rejects(readPages(pages,3,feedback,new AbortController().signal,()=>{}),error=>error.message===again);
+  }finally{
+    for(const [k,was] of Object.entries(keep)) was?Object.defineProperty(globalThis,k,was):delete globalThis[k];
+  }
+});

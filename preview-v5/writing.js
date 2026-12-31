@@ -1,7 +1,7 @@
 import {createIntake} from './intake.js';
 import {genreChoices,checkRequest,judgement,validSynonym} from './mission.js';
 import {MISSION,XP} from './progress.js';
-import {PageError} from './pages.js';
+import {ConnectionError,PageError} from './pages.js';
 
 // Match the classroom app's two public origins. Test pages stay on loopback.
 // A locally opened copy or a page served from another host cannot submit.
@@ -11,6 +11,8 @@ export function feedbackURL({origin,hostname}){
   throw new PageError('Open Writing Sidekick from your school link.');
 }
 
+const offline='The internet is off. Your work is still here. Ask your teacher, then try again.';
+const noAnswer='That didn’t work this time. Your work is still here. Try again. If it keeps happening, tell your teacher.';
 export async function feedback(body,signal){
   signal.throwIfAborted();
   const controller=new AbortController();
@@ -27,6 +29,9 @@ export async function feedback(body,signal){
     const result=await response.json();
     if(!response.ok) throw new PageError(typeof result?.error==='string'?result.error:'Couldn’t check this page. Please try again.');
     return result;
+  }catch(error){
+    if(error instanceof PageError||signal.aborted) throw error;
+    throw new ConnectionError(navigator.onLine===false?offline:noAnswer);
   }finally{
     clearTimeout(timer);
     signal.removeEventListener('abort',stop);
