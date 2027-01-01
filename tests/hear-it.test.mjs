@@ -4,7 +4,7 @@ import {buildMission} from '../preview-v5/mission.js';
 import {fresh} from '../preview-v5/progress.js';
 import {challenge} from '../preview-v5/lesson.js';
 import {hearPage,hearWord} from '../preview-v5/narration.js';
-import {editor} from '../preview-v5/intake.js';
+import {editor,modeLine} from '../preview-v5/intake.js';
 import {createReader} from '../preview-v5/reader.js';
 
 const lines=['We waited.','The moon rose.'];
@@ -69,4 +69,21 @@ test('with no English voice, Hear it says so and the job can still be done',t=>{
   assert.equal(button.ariaLabel,'Stop');
   utterances[0].onerror();
   assert.equal(near.textContent,'Audio unavailable. Check the English voices on this device.');
+});
+
+test('the check page uses words a Year 1 or 2 child can read, and says when to look harder',()=>{
+  const page=verified=>[{image:'data:,',copy:'The fox ran.',verified}];
+  for(const year of [1,2]){
+    const html=editor(page(true),{year});
+    assert.match(html,/Are these the words you wrote\?/);
+    assert.doesNotMatch(html,/Compare|original|punctuation/);
+  }
+  assert.match(editor(page(true),{year:3}),/Compare these words with your page/);
+  assert.match(editor(page(false),{year:1}),/We’re less sure about this page\. Check every word\./);
+  assert.doesNotMatch(editor(page(true),{year:1}),/less sure/);
+});
+test('the kind of writing keeps the name the child tapped',()=>{
+  assert.equal(modeLine(1,'recount'),'Year 1 · Something that happened');
+  assert.equal(modeLine(2,'report'),'Year 2 · Facts');
+  assert.equal(modeLine(5,'report'),'Year 5 · Informative');
 });

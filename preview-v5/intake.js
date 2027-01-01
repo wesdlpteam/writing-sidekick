@@ -1,14 +1,17 @@
 import {hearIt,text} from './lesson.js';
 import {hearPage} from './narration.js';
 import {firstLook,firstLookScript,isReady,markLine,pickFirst,stillReading} from './first-look.js';
-import {genres,buildMission} from './mission.js';
+import {genreName,buildMission} from './mission.js';
 import {pitchYearFor} from '../js/feedback-visuals.js';
 import {addPages,readPages,rotatePage,moveEarlier,limit,PageError,collectDraft,isUnread,unreadNote} from './pages.js';
 
 const button=(key,label,css='secondary',name='')=>
   `<button type="button" class="${css}" data-action="${key}"${name?' aria-label="'+text(name)+'"':''}>${label}</button>`;
 
-const editCopy='Compare these words with your page. Fix any reading mistakes, but keep your original spelling and punctuation.';
+const editCopy=year=>year<=2?'Look at your page. Are these the words you wrote? Fix any that are not. Keep your spelling and full stops the same as in your book.':
+  'Compare these words with your page. Fix any reading mistakes, but keep your original spelling and punctuation.';
+// The same name the child tapped on the page before.
+export const modeLine=(year,genre)=>'Year '+year+' · '+genreName(year,genre);
 // The feedback can only talk about an ending if it knows it has seen the whole piece.
 const asksWhole=year=>year>=3;
 const wholeQuestion='Is that all of your writing?';
@@ -30,12 +33,12 @@ export function editor(pages,{skipUnread=false,year=1,whole=''}={}){
   const entries=pages.map((page,i)=>`<section class="page-edit">
       <details><summary>View photo ${i+1}</summary><img alt="Page ${i+1}" src="${page.image}"></details>
       <label for="copy-${i}">Words on page ${i+1}</label>
-      ${page.verified?'':'<p class="guidance">Only one reading was available. Check every word.</p>'}
+      ${page.verified?'':'<p class="guidance">We’re less sure about this page. Check every word.</p>'}
       ${hearIt('data-action="hear-'+i+'"')}
       <textarea id="copy-${i}" data-page="${i}" rows="${pages.length>1?4:6}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
       <div class="unread" tabindex="-1"${isUnread(page.copy)&&!skipUnread?'':' hidden'}><p>${unreadNote}</p>${button('skip','Leave it')}</div>
     </section>`).join('');
-  return `<p class="guidance">${editCopy}</p>${entries}
+  return `<p class="guidance">${editCopy(year)}</p>${entries}
     ${asksWhole(year)?wholeChoice(whole,pages.length<limit):''}
     <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
     <p class="guidance">Leave out names and contact details. OpenAI will check your writing and any synonym you type.</p>
@@ -72,7 +75,7 @@ export function createIntake(feedback,reader){
   const active=()=>!!step;
   const titles={pages:'Check your photos',check:'Check the words',clear:'Discard this draft?',reading:'My writing',first:'Your turn first'};
 
-  function display(body,focus,subtitle='Year '+year+' · '+genres[genre]){
+  function display(body,focus,subtitle=modeLine(year,genre)){
     reader.stop(dialog);
     dialog.innerHTML=`<div class="heading"><h2 id="intake-title">${titles[step]}</h2>${button('close',!request?'Close':step==='first'?'Go back':'Stop')}</div>
       <small class="mode">${text(subtitle)}</small><div class="intake-body">${body}</div>

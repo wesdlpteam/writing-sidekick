@@ -10,7 +10,7 @@ const youngGenres={recount:'Something that happened',narrative:'A story',persuas
 const isYoung=year=>year<=2;
 // Years 1 and 2 choose from four plain names. Older years keep the three school terms.
 export const genreChoices=year=>Object.entries(isYoung(year)?youngGenres:genres).filter(([id])=>isYoung(year)||id!=='recount');
-const genreName=(year,genre)=>(isYoung(year)?youngGenres:genres)[genre];
+export const genreName=(year,genre)=>(isYoung(year)?youngGenres:genres)[genre];
 const tidy=s=>typeof s==='string'?s.trim().replace(/\s+/g,' '):'';
 // A blank line can be the whole point of an example, so new paragraphs are kept.
 // Children say an idea before they write it. They do not stop to make notes.
