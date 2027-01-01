@@ -19,11 +19,19 @@ const ask={
   self:'What makes them different?'
 };
 // Joining leaves a capital in the middle. Only words that are never a name are mentioned, so “I” and “Sam” keep theirs.
-const common=/^(?:it|he|she|they|we|you|the|a|an|this|that|these|those|there|then|my|his|her|its|our|their|your)$/i;
-const smallLetter=line=>{
-  const word=/^[^.!?]+[.!?]\s+(\p{Lu}[\p{L}'’]*) [^.!?]+[.!?]?$/u.exec(line.trim())?.[1]||'';
+const common=/^(?:it|he|she|they|we|you|the|a|this|that|these|those|there|then|my|his|her|its|our|their|your)$/i;
+const smallLetter=(line,task)=>{
+  const [,before,word]=/^([^.!?…]+)[.!?]\s+(\p{Lu}[\p{L}'’]*) [^.!?…]+[.!?]?$/u.exec(line.trim())||[];
+  // With the order changed, another word may come first. A capital used earlier inside the sentence is a name.
+  if(!word||/\b(?:first|last|order|start|begin|swap|switch)\b/i.test(task)||before.split(/\s+/).slice(1).includes(word)) return '';
   return common.test(word)?' Write “'+word.toLowerCase()+'” with a small letter.':'';
 };
+// "How" asks for different things: what something is good for, a plan, or the way it works.
+// Helping one person in a story, or calling for help, is an action, so it keeps the last of these.
+const helps=/\bhow\b[^.;,]{1,60}\b(?:helps?|encourages?)\b/i,action=/\bhelps? (?:\p{Lu}|(?:him|her|me|us)\b)|\b(?:for|needs?|gets?|got|finds?|wants?|gives?|brings?|some|more) help\b/u;
+const planned=/\bhow (?:to|(?:the |your |our )?(?:classes|class|students|children|people|families|teachers|helpers|visitors|readers|everyone|we|you) (?:could|might|would|should)(?! (?:see|hear|smell|feel|taste)\b))\b/i;
+const marks={'!':'exclamation mark','?':'question mark'};
+const between=line=>marks[/[.!?](?=\s)/.exec(line)?.[0]]||'full stop';
 const how={
   sentence_expansion({task,rule,year}){
     const known=['when','where','why','how'],{asked,choice}=questions(task,rule),sizes=amounts(task);
@@ -35,8 +43,10 @@ const how={
       'Add the new words inside your sentence. Keep the words you started with.';
   },
   elaborate({task}){
-    const kind=newSentence(task).split(' ').at(-1);
-    return (ask[kind]||(/\bwhat [\p{L}'’ ]{1,30} (?:does|did|do)\b/iu.test(task)?'What can you see happening?':
+    const kind=newSentence(task).split(' ').at(-1),size=amounts(task).find(v=>/much|many|far|often/.test(v));
+    if(/\b(?:add|write|ask) a question (?:asking|for|to) (?:your |the )?readers?\b/i.test(task)) return 'What do you want to ask your reader? Write it as a question straight after yours.';
+    return (ask[kind]||(size?capital(size)+'?':helps.test(task)&&!action.test(task)?'What gets easier or better because of it?':planned.test(task)?'What would people do?':
+      /\bwhat [\p{L}'’ ]{1,30} (?:does|did|do)\b/iu.test(task)?'What can you see happening?':
       /\bhow\b/i.test(task)?'How does it happen?':'What else would your reader want to know?'))+' Write it as a new sentence straight after yours.';
   },
   sentence_combining({task,rule,line}){
@@ -44,7 +54,7 @@ const how={
     const {named,all}=links(task,rule);
     if(all) return 'Use '+listed(named.map(v=>'“'+v+'”'),'and')+' to join them. Take out the full stops between them.';
     if(words.length&&goesFirst(task)) return 'Start with '+quoted(words.map(capital))+'. Put a comma between the two ideas.';
-    return words.length?'Join them with '+quoted(words)+'. Take out the full stop between them.'+smallLetter(line):
+    return words.length?'Join them with '+quoted(words)+'. Take out the '+between(line)+' between them.'+smallLetter(line,task):
       first.length?'Start with '+quoted(first)+'. Put a comma between the two ideas.':
       clause?'Turn one sentence into a part that starts with “'+clause+'”. Put it straight after the person or thing it tells about.':
       /\bpronouns?\b/i.test(task)?'Join them into one sentence. Swap the repeated name for “he”, “she”, “they” or “it”.':

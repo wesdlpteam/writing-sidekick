@@ -136,6 +136,34 @@ test('the child finds their own sentence, then sees an example built the same wa
 test('an expansion example adds what was asked for and nothing else',()=>{
   for(let year=1;year<=6;year++) assert.deepEqual(pick('sentence_expansion','Note where the fox ran.',year).fits,['where']);
 });
+test('the how-to line stays out of the way of names, changed order, story questions and the way things work',()=>{
+  const join=(yourLine,nowYou='Join these sentences with and.')=>howFor({move:{key:'sentence_combining'},nowYou,yourLine},3);
+  assert.doesNotMatch(join('I played with An. An won the game.'),/small letter/);
+  assert.doesNotMatch(join('I met My. My ran home.'),/small letter/);
+  assert.doesNotMatch(join('It was raining. We stayed inside.','Join these sentences with because. Put the result first.'),/small letter/);
+  assert.doesNotMatch(join('I ran… I fell. My knee hurt.','Join the two sentences with and.'),/small letter/);
+  assert.match(join('I ran! It was fun.'),/Take out the exclamation mark between them\. Write “it”/);
+  assert.match(join('Was it a dog? It ran off.'),/Take out the question mark between them\./);
+  const next=nowYou=>howFor({move:{key:'elaborate'},nowYou,yourLine:'Mia looked up.'},3);
+  assert.match(next('Add a question that Mia asks her dad.'),/new sentence straight after yours\.$/);
+  for(const job of ['how small animals stay warm','how fast cars stop','how Ben calls for help','how we can see in the dark','how people could see in fog'])
+    assert.match(next('Add a sentence explaining '+job+'.'),/^How does it happen\?/,job);
+});
+test('a new sentence starts from a question that fits the job',()=>{
+  const line=nowYou=>howFor({move:{key:'elaborate'},nowYou,yourLine:'Gardens give us food.'},3),after=' Write it as a new sentence straight after yours.';
+  for(const job of ['After your spine sentence, explain how the spines help echidnas.','Add a sentence: How could garden food help children at school?','Add a sentence explaining how the rack might encourage children to ride.'])
+    assert.equal(line(job),'What gets easier or better because of it?'+after,job);
+  for(const job of ['Add a sentence showing how to check the benefits and work.','Add a sentence explaining how classes could take fair turns.','After your roster sentence, explain how classes could distribute or rotate garden jobs fairly.'])
+    assert.equal(line(job),'What would people do?'+after,job);
+  assert.equal(line('Add how much longer lunch could be with your earlier start.'),'How much?'+after);
+  assert.equal(line('Add a question asking your reader to help choose the pet.'),'What do you want to ask your reader? Write it as a question straight after yours.');
+  // These already had a question that fits.
+  assert.equal(line('Add a sentence telling how frogs catch their food.'),'How does it happen?'+after);
+  assert.equal(line('Add a sentence showing how the stick helps Leo reach the kite.'),'How does it happen?'+after);
+  assert.equal(line('Add a sentence explaining how lava can melt rock.'),'How does it happen?'+after);
+  assert.match(line('Add a sentence showing how Mia feels when she helps Dad.'),/^What do the face, hands or feet do\?/);
+  assert.match(line('Add a sentence showing what Leo does when he feels relieved.'),/^What do the face/);
+});
 test('a joining job says to lose the second capital, but never one a name or I needs',()=>{
   const line=(yourLine,nowYou='Combine your two sentences using “and”.')=>howFor({move:{key:'sentence_combining'},nowYou,yourLine},3);
   assert.equal(line('We can grow plants. We can look at bugs.'),'Join them with “and”. Take out the full stop between them. Write “we” with a small letter.');
