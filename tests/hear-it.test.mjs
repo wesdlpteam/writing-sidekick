@@ -4,7 +4,8 @@ import {buildMission} from '../preview-v5/mission.js';
 import {fresh} from '../preview-v5/progress.js';
 import {challenge} from '../preview-v5/lesson.js';
 import {hearPage,hearWord} from '../preview-v5/narration.js';
-import {editor,modeLine} from '../preview-v5/intake.js';
+import {editor,modeLine,beforeSending} from '../preview-v5/intake.js';
+import {collectDraft} from '../preview-v5/pages.js';
 import {createReader} from '../preview-v5/reader.js';
 
 const lines=['We waited.','The moon rose.'];
@@ -86,4 +87,16 @@ test('the kind of writing keeps the name the child tapped',()=>{
   assert.equal(modeLine(1,'recount'),'Year 1 · Something that happened');
   assert.equal(modeLine(2,'report'),'Year 2 · Facts');
   assert.equal(modeLine(5,'report'),'Year 5 · Informative');
+});
+test('the tick box answers the question a Year 1 or 2 child was asked',()=>{
+  const page=[{image:'data:,',copy:'The fox ran.',verified:true}];
+  for(const year of [1,2]) assert.match(editor(page,{year}),/<span>Yes, these are the words I wrote\.<\/span>/);
+  assert.match(editor(page,{year:3}),/I’ve checked the words against my writing\./);
+  assert.equal(beforeSending({year:1,checked:false}),'Check the words first. Then tick the box.');
+  assert.equal(beforeSending({year:4,checked:false}),'Check the words against your page, then tick the box.');
+});
+test('an empty box says which page it is and what to do',()=>{
+  assert.throws(()=>collectDraft([{copy:' '}]),{message:'The box is empty. Type the words from your page.'});
+  assert.throws(()=>collectDraft([{copy:'We ran.'},{copy:''},{copy:'We hid.'}]),{message:'Page 2 is empty. Type the words from that page, or go back to your photos and remove it.'});
+  assert.equal(collectDraft([{copy:'We ran.'}]),'We ran.');
 });

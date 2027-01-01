@@ -31,14 +31,14 @@ export function shelf(b,state,art,opening=false){
   const junior=b.year<4, pair=active(b);
   const first=opening||b.junior||junior;
   const locked=!opening&&junior;
-  const storyAction=opening?'Years 1–3':junior?'Open my book':'Revisit my heroes';
-  const novelAction=opening?'Years 4–6':pair?'Continue with '+pair.name:'Choose my partnership';
+  const storyAction=opening?'Years 1 to 3':junior?'Open my book':'Revisit my heroes';
+  const novelAction=opening?'Years 4 to 6':pair?'Continue with '+pair.name:'Choose my partnership';
   return `<section class="library bookshelf${opening?' opening-shelf':''}">
     <div class="shelf-title">${opening?logo:`<small>Year ${b.year}</small>`}<h1>My books</h1></div>
     <div class="covers${opening||junior?'':' senior-reader'}">
       <div class="volume">
         <button class="cover story" data-do="junior" ${first?'':'disabled'}>
-          <small>Book one${opening?'':' · Years 1–3'}</small>
+          <small>Book one${opening?'':' · Years 1 to 3'}</small>
           <strong id="book-1">My First Heroes</strong>
           ${first?`<span class="first-heroes">${team(state).map(c=>art(c)).join('')}</span>`:''}
           <span class="cover-action">${first?storyAction+shelfIcon('arrow'):'No heroes saved on this device'}</span>
@@ -47,7 +47,7 @@ export function shelf(b,state,art,opening=false){
       </div>
       <div class="volume">
         <button class="cover novel" data-do="senior" ${locked?'disabled':''}>
-          <small>Book two${opening?'':' · Years 4–6'}</small>
+          <small>Book two${opening?'':' · Years 4 to 6'}</small>
           <strong id="book-2">Legends in Ink</strong>
           ${pair?lineup(pair,level(b,pair)):lineup(partnerships[0],1)}
           <span class="cover-action">${locked?shelfIcon('lock')+'Opens in Year 4':novelAction+shelfIcon('arrow')}</span>

@@ -23,7 +23,7 @@ function wholeChoice(whole,room){
       ${room?button('back','Add another page'):''}</div>`;
 }
 export function beforeSending({year,checked,whole}){
-  if(!checked) return 'Check the words against your page, then tick the box.';
+  if(!checked) return year<=2?'Check the words first. Then tick the box.':'Check the words against your page, then tick the box.';
   return asksWhole(year)&&!whole?wholeQuestion+' Tap Yes or There’s more.':'';
 }
 export const feedbackRequest=({draft,year,pitchYear,genre,whole})=>
@@ -40,7 +40,7 @@ export function editor(pages,{skipUnread=false,year=1,whole=''}={}){
     </section>`).join('');
   return `<p class="guidance">${editCopy(year)}</p>${entries}
     ${asksWhole(year)?wholeChoice(whole,pages.length<limit):''}
-    <label class="ack"><input id="reviewed" type="checkbox"><span>I’ve checked the words against my writing.</span></label>
+    <label class="ack"><input id="reviewed" type="checkbox"><span>${year<=2?'Yes, these are the words I wrote.':'I’ve checked the words against my writing.'}</span></label>
     <p class="guidance">Leave out names and contact details. OpenAI will check your writing and any synonym you type.</p>
     ${button('feedback','Send for feedback','primary')}
     ${button('back','Back to photos','link')}`;

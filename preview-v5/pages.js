@@ -100,7 +100,9 @@ export const isUnread=copy=>/\[unclear\]/i.test(copy||'');
 export const unreadNote='We couldn’t read a word on this page. Look for [unclear]. Type the word, or leave it and we’ll skip it.';
 
 export function collectDraft(pages,{allowUnclear=false}={}){
-  if(!pages.length||pages.some(p=>!p.copy?.trim())) throw new PageError('Check each page has some writing.');
+  const empty=pages.findIndex(p=>!p.copy?.trim());
+  if(!pages.length||empty>=0) throw new PageError(pages.length>1?'Page '+(empty+1)+' is empty. Type the words from that page, or go back to your photos and remove it.':
+    'The box is empty. Type the words from your page.');
   // A sentence that runs over the page carries on. It is not a new paragraph.
   const draft=pages.map(p=>p.copy.trim()).reduce((all,copy)=>all+(/[.!?…]["'”’)]*$/.test(all)?'\n\n':'\n')+copy);
   if(isUnread(draft)&&!allowUnclear) throw new PageError(unreadNote);

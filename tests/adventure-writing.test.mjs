@@ -237,7 +237,7 @@ test('transcript review retains exact edits and rejects unclear words',()=>{
   assert.throws(()=>collectDraft([{copy:'Here is [unclear].'}]),/couldn’t read a word/);
   assert.equal(collectDraft([{copy:'Here is [unclear].'}],{allowUnclear:true}),'Here is [unclear].');
   assert.throws(()=>collectDraft([{copy:'a'.repeat(20001)}]),/20,000/);
-  assert.throws(()=>collectDraft([{copy:'First.'},{copy:' '}]),/each page/);
+  assert.throws(()=>collectDraft([{copy:'First.'},{copy:' '}]),/Page 2 is empty/);
 });
 
 test('page limits are atomic and only unread pages are sent on a subsequent pass',async()=>{
