@@ -18,6 +18,12 @@ const ask={
   look:'What would you notice first?',
   self:'What makes them different?'
 };
+// Joining leaves a capital in the middle. Only words that are never a name are mentioned, so “I” and “Sam” keep theirs.
+const common=/^(?:it|he|she|they|we|you|the|a|an|this|that|these|those|there|then|my|his|her|its|our|their|your)$/i;
+const smallLetter=line=>{
+  const word=/^[^.!?]+[.!?]\s+(\p{Lu}[\p{L}'’]*) [^.!?]+[.!?]?$/u.exec(line.trim())?.[1]||'';
+  return common.test(word)?' Write “'+word.toLowerCase()+'” with a small letter.':'';
+};
 const how={
   sentence_expansion({task,rule,year}){
     const known=['when','where','why','how'],{asked,choice}=questions(task,rule),sizes=amounts(task);
@@ -33,12 +39,12 @@ const how={
     return (ask[kind]||(/\bwhat [\p{L}'’ ]{1,30} (?:does|did|do)\b/iu.test(task)?'What can you see happening?':
       /\bhow\b/i.test(task)?'How does it happen?':'What else would your reader want to know?'))+' Write it as a new sentence straight after yours.';
   },
-  sentence_combining({task,rule}){
+  sentence_combining({task,rule,line}){
     const words=joins(task,rule),first=openers(task).map(capital),clause=/\b(?:using|use|with) ["“‘']?(who|which)\b/i.exec(task)?.[1].toLowerCase();
     const {named,all}=links(task,rule);
     if(all) return 'Use '+listed(named.map(v=>'“'+v+'”'),'and')+' to join them. Take out the full stops between them.';
     if(words.length&&goesFirst(task)) return 'Start with '+quoted(words.map(capital))+'. Put a comma between the two ideas.';
-    return words.length?'Join them with '+quoted(words)+'. Take out the full stop between them.':
+    return words.length?'Join them with '+quoted(words)+'. Take out the full stop between them.'+smallLetter(line):
       first.length?'Start with '+quoted(first)+'. Put a comma between the two ideas.':
       clause?'Turn one sentence into a part that starts with “'+clause+'”. Put it straight after the person or thing it tells about.':
       /\bpronouns?\b/i.test(task)?'Join them into one sentence. Swap the repeated name for “he”, “she”, “they” or “it”.':

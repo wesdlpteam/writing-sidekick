@@ -136,6 +136,14 @@ test('the child finds their own sentence, then sees an example built the same wa
 test('an expansion example adds what was asked for and nothing else',()=>{
   for(let year=1;year<=6;year++) assert.deepEqual(pick('sentence_expansion','Note where the fox ran.',year).fits,['where']);
 });
+test('a joining job says to lose the second capital, but never one a name or I needs',()=>{
+  const line=(yourLine,nowYou='Combine your two sentences using “and”.')=>howFor({move:{key:'sentence_combining'},nowYou,yourLine},3);
+  assert.equal(line('We can grow plants. We can look at bugs.'),'Join them with “and”. Take out the full stop between them. Write “we” with a small letter.');
+  assert.match(line('It hid! It was scared.'),/Write “it” with a small letter\.$/);
+  for(const kept of ['A seagull took one. I laughed.','We ran. Sam fell.','It hid. it was scared.','It ran. It hid. It slept.','It hid and it was scared.','It hid. I’m glad.','We ran. Then. We hid.'])
+    assert.doesNotMatch(line(kept),/small letter/,kept);
+  assert.doesNotMatch(line('It hid. It was scared.','Combine them. Start with “Because”.'),/small letter/);
+});
 test('a Year 1 joining job says how to join, even when the server gives it no move',()=>{
   const line=(nowYou,rule,year=1)=>howFor({nowYou,rule,yourLine:'The dog ran. The dog barked.'},year);
   const join='Sentence combining joins sentences. Use because to tell why.';
