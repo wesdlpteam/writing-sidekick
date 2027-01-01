@@ -18,7 +18,7 @@ nav button:last-child{font:24px/1 'Segoe UI Symbol';padding:8px 12px}
 aside:not(:empty){background:#ffea9a;padding:10px;border-radius:12px;margin-bottom:12px;font-weight:bold}
 main{outline:none;padding-bottom:28px}
 .board,.lesson{display:grid;grid-template-columns:55% 45%;background:white;border:3px solid var(--ink);border-radius:34px;overflow:hidden;box-shadow:0 7px var(--ink),0 20px 44px #482b3918;min-height:clamp(560px,76vh,790px)}
-.scene,.portrait,.xp-scene{background:#bde8ea url(lakeside.png) center/cover;position:relative}
+.scene,.portrait,.xp-scene{background:#bde8ea url(lakeside.webp) center/cover;position:relative}
 .pair,.mini{display:flex;position:absolute;inset:8% 6% 20%;align-items:end;justify-content:center}
 .pair img,.mini img{height:100%;width:57%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 0 #28392730)}
 .pair img+img,.mini img+img{height:56%;width:45%;margin-left:-12%}
@@ -306,7 +306,7 @@ body:has(dialog:is(.before-evolution,.cinema)[open]) .lesson .mini{visibility:hi
 .primary{background:linear-gradient(#ffdd70,#ffcb46);box-shadow:inset 0 2px #fff2b0,0 4px var(--ink)}
 .primary:active{box-shadow:0 2px var(--ink)}
 /* Keep the draft legible over the lake. */
-.reading{background:linear-gradient(#f2ecff 30%,#f2ecfff2 48%,#f2ecff2b 85%),url(lakeside.png) center bottom/cover}
+.reading{background:linear-gradient(#f2ecff 30%,#f2ecfff2 48%,#f2ecff2b 85%),url(lakeside.webp) center bottom/cover}
 .quote{background:#fffaf0;border-left:4px solid #edb338;padding:7px 14px;border-radius:3px 12px 12px 3px}
 .speech{position:relative;background:white;border-radius:18px;padding:14px 18px;box-shadow:0 3px #55377621}
 .speech:after{content:'';position:absolute;right:16%;bottom:-12px;border:8px solid transparent;border-top:14px solid white;border-bottom:none;transform:skewX(24deg)}
@@ -330,7 +330,7 @@ mark{color:inherit;font-weight:bold;background:linear-gradient(174deg,transparen
   .board .brief .archive{justify-self:center}
 }
 @media(max-width:890px){
-  .reading{background:linear-gradient(100deg,#f2ecff 52%,#f2ecff30),url(lakeside.png) center/cover}
+  .reading{background:linear-gradient(100deg,#f2ecff 52%,#f2ecff30),url(lakeside.webp) center/cover}
   .board .brief .swap{grid-column:2;grid-row:2}
   .board .brief .eyebrow{justify-self:start}
   .board .brief .archive{justify-self:center}
@@ -342,7 +342,7 @@ mark{color:inherit;font-weight:bold;background:linear-gradient(174deg,transparen
 .portrait-card img{height:clamp(94px,17vh,185px)}
 .portrait-card[aria-pressed=true] img{scale:1.08}
 .lineup{border-top:1px solid var(--edge);gap:14px}
-.partners{display:flex;align-items:end;justify-content:center;flex:none;width:116px;border-radius:14px;background:url(lakeside.png) center/cover;padding:4px}
+.partners{display:flex;align-items:end;justify-content:center;flex:none;width:116px;border-radius:14px;background:url(lakeside.webp) center/cover;padding:4px}
 .partners img{width:55%;height:88px;object-fit:contain;object-position:bottom}
 .partners img+img{width:45%;height:54px}
 .bio{flex:1}
@@ -355,7 +355,7 @@ mark{color:inherit;font-weight:bold;background:linear-gradient(174deg,transparen
   .board .brief .eyebrow{font-size:.72rem}
   .bounty{gap:8px}
   .brief .archive{min-height:44px}
-  .lesson .reading{padding:14px;min-height:0;background:linear-gradient(#f2ecff 55%,#f2ecff88),url(lakeside.png) center/cover}
+  .lesson .reading{padding:14px;min-height:0;background:linear-gradient(#f2ecff 55%,#f2ecff88),url(lakeside.webp) center/cover}
   .lesson .reading .mini{height:63px;width:32%;right:4px;bottom:3px}
   .speech{padding:9px 12px}
   .speech h3{font-size:1.08rem}

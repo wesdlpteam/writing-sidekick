@@ -127,7 +127,7 @@ export function partnerProfile(books,p,role){
 export function juniorProfile(state,c){
   const n=stage(state,c);
   return {name:c.name,role:c.kind==='kid'?'Hero':'Sidekick',level:n,form:c.forms[n-1][0],
-    art:juniorArt(c.id,n),scene:'lakeside.png',junior:true};
+    art:juniorArt(c.id,n),scene:'lakeside.webp',junior:true};
 }
 
 // A separate dialog keeps the picker, scroll position and choice underneath it.

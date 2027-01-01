@@ -15,7 +15,7 @@ body[data-edition=library]{
 .library small,.comic>small{color:#ffdc85}
 .library h1{margin:8px auto 28px;max-width:790px}
 .passing{margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,4vw,54px);width:min(100%,865px)}
-.cover-window{display:flex;justify-content:center;align-items:end;background:#caebee url(lakeside.png) center/cover;aspect-ratio:1.28;overflow:hidden;border:3px solid #e7bf6e;border-radius:50% 50% 6px 6px}
+.cover-window{display:flex;justify-content:center;align-items:end;background:#caebee url(lakeside.webp) center/cover;aspect-ratio:1.28;overflow:hidden;border:3px solid #e7bf6e;border-radius:50% 50% 6px 6px}
 .cover-window img:not(.panel-art){height:91%;max-width:56%;object-fit:contain;object-position:bottom}
 .cover-window img+img:not(.panel-art){height:54%;max-width:40%}
 .panel-art{display:block;object-fit:contain;width:100%;height:auto}

@@ -116,3 +116,10 @@ test('moving figures are painted at double detail before they tilt on ordinary s
   assert.match(css,/\.figure\[data-greet\]\{filter:none\}/);
   assert.doesNotMatch(css,/>img\{animation:(poise|glide)/);
 });
+
+test('the lake behind every Years 1 to 3 page is light enough for school WiFi',()=>{
+  const at=file=>readFileSync(new URL('../preview-v5/'+file,import.meta.url));
+  const used=['books.css','styles.css','profiles.js'].flatMap(f=>at(f).toString().match(/lakeside\.\w+/g));
+  assert.equal(used.length,7);
+  for(const file of new Set(used)) assert.ok(at(file).length<400000,file+' is '+at(file).length+' bytes');
+});
