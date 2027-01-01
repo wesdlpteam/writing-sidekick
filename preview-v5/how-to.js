@@ -62,9 +62,11 @@ const how={
   run_on_fix:()=>'Put a full stop where the first whole idea ends. Cross out “and”, “but” or “so” if it comes next. Start the new sentence with a capital.',
   fragment_fix:()=>'Who or what is it about? What did they do? Add the answer that is missing.'
 };
+// Joining sentences has no move in Year 1, so the job is known by its rule and the joining word it names.
+const unnamed=(task,rule)=>/^sentence combining\b/i.test(rule)&&joins(task,rule).length?'sentence_combining':'';
 export function howFor(power,year){
-  const key=power.move?.key;
-  return Object.hasOwn(how,key??'')?how[key]({task:power.nowYou||'',rule:power.rule||'',line:power.yourLine||'',year}):'';
+  const task=power.nowYou||'',rule=power.rule||'',key=power.move?.key||unnamed(task,rule);
+  return Object.hasOwn(how,key)?how[key]({task,rule,line:power.yourLine||'',year}):'';
 }
 
 // Points from the example to the change it shows.

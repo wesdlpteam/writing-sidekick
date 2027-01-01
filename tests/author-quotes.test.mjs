@@ -136,6 +136,15 @@ test('the child finds their own sentence, then sees an example built the same wa
 test('an expansion example adds what was asked for and nothing else',()=>{
   for(let year=1;year<=6;year++) assert.deepEqual(pick('sentence_expansion','Note where the fox ran.',year).fits,['where']);
 });
+test('a Year 1 joining job says how to join, even when the server gives it no move',()=>{
+  const line=(nowYou,rule,year=1)=>howFor({nowYou,rule,yourLine:'The dog ran. The dog barked.'},year);
+  const join='Sentence combining joins sentences. Use because to tell why.';
+  assert.match(line('Combine these sentences with because to show why the fox hid.',join),/^Join them with “because”\. Take out the full stop/);
+  assert.match(line('Join your two frog actions with “and”.','Sentence combining means join two sentences with “and”.'),/^Join them with “and”\./);
+  // With no joining word to name, or another kind of job, the tip that came with it stays.
+  assert.equal(line('Join these sentences.','Sentence combining joins sentences.'),'');
+  assert.equal(line('Add what you think before your first reason.','Say what you think before your first reason.'),'');
+});
 test('a quote and its how-to line follow the job, not a stray word in it',()=>{
   const steps=(key,nowYou,year=4,rule='')=>howFor({move:{key},nowYou,rule,yourLine:'The fox ran.'},year);
   assert.match(pick('sentence_combining','Join the sentences with “so” instead of “and”.',4).marked,/\{so\}/);
