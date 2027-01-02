@@ -82,15 +82,31 @@ const how={
 const unnamed=(task,rule)=>/^sentence combining\b/i.test(rule)&&joins(task,rule).length?'sentence_combining':'';
 // The page is already written, so a new paragraph can only be marked. The mark goes before the line on the card,
 // so a job that quotes its own place, or a line with two sentences or speech, keeps the general tip.
-function newParagraph(task,line){
+function paragraphStart(task,line){
   if(!/\b(?:start|begin) a (?:new )?paragraph (?:here|where|at|with this)\b/i.test(task)||/\b(?:after|before)\b|["“‘]/i.test(task)||/[.!?]["'”’]?\s+\S/.test(line)) return '';
-  const first=/^(\p{L}[\p{L}'’-]*(?: \p{L}[\p{L}'’-]*){0,2})/u.exec(line.trim())?.[1];
+  // “Where the rain starts” can be partway through a line that holds two ideas.
+  if(/\bparagraph where\b/i.test(task)&&/\s(?:and|but|so|then|when|while|until|as|because)\s/i.test(line)) return '';
+  return /^(\p{L}[\p{L}'’-]*(?: \p{L}[\p{L}'’-]*){0,2})/u.exec(line.trim())?.[1]||'';
+}
+function newParagraph(task,line){
+  const first=paragraphStart(task,line);
   return first?'Draw two small slanting lines just before “'+first+'”. If you write it out again, start a new line there.'+
     (/\band move (?:the|this|that|your)\b/i.test(task)?' Draw an arrow from the sentence you are moving to its new place.':''):'';
 }
 export function howFor(power,year){
   const task=power.nowYou||'',rule=power.rule||'',line=power.yourLine||'',key=power.move?.key||unnamed(task,rule);
   return Object.hasOwn(how,key)?how[key]({task,rule,line,year}):newParagraph(task,line);
+}
+
+// The step behind “I’m stuck”, for the jobs where there is no new sentence to say yet.
+const smaller={
+  vary_vocabulary:'Picture it, or act it out with a partner. Say one word for what you see. Try that word in your sentence.',
+  run_on_fix:'Read your sentence aloud slowly. Stop when the first whole idea ends. Put one full stop there.'
+};
+export function smallerFor(power){
+  const key=power.move?.key||'',first=key?'':paragraphStart(power.nowYou||'',power.yourLine||'');
+  const step=Object.hasOwn(smaller,key)?smaller[key]:first&&'Put your finger just before “'+first+'” in your book. Draw two small slanting lines there.';
+  return step?'Try a smaller step. '+step:'';
 }
 
 // Points from the example to the change it shows.

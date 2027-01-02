@@ -5,7 +5,7 @@ import {authorQuotes,authorExample,plainQuote} from '../preview-v5/author-quotes
 import {buildMission} from '../preview-v5/mission.js';
 import {challenge} from '../preview-v5/lesson.js';
 import {narration} from '../preview-v5/narration.js';
-import {howFor} from '../preview-v5/how-to.js';
+import {howFor,smallerFor} from '../preview-v5/how-to.js';
 import {MOVES} from '../api/_criteria.js';
 
 const all=Object.entries(authorQuotes).flatMap(([move,list])=>list.map(q=>({move,...q})));
@@ -277,7 +277,19 @@ test('a new paragraph job says how to mark the place in a finished page',()=>{
   assert.equal(line('We hid. Then Tom ran.','Start a new paragraph at “Then Tom ran”.'),'');
   assert.equal(line('We hid and then Tom ran.','Start a new paragraph at “then Tom ran”.'),'');
   assert.equal(line('‘Run’ she said.'),'');
+  // “Where the rain starts” can be partway through the line.
+  assert.equal(line('We ate lunch and then the rain started.','Start a new paragraph where the rain starts.'),'');
+  assert.match(line('Then the rain started.','Start a new paragraph where the rain starts.'),/just before “Then the rain”/);
   assert.doesNotMatch(line('They can change colour.','Start a paragraph here about how crabs move.'),/arrow/);
   assert.equal(line(''),'');
   assert.equal(line('(a word we couldn’t read) ran off.'),'');
+});
+
+test('the smaller step fits jobs that have no new sentence to say',()=>{
+  const step=(key,nowYou,yourLine='They can change colour.')=>smallerFor({...(key?{move:{key}}:{}),nowYou,yourLine});
+  assert.equal(step('','Start a new paragraph at this sentence.'),'Try a smaller step. Put your finger just before “They can change” in your book. Draw two small slanting lines there.');
+  assert.equal(step('vary_vocabulary','Swap “ran” for a more exact word.'),'Try a smaller step. Picture it, or act it out with a partner. Say one word for what you see. Try that word in your sentence.');
+  assert.equal(step('run_on_fix','Split your long sentence.'),'Try a smaller step. Read your sentence aloud slowly. Stop when the first whole idea ends. Put one full stop there.');
+  // The rest keep the step that was there.
+  for(const [key,job] of [['elaborate','Add a sentence.'],['','Start a new paragraph after this line.'],['constructor','Try this.'],['','Add what you think.']]) assert.equal(step(key,job),'',job);
 });

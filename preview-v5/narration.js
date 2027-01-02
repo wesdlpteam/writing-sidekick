@@ -41,7 +41,7 @@ export function narration(item,index,{ownTurn=false,hint=false,completed=false,c
   if(reply) return recording(responseClips.get(reply)||null,['response',reply]);
   if(task.kind==='review') return recording(null,['prompt',task.prompt],...task.checks.map(c=>
     [c.key,c.plain+'. '+(c.count===null?'':c.count+(c.count===1?' place':' places')+' to check. ')+c.tip]));
-  if(task.kind==='power'&&ownTurn==='stuck') return recording(null,['step',smallerStep]);
+  if(task.kind==='power'&&ownTurn==='stuck') return recording(null,['step',task.smaller||smallerStep]);
   if(task.kind==='power'){
     const model=task.before&&task.after;
     const original=['original',task.line?'You wrote '+task.line:''];

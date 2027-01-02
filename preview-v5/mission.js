@@ -1,7 +1,7 @@
 import {forReader,heroPowers,editingCount,editingItems} from '../js/feedback-visuals.js';
 import {phraseIndex} from './lesson.js';
 import {authorExample,plainQuote} from './author-quotes.js';
-import {howFor,yellowFor} from './how-to.js';
+import {howFor,smallerFor,yellowFor} from './how-to.js';
 import {BONUS,sharePoints} from './progress.js';
 import {meaningOf,sameWord,validSpelling} from './spelling-help.js';
 
@@ -146,7 +146,7 @@ export function buildMission(data,{draft,year,genre}){
     if(author) used.push(author.marked);
     ideas.push({
       kind:'power',name,line,prompt,why:tidy(power.why),
-      how:howFor(power,year),
+      how:howFor(power,year),smaller:smallerFor(power),
       hint:aloud(tidy(power.rule)||tidy(power.move?.rule))||prompt,
       check:year===1?'Say your new words. How do they sound?':'Read both versions. What can your reader picture or understand now?',
       ...(author?{before:author.before,after:plainQuote(author.marked),marked:author.marked,

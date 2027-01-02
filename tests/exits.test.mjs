@@ -232,3 +232,15 @@ test('the Power-up tab can open either writing job once both are done',()=>{
   assert.equal(opens(0,both),'1');
   assert.equal(opens(1,both),'0');
 });
+
+test('a job with its own smaller step shows it and reads it aloud',()=>{
+  const m=mission();
+  m.tasks[0]={...m.tasks[0],smaller:'Try a smaller step. Put one full stop there.'};
+  const html=card(m,0,fresh(),'stuck'),said=narration(m,0,{ownTurn:'stuck'});
+  assert.match(html,/Put one full stop there\./);
+  assert.doesNotMatch(html,/Say your new sentence/);
+  // Years 1 and 2 are not told to say and write a sentence as well.
+  assert.doesNotMatch(card({...m,year:2},0,fresh(),'stuck'),/Say it, then write it/);
+  assert.match(card({...m,year:2},0,fresh(),true),/Say it, then write it/);
+  assert.deepEqual(said.lines,['Try a smaller step. Put one full stop there.']);
+});

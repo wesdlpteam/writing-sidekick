@@ -178,10 +178,10 @@ export function challenge({tasks,skill,ownTurn,state,pet,btn,year}){
     return heading+
       `<p data-read="prompt">${text(task.prompt)}</p>
       ${stuck?'':howTo(task)}
-      ${young?'<p data-read="how"><b>Say it, then write it.</b></p>':''}
+      ${young&&!(stuck&&task.smaller)?'<p data-read="how"><b>Say it, then write it.</b></p>':''}
       <details class="hint"${stuck?' open':''}><summary>Hint from ${pet.name}</summary>
         <p data-read="hint">${nudges[pet.id]??'Try this.'} ${text(task.hint)}</p></details>
-      ${stuck?`<p class="read-back" data-read="step"><b>${smallerStep}</b></p>
+      ${stuck?`<p class="read-back" data-read="step"><b>${text(task.smaller||smallerStep)}</b></p>
       ${btn('try','I had a go'+pay,'primary')}${task.optional?'':btn('leave:'+task.key,'Leave this one','secondary')}`:
       `<p class="read-back" data-read="check"><b>Read it back</b> · ${text(task.check)}</p>
       ${complete?tried:btn('try',(young?'I said it and wrote it':'I tried it in my book')+pay,'primary')+btn('stuck','I’m stuck','link')}`}
