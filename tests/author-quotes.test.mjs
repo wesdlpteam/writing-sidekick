@@ -261,3 +261,22 @@ test('a job with two parts keeps both parts, and quotes that show only one stay 
   assert.equal(shown('Jot where it hid in notes, then expand your sentence.'),'Say where it hid, then expand your sentence.');
   assert.equal(shown('Jot brief notes for when and where.'),'Talk about when and where.');
 });
+
+test('a new paragraph job says how to mark the place in a finished page',()=>{
+  const line=(yourLine,nowYou='Start a new paragraph at this sentence.')=>howFor({nowYou,yourLine,rule:'Start a new paragraph when the topic changes.'},4);
+  assert.equal(line('They can change colour.'),'Draw two small slanting lines just before “They can change”. If you write it out again, start a new line there.');
+  assert.match(line('Leo ran.'),/just before “Leo ran”/);
+  for(const job of ['Start a new paragraph where Mr Pike appears.','Start a new paragraph here and another at your next reason.','Begin a new paragraph with this sentence.','Start a new paragraph at your line about changing colour.'])
+    assert.match(line('They can change colour.',job),/^Draw two small slanting lines/,job);
+  // Moving a sentence needs its own mark.
+  assert.match(line('There are three types.','Start a paragraph here and move the sentence naming the types beside it.'),/start a new line there\. Draw an arrow from the sentence you are moving to its new place\.$/);
+  // The place is not the start of this line, or nothing says where it is.
+  for(const job of ['Start a new paragraph after this sentence.','Start a new paragraph before this line.','Write a new paragraph about the beach.','Start your second paragraph with a topic sentence.','Start a new paragraph and explain why.'])
+    assert.equal(line('They can change colour.',job),'',job);
+  assert.equal(line('We hid. Then Tom ran.','Start a new paragraph at “Then Tom ran”.'),'');
+  assert.equal(line('We hid and then Tom ran.','Start a new paragraph at “then Tom ran”.'),'');
+  assert.equal(line('‘Run’ she said.'),'');
+  assert.doesNotMatch(line('They can change colour.','Start a paragraph here about how crabs move.'),/arrow/);
+  assert.equal(line(''),'');
+  assert.equal(line('(a word we couldn’t read) ran off.'),'');
+});

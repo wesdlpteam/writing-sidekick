@@ -80,9 +80,17 @@ const how={
 };
 // Joining sentences has no move in Year 1, so the job is known by its rule and the joining word it names.
 const unnamed=(task,rule)=>/^sentence combining\b/i.test(rule)&&joins(task,rule).length?'sentence_combining':'';
+// The page is already written, so a new paragraph can only be marked. The mark goes before the line on the card,
+// so a job that quotes its own place, or a line with two sentences or speech, keeps the general tip.
+function newParagraph(task,line){
+  if(!/\b(?:start|begin) a (?:new )?paragraph (?:here|where|at|with this)\b/i.test(task)||/\b(?:after|before)\b|["“‘]/i.test(task)||/[.!?]["'”’]?\s+\S/.test(line)) return '';
+  const first=/^(\p{L}[\p{L}'’-]*(?: \p{L}[\p{L}'’-]*){0,2})/u.exec(line.trim())?.[1];
+  return first?'Draw two small slanting lines just before “'+first+'”. If you write it out again, start a new line there.'+
+    (/\band move (?:the|this|that|your)\b/i.test(task)?' Draw an arrow from the sentence you are moving to its new place.':''):'';
+}
 export function howFor(power,year){
-  const task=power.nowYou||'',rule=power.rule||'',key=power.move?.key||unnamed(task,rule);
-  return Object.hasOwn(how,key)?how[key]({task,rule,line:power.yourLine||'',year}):'';
+  const task=power.nowYou||'',rule=power.rule||'',line=power.yourLine||'',key=power.move?.key||unnamed(task,rule);
+  return Object.hasOwn(how,key)?how[key]({task,rule,line,year}):newParagraph(task,line);
 }
 
 // Points from the example to the change it shows.
