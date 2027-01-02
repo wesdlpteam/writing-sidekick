@@ -73,7 +73,7 @@ const how={
   appositive:()=>'After the name, add a few words that say who or what it is. Put a comma before them, and another after them if your sentence keeps going.',
   vary_vocabulary({task,line}){
     const word=plainWord(task);
-    return 'Swap '+(word&&phraseIndex(line,word)>=0?'“'+word+'”':'the plain word')+' for one that gives your reader a clearer picture.';
+    return 'Say your sentence with two other words in place of '+(word&&phraseIndex(line,word)>=0?'“'+word+'”':'the plain word')+'. Choose the one that gives your reader the clearest picture.';
   },
   run_on_fix:()=>'Put a full stop where the first whole idea ends. Cross out “and”, “but” or “so” if it comes next. Start the new sentence with a capital.',
   fragment_fix:()=>'Who or what is it about? What did they do? Add the answer that is missing.'

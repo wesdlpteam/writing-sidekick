@@ -120,7 +120,8 @@ test('the card says how to do it in one line that matches the job',()=>{
   assert.doesNotMatch(how('sentence_expansion','Expand your sentence.',1),/how/);
   assert.match(how('because_but_so','Add “so” and say more.'),/Add “so”\. Then write what happened/);
   assert.match(how('elaborate','Show how Mia feels through what she does.'),/face, hands or feet/);
-  assert.match(how('vary_vocabulary','Swap “ran” for a more exact word.'),/^Swap “ran”/);
+  assert.equal(how('vary_vocabulary','Swap “ran” for a more exact word.'),'Say your sentence with two other words in place of “ran”. Choose the one that gives your reader the clearest picture.');
+  assert.match(how('vary_vocabulary','Vary the action word to show how the fox moves.'),/two other words in place of the plain word\./);
   for(const key of ['constructor',undefined]) assert.equal(how(key,'Try this.'),'');
   for(const key of ['elaborate','run_on_fix','appositive']) assert.ok(howFor({move:{key}},1));
 });
